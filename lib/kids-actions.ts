@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { consultarContaMercadoPago, type ContaMercadoPago } from "@/lib/pagamentos/mercado-pago";
 
 function str(fd: FormData, key: string) {
   const v = fd.get(key);
@@ -202,4 +203,11 @@ export async function criarPagamentoManualKids(formData: FormData) {
   });
   if (error) throw new Error(error.message);
   revalidarKids();
+}
+
+// Só confere se o MP_ACCESS_TOKEN está configurado e de quem é a conta — não
+// cria nenhuma cobrança nem move dinheiro, é uma consulta de leitura.
+export async function testarConexaoPix(): Promise<ContaMercadoPago> {
+  await exigirAdmin();
+  return consultarContaMercadoPago();
 }

@@ -4,6 +4,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ResumoKids, type PagamentoResumo } from "@/components/kids/resumo-kids";
 import { PrecosKids } from "@/components/kids/precos-kids";
 import { OperadoresKids } from "@/components/kids/operadores-kids";
+import { PixConexao } from "@/components/kids/pix-conexao";
 import { listarOperadoresKids } from "@/lib/kids-actions";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export default async function LocacaoKidsPage() {
           <TabsTrigger value="resumo">Resumo</TabsTrigger>
           <TabsTrigger value="precos">Preços</TabsTrigger>
           <TabsTrigger value="operadores">Operadores</TabsTrigger>
+          <TabsTrigger value="pix">Pix</TabsTrigger>
         </TabsList>
 
         <TabsContent value="resumo">
@@ -58,6 +60,10 @@ export default async function LocacaoKidsPage() {
 
         <TabsContent value="operadores">
           <OperadoresKids operadores={operadores} />
+        </TabsContent>
+
+        <TabsContent value="pix">
+          <PixConexao />
         </TabsContent>
       </Tabs>
     </div>
