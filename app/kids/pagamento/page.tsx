@@ -25,7 +25,7 @@ export default async function KidsPagamentoPage() {
   ]);
 
   return (
-    <div className="locacao-theme min-h-dvh bg-background">
+    <div className="kids-theme min-h-dvh bg-background">
       <PagamentoOperador precos={precos ?? []} pagamentosHoje={pagamentosHoje ?? []} />
     </div>
   );

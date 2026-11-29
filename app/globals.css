@@ -168,6 +168,42 @@
   --sidebar-active-foreground: var(--locacao-sidebar-active-foreground);
 }
 
+/* Identidade da VoltCity KIDS (quiosque na praça) — creme + cores de parquinho
+   (azul, laranja, amarelo, rosa), tirada do banner de preços da marca.
+   Deliberadamente de tema único (não segue claro/escuro do dispositivo): é
+   uma tela fixa de quiosque, não o app pessoal de alguém. */
+.kids-theme {
+  --background: #f1f0e6;
+  --foreground: #15171c;
+  --card: #ffffff;
+  --card-foreground: #15171c;
+  --primary: #2f7fe0;
+  --primary-hover: #2568bd;
+  --primary-foreground: #ffffff;
+  --action: #f0813c;
+  --action-hover: #d96f2e;
+  --action-foreground: #ffffff;
+  --secondary: #e9e8dc;
+  --secondary-foreground: #4a4d4f;
+  --muted: #e9e8dc;
+  --muted-foreground: #6b6e70;
+  --accent: #fde9d8;
+  --accent-foreground: #d96f2e;
+  --success: #22c55e;
+  --success-foreground: #ffffff;
+  --border: #e0ded0;
+  --input: #d6d4c4;
+  --ring: #2f7fe0;
+  --radius: 1.25rem;
+  --font-display: var(--font-baloo), var(--font-inter), ui-sans-serif, sans-serif;
+
+  --kids-blue: #2f7fe0;
+  --kids-orange: #f0813c;
+  --kids-yellow: #f5c518;
+  --kids-pink: #ec4899;
+  --kids-green: #22c55e;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
