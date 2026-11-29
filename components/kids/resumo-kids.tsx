@@ -19,7 +19,7 @@ export interface PagamentoResumo {
   carrinho_nome: string | null;
 }
 
-export function ResumoKids({ pagamentosHoje }: { pagamentosHoje: PagamentoResumo[] }) {
+export function ResumoKids({ pagamentosHoje, tituloDia }: { pagamentosHoje: PagamentoResumo[]; tituloDia?: string }) {
   const pagos = pagamentosHoje.filter((p) => p.status === "pago");
   const totalGeral = pagos.reduce((soma, p) => soma + p.valor, 0);
 
@@ -47,7 +47,7 @@ export function ResumoKids({ pagamentosHoje }: { pagamentosHoje: PagamentoResumo
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Hoje</CardTitle>
+          <CardTitle>{tituloDia ?? "Hoje"}</CardTitle>
           <CardDescription>{pagos.length} pagamento(s) · {formatCurrency(totalGeral)}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 pt-0">
@@ -63,7 +63,7 @@ export function ResumoKids({ pagamentosHoje }: { pagamentosHoje: PagamentoResumo
                 </div>
               );
             })}
-            {porForma.size === 0 && <p className="text-sm text-muted-foreground">Nenhum pagamento hoje ainda.</p>}
+            {porForma.size === 0 && <p className="text-sm text-muted-foreground">Nenhum pagamento nesse dia.</p>}
           </div>
 
           {porOperador.size > 0 && (
@@ -101,7 +101,7 @@ export function ResumoKids({ pagamentosHoje }: { pagamentosHoje: PagamentoResumo
           <CardTitle>Últimos pagamentos</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 pt-0">
-          {pagamentosHoje.length === 0 && <p className="text-sm text-muted-foreground">Nenhum pagamento hoje ainda.</p>}
+          {pagamentosHoje.length === 0 && <p className="text-sm text-muted-foreground">Nenhum pagamento nesse dia.</p>}
           {pagamentosHoje.map((p) => (
             <div key={p.id} className="flex items-center justify-between rounded-lg border border-border p-3 text-sm">
               <div>

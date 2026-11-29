@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -6,15 +7,21 @@ import { PrecosKids } from "@/components/kids/precos-kids";
 import { CarrinhosKids } from "@/components/kids/carrinhos-kids";
 import { OperadoresKids } from "@/components/kids/operadores-kids";
 import { PixConexao } from "@/components/kids/pix-conexao";
+import { LimparPagamentosTesteKids } from "@/components/kids/limpar-pagamentos-teste";
 import { listarOperadoresKids } from "@/lib/kids-actions";
+import { hojeBR, inicioDiaBR, diasAPartirDe, formatDate, cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function LocacaoKidsPage() {
+export default async function LocacaoKidsPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const supabase = await createClient();
 
-  const hoje = new Date();
-  const inicioDoDia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()).toISOString();
+  const { dia: diaParam } = await searchParams;
+  const hoje = hojeBR();
+  const dia = diaParam && /^\d{4}-\d{2}-\d{2}$/.test(diaParam) ? diaParam : hoje;
+  const ontem = diasAPartirDe(hoje, -1);
+  const inicioDoDia = inicioDiaBR(dia);
+  const fimDoDia = inicioDiaBR(diasAPartirDe(dia, 1));
 
   const [{ data: precos }, { data: carrinhos }, { data: pagamentosRaw }, operadores] = await Promise.all([
     supabase.from("kids_precos").select("*").order("tempo_min", { ascending: true }),
@@ -23,6 +30,7 @@ export default async function LocacaoKidsPage() {
       .from("kids_pagamentos")
       .select("id, tempo_min, valor, forma_pagamento, status, created_at, operador_id, carrinho_id")
       .gte("created_at", inicioDoDia)
+      .lt("created_at", fimDoDia)
       .order("created_at", { ascending: false }),
     listarOperadoresKids(),
   ]);
@@ -55,8 +63,35 @@ export default async function LocacaoKidsPage() {
           <TabsTrigger value="pix">Pix</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="resumo">
-          <ResumoKids pagamentosHoje={pagamentosHoje} />
+        <TabsContent value="resumo" className="flex flex-col gap-4">
+          <div className="inline-flex w-fit items-center gap-1 rounded-xl bg-muted p-1">
+            {[
+              { label: "Hoje", value: hoje },
+              { label: "Ontem", value: ontem },
+            ].map((d) => (
+              <Link
+                key={d.value}
+                href={{ pathname: "/locacao/kids", query: { dia: d.value } }}
+                className={cn(
+                  "rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
+                  dia === d.value ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {d.label}
+              </Link>
+            ))}
+            <form action="/locacao/kids" className="flex items-center gap-1">
+              <input type="date" name="dia" defaultValue={dia} max={hoje} className="bg-transparent px-2 py-1 text-sm" />
+              <button type="submit" className="rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
+                Ver
+              </button>
+            </form>
+          </div>
+          {dia !== hoje && <p className="-mt-2 text-xs text-muted-foreground">Mostrando {formatDate(dia)}.</p>}
+
+          <ResumoKids pagamentosHoje={pagamentosHoje} tituloDia={dia === hoje ? "Hoje" : formatDate(dia)} />
+
+          <LimparPagamentosTesteKids />
         </TabsContent>
 
         <TabsContent value="precos">

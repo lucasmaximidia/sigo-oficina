@@ -313,3 +313,18 @@ export async function verificarPagamentoPix(pagamentoId: string): Promise<{ stat
 
   return { status: "aguardando" };
 }
+
+// Apaga TODOS os pagamentos (e o log de webhooks Pix) — pensado pro período
+// de testes, antes da operação de verdade na praça.
+export async function limparPagamentosTesteKids() {
+  await exigirAdmin();
+  const service = createServiceClient();
+
+  const { error: errorWebhooks } = await service.from("kids_pix_webhooks").delete().not("id", "is", null);
+  if (errorWebhooks) throw new Error(errorWebhooks.message);
+
+  const { error: errorPagamentos } = await service.from("kids_pagamentos").delete().not("id", "is", null);
+  if (errorPagamentos) throw new Error(errorPagamentos.message);
+
+  revalidarKids();
+}
