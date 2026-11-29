@@ -2218,6 +2218,33 @@ export interface Database {
         };
         Relationships: [];
       };
+      kids_pix_webhooks: {
+        Row: {
+          id: string;
+          recebido_em: string;
+          provedor_pagamento_id: string | null;
+          payload: unknown;
+          processado: boolean;
+          erro: string | null;
+        };
+        Insert: {
+          id?: string;
+          recebido_em?: string;
+          provedor_pagamento_id?: string | null;
+          payload: unknown;
+          processado?: boolean;
+          erro?: string | null;
+        };
+        Update: {
+          id?: string;
+          recebido_em?: string;
+          provedor_pagamento_id?: string | null;
+          payload?: unknown;
+          processado?: boolean;
+          erro?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       vw_garantias: {

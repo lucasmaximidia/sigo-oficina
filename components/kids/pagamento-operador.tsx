@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Banknote, CreditCard, CheckCircle2, LogOut, X } from "lucide-react";
+import { Banknote, CreditCard, QrCode, CheckCircle2, Copy, LogOut, X, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { criarPagamentoManualKids } from "@/lib/kids-actions";
+import { criarPagamentoManualKids, verificarPagamentoPix } from "@/lib/kids-actions";
 import { logout } from "@/lib/auth-actions";
+import { createClient } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import type { KidsFormaPagamento, KidsPreco } from "@/types";
 
@@ -34,7 +35,15 @@ interface PagamentoHoje {
   created_at: string;
 }
 
-type Etapa = "tempo" | "forma" | "confirmar" | "sucesso";
+interface PixDados {
+  id: string;
+  copiaCola: string;
+  qrBase64: string;
+  expiraEm: string;
+}
+
+type Etapa = "tempo" | "forma" | "confirmar" | "sucesso" | "pix";
+type PixStatus = "gerando" | "aguardando" | "liberado" | "expirado" | "erro";
 
 const formatarHora = (iso: string) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
@@ -44,10 +53,19 @@ export function PagamentoOperador({ precos, pagamentosHoje }: { precos: KidsPrec
   const [formaEscolhida, setFormaEscolhida] = useState<Exclude<KidsFormaPagamento, "pix"> | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const [pixDados, setPixDados] = useState<PixDados | null>(null);
+  const [pixStatus, setPixStatus] = useState<PixStatus>("gerando");
+  const [segundosRestantes, setSegundosRestantes] = useState(0);
+  const [verificando, setVerificando] = useState(false);
+  const pixDadosRef = useRef<PixDados | null>(null);
+
   function reiniciar() {
     setEtapa("tempo");
     setPrecoEscolhido(null);
     setFormaEscolhida(null);
+    setPixDados(null);
+    pixDadosRef.current = null;
+    setPixStatus("gerando");
   }
 
   function confirmarRecebimento() {
@@ -64,6 +82,106 @@ export function PagamentoOperador({ precos, pagamentosHoje }: { precos: KidsPrec
         toast.error(error instanceof Error ? error.message : "Erro ao registrar pagamento");
       }
     });
+  }
+
+  function gerarPix(preco: KidsPreco) {
+    setEtapa("pix");
+    setPixStatus("gerando");
+    setPixDados(null);
+    pixDadosRef.current = null;
+
+    (async () => {
+      try {
+        const resposta = await fetch("/api/kids/pix", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tempo_min: preco.tempo_min }),
+        });
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.erro ?? "Erro ao gerar cobrança Pix");
+
+        const pix: PixDados = { id: dados.id, copiaCola: dados.pixCopiaCola, qrBase64: dados.pixQrBase64, expiraEm: dados.pixExpiraEm };
+        pixDadosRef.current = pix;
+        setPixDados(pix);
+        setPixStatus("aguardando");
+      } catch (error) {
+        setPixStatus("erro");
+        toast.error(error instanceof Error ? error.message : "Erro ao gerar cobrança Pix");
+      }
+    })();
+  }
+
+  // Acompanha "aguardando -> pago" em tempo real, sem precisar recarregar a
+  // página nem ficar clicando em "Verificar pagamento".
+  useEffect(() => {
+    if (etapa !== "pix" || !pixDados) return;
+    const supabase = createClient();
+    const canal = supabase
+      .channel(`kids-pagamento-${pixDados.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "kids_pagamentos", filter: `id=eq.${pixDados.id}` },
+        (payload) => {
+          const novoStatus = (payload.new as { status?: string }).status;
+          if (novoStatus === "pago") {
+            setPixStatus("liberado");
+            setTimeout(reiniciar, 5000);
+          } else if (novoStatus === "expirado") {
+            setPixStatus("expirado");
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(canal);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etapa, pixDados?.id]);
+
+  // Contagem regressiva até o QR expirar — só visual; quem decide de
+  // verdade que expirou é o servidor (verificarPagamentoPix).
+  useEffect(() => {
+    if (etapa !== "pix" || pixStatus !== "aguardando" || !pixDados) return;
+    function tick() {
+      const atual = pixDadosRef.current;
+      if (!atual) return;
+      const restante = Math.max(0, Math.round((new Date(atual.expiraEm).getTime() - Date.now()) / 1000));
+      setSegundosRestantes(restante);
+      if (restante === 0) {
+        setPixStatus("expirado");
+        verificarPagamentoPix(atual.id).catch(() => {});
+      }
+    }
+    tick();
+    const intervalo = setInterval(tick, 1000);
+    return () => clearInterval(intervalo);
+  }, [etapa, pixStatus, pixDados]);
+
+  function verificarAgora() {
+    if (!pixDados) return;
+    setVerificando(true);
+    verificarPagamentoPix(pixDados.id)
+      .then((r) => {
+        if (r.status === "pago") {
+          setPixStatus("liberado");
+          setTimeout(reiniciar, 5000);
+        } else if (r.status === "expirado") {
+          setPixStatus("expirado");
+        } else {
+          toast.info("Ainda não caiu. Continue aguardando.");
+        }
+      })
+      .catch((error) => toast.error(error instanceof Error ? error.message : "Erro ao verificar pagamento"))
+      .finally(() => setVerificando(false));
+  }
+
+  function copiarCodigoPix() {
+    if (!pixDados) return;
+    navigator.clipboard
+      .writeText(pixDados.copiaCola)
+      .then(() => toast.success("Código copiado"))
+      .catch(() => toast.error("Não foi possível copiar"));
   }
 
   return (
@@ -127,6 +245,10 @@ export function PagamentoOperador({ precos, pagamentosHoje }: { precos: KidsPrec
                 {precoEscolhido.tempo_min} min · {formatCurrency(precoEscolhido.valor)}
               </p>
               <p className="text-center text-sm font-medium">Forma de pagamento</p>
+              <Button type="button" size="lg" className="h-16 gap-2 text-lg" onClick={() => gerarPix(precoEscolhido)}>
+                <QrCode className="size-5" />
+                Pix
+              </Button>
               <Button
                 type="button"
                 size="lg"
@@ -178,6 +300,80 @@ export function PagamentoOperador({ precos, pagamentosHoje }: { precos: KidsPrec
             <div className="flex flex-col items-center gap-3 py-10 text-center text-success">
               <CheckCircle2 className="size-16" />
               <p className="font-display text-2xl font-bold">PAGO ✓ {precoEscolhido.tempo_min} min</p>
+            </div>
+          )}
+
+          {etapa === "pix" && precoEscolhido && (
+            <div className="flex flex-col items-center gap-4 text-center">
+              {pixStatus === "gerando" && (
+                <div className="flex flex-col items-center gap-3 py-10">
+                  <QrCode className="size-12 animate-pulse text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">Gerando QR Code...</p>
+                </div>
+              )}
+
+              {pixStatus === "aguardando" && pixDados && (
+                <>
+                  <button
+                    type="button"
+                    onClick={reiniciar}
+                    className="flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="size-4" />
+                    Cancelar
+                  </button>
+                  <p className="text-sm text-muted-foreground">
+                    {precoEscolhido.tempo_min} min · <span className="font-display font-bold text-foreground">{formatCurrency(precoEscolhido.valor)}</span>
+                  </p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`data:image/png;base64,${pixDados.qrBase64}`}
+                    alt="QR Code Pix"
+                    className="size-56 rounded-xl border border-border bg-white p-2"
+                  />
+                  <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={copiarCodigoPix}>
+                    <Copy className="size-3.5" />
+                    Copiar código
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Expira em {Math.floor(segundosRestantes / 60)}:{String(segundosRestantes % 60).padStart(2, "0")}
+                  </p>
+                  <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={verificarAgora} disabled={verificando}>
+                    <RefreshCw className={`size-3.5 ${verificando ? "animate-spin" : ""}`} />
+                    Verificar pagamento
+                  </Button>
+                </>
+              )}
+
+              {pixStatus === "liberado" && (
+                <div className="flex flex-col items-center gap-3 py-10 text-success">
+                  <CheckCircle2 className="size-16" />
+                  <p className="font-display text-2xl font-bold">LIBERADO ✓ {precoEscolhido.tempo_min} min</p>
+                </div>
+              )}
+
+              {pixStatus === "expirado" && (
+                <div className="flex flex-col items-center gap-4 py-10">
+                  <p className="text-muted-foreground">O QR Code expirou sem pagamento.</p>
+                  <Button type="button" onClick={() => gerarPix(precoEscolhido)}>
+                    Gerar novo QR Code
+                  </Button>
+                  <button type="button" onClick={reiniciar} className="text-sm text-muted-foreground hover:text-foreground">
+                    Cancelar
+                  </button>
+                </div>
+              )}
+
+              {pixStatus === "erro" && (
+                <div className="flex flex-col items-center gap-4 py-10">
+                  <Button type="button" onClick={() => gerarPix(precoEscolhido)}>
+                    Tentar novamente
+                  </Button>
+                  <button type="button" onClick={reiniciar} className="text-sm text-muted-foreground hover:text-foreground">
+                    Cancelar
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </TabsContent>

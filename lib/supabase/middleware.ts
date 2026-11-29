@@ -18,7 +18,8 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholde
 // segredo compartilhado etc.), não a sessão do usuário. /api/cron é chamada
 // pelo Cron da Vercel, também sem cookie — valida sozinha o CRON_SECRET (ver
 // app/api/cron/notificacoes/route.ts) e sem essa liberação aqui o Cron
-// sempre caía no redirect pro login em vez de rodar.
+// sempre caía no redirect pro login em vez de rodar. /api/kids/pix/webhook é
+// a mesma situação, mas pro Mercado Pago (confirmação de pagamento Pix).
 const ROTAS_PUBLICAS = [
   "/login",
   "/",
@@ -30,6 +31,7 @@ const ROTAS_PUBLICAS = [
   "/api/locacao",
   "/api/webhooks",
   "/api/cron",
+  "/api/kids/pix/webhook",
 ];
 
 function isRotaPublica(pathname: string) {
@@ -69,9 +71,14 @@ export async function updateSession(request: NextRequest) {
   // operador_kids só enxerga a tela de pagamento da VoltCity KIDS — qualquer
   // outra rota (inclusive o resto do app) manda de volta pra lá. É só a
   // navegação; o acesso de verdade é negado pelo RLS, não por este redirect.
+  // /api/kids/pix também é liberado: é a própria tela de pagamento chamando
+  // a rota que gera a cobrança, via fetch — um redirect aqui quebraria essa
+  // chamada.
   if (user) {
     const { data: perfil } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-    if (perfil?.role === "operador_kids" && !request.nextUrl.pathname.startsWith("/kids/pagamento")) {
+    const rotaLiberadaParaOperador =
+      request.nextUrl.pathname.startsWith("/kids/pagamento") || request.nextUrl.pathname.startsWith("/api/kids/pix");
+    if (perfil?.role === "operador_kids" && !rotaLiberadaParaOperador) {
       const kidsUrl = request.nextUrl.clone();
       kidsUrl.pathname = "/kids/pagamento";
       kidsUrl.search = "";
