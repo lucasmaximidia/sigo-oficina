@@ -52,8 +52,13 @@ export interface OperadorKids {
 
 export async function listarOperadoresKids(): Promise<OperadorKids[]> {
   await exigirAdmin();
-  const supabase = await createClient();
-  const { data: perfis, error } = await supabase
+
+  // Via service role: a policy de profiles só libera cada usuário ler a
+  // própria linha, e o admin precisa ler a de todos os operadores. E-mail
+  // também não fica em profiles — só existe em auth.users, que só o cliente
+  // service-role enxerga.
+  const service = createServiceClient();
+  const { data: perfis, error } = await service
     .from("profiles")
     .select("id, nome, ativo, created_at")
     .eq("role", "operador_kids")
@@ -61,9 +66,6 @@ export async function listarOperadoresKids(): Promise<OperadorKids[]> {
   if (error) throw new Error(error.message);
   if (!perfis || perfis.length === 0) return [];
 
-  // E-mail não fica em profiles — só existe em auth.users, que só o cliente
-  // service-role enxerga.
-  const service = createServiceClient();
   const emailPorId = new Map<string, string | null>();
   await Promise.all(
     perfis.map(async (p) => {
