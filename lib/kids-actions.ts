@@ -131,6 +131,47 @@ export async function redefinirSenhaOperador(id: string, novaSenha: string) {
   if (error) throw new Error(error.message);
 }
 
+// ---------- Carrinhos/brinquedos (RLS já restringe a admin — cliente normal) ----------
+
+export async function criarCarrinhoKids(formData: FormData) {
+  const supabase = await createClient();
+  const nome = str(formData, "nome");
+  if (!nome) throw new Error("Informe o nome do carrinho");
+  const temRastreador = formData.get("tem_rastreador") === "on";
+
+  const { error } = await supabase.from("kids_carrinhos").insert({ nome, tem_rastreador: temRastreador });
+  if (error) throw new Error(error.message);
+  revalidarKids();
+}
+
+export async function salvarCarrinhoKids(id: string, formData: FormData) {
+  const supabase = await createClient();
+  const nome = str(formData, "nome");
+  if (!nome) throw new Error("Informe o nome do carrinho");
+  const temRastreador = formData.get("tem_rastreador") === "on";
+
+  const { error } = await supabase
+    .from("kids_carrinhos")
+    .update({ nome, tem_rastreador: temRastreador, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidarKids();
+}
+
+export async function alternarCarrinhoAtivo(id: string, ativo: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("kids_carrinhos").update({ ativo, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidarKids();
+}
+
+export async function removerCarrinhoKids(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("kids_carrinhos").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidarKids();
+}
+
 // ---------- Preços (RLS já restringe a admin — cliente normal) ----------
 
 export async function criarPrecoKids(formData: FormData) {
@@ -185,7 +226,9 @@ export async function criarPagamentoManualKids(formData: FormData) {
 
   const tempoMin = intOuNull(formData, "tempo_min");
   const formaPagamento = str(formData, "forma_pagamento");
+  const carrinhoId = str(formData, "carrinho_id");
   if (!tempoMin) throw new Error("Escolha o tempo");
+  if (!carrinhoId) throw new Error("Escolha o carrinho");
   if (formaPagamento !== "dinheiro" && formaPagamento !== "maquininha") {
     throw new Error("Forma de pagamento inválida");
   }
@@ -198,11 +241,20 @@ export async function criarPagamentoManualKids(formData: FormData) {
     .single();
   if (precoError || !preco) throw new Error("Esse tempo não está mais disponível");
 
+  const { data: carrinho, error: carrinhoError } = await supabase
+    .from("kids_carrinhos")
+    .select("id")
+    .eq("id", carrinhoId)
+    .eq("ativo", true)
+    .single();
+  if (carrinhoError || !carrinho) throw new Error("Esse carrinho não está mais disponível");
+
   const { error } = await supabase.from("kids_pagamentos").insert({
     operador_id: user.id,
     tempo_min: tempoMin,
     valor: preco.valor,
     forma_pagamento: formaPagamento,
+    carrinho_id: carrinhoId,
     status: "pago",
     pagamento_manual: true,
     pago_em: new Date().toISOString(),

@@ -47,6 +47,7 @@ export type LocacaoDispositivoRede = Database["public"]["Tables"]["locacao_dispo
 export type LocacaoCarrinhoFaturamentoDiario = Database["public"]["Views"]["locacao_carrinhos_faturamento_diario"]["Row"];
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+export type KidsCarrinho = Database["public"]["Tables"]["kids_carrinhos"]["Row"];
 export type KidsPreco = Database["public"]["Tables"]["kids_precos"]["Row"];
 export type KidsPagamento = Database["public"]["Tables"]["kids_pagamentos"]["Row"];
 export type PessoalRenda = Database["public"]["Tables"]["pessoal_renda"]["Row"];

@@ -16,6 +16,7 @@ export interface PagamentoResumo {
   forma_pagamento: string;
   status: string;
   operador_nome: string | null;
+  carrinho_nome: string | null;
 }
 
 export function ResumoKids({ pagamentosHoje }: { pagamentosHoje: PagamentoResumo[] }) {
@@ -33,6 +34,13 @@ export function ResumoKids({ pagamentosHoje }: { pagamentosHoje: PagamentoResumo
     const nome = p.operador_nome ?? "(sem nome)";
     const atual = porOperador.get(nome) ?? { qtd: 0, total: 0 };
     porOperador.set(nome, { qtd: atual.qtd + 1, total: atual.total + p.valor });
+  }
+
+  const porCarrinho = new Map<string, { qtd: number; total: number }>();
+  for (const p of pagos) {
+    const nome = p.carrinho_nome ?? "(sem carrinho)";
+    const atual = porCarrinho.get(nome) ?? { qtd: 0, total: 0 };
+    porCarrinho.set(nome, { qtd: atual.qtd + 1, total: atual.total + p.valor });
   }
 
   return (
@@ -71,6 +79,20 @@ export function ResumoKids({ pagamentosHoje }: { pagamentosHoje: PagamentoResumo
               ))}
             </div>
           )}
+
+          {porCarrinho.size > 0 && (
+            <div className="flex flex-col gap-2 border-t border-border pt-4">
+              <p className="text-sm font-medium">Por carrinho</p>
+              {[...porCarrinho.entries()].map(([nome, dado]) => (
+                <div key={nome} className="flex items-center justify-between text-sm">
+                  <span>{nome}</span>
+                  <span className="text-muted-foreground">
+                    {dado.qtd}x · {formatCurrency(dado.total)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -87,7 +109,8 @@ export function ResumoKids({ pagamentosHoje }: { pagamentosHoje: PagamentoResumo
                   {p.tempo_min} min · {formatCurrency(p.valor)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {FORMA_LABEL[p.forma_pagamento as KidsFormaPagamento] ?? p.forma_pagamento} · {p.operador_nome ?? "(sem nome)"}
+                  {FORMA_LABEL[p.forma_pagamento as KidsFormaPagamento] ?? p.forma_pagamento} · {p.operador_nome ?? "(sem nome)"} ·{" "}
+                  {p.carrinho_nome ?? "(sem carrinho)"}
                 </p>
               </div>
               <Badge variant={p.status === "pago" ? "success" : "secondary"}>{p.status}</Badge>
