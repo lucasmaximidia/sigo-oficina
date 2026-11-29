@@ -2134,6 +2134,36 @@ export interface Database {
         };
         Relationships: [];
       };
+      kids_carrinhos: {
+        Row: {
+          id: string;
+          nome: string;
+          tem_rastreador: boolean;
+          ativo: boolean;
+          ordem: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          nome: string;
+          tem_rastreador?: boolean;
+          ativo?: boolean;
+          ordem?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          nome?: string;
+          tem_rastreador?: boolean;
+          ativo?: boolean;
+          ordem?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       kids_precos: {
         Row: {
           id: string;
@@ -2178,6 +2208,7 @@ export interface Database {
           pago_em: string | null;
           motivo_cancelamento: string | null;
           evento_id: string | null;
+          carrinho_id: string | null;
           updated_at: string;
         };
         Insert: {
@@ -2196,6 +2227,7 @@ export interface Database {
           pago_em?: string | null;
           motivo_cancelamento?: string | null;
           evento_id?: string | null;
+          carrinho_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -2214,6 +2246,7 @@ export interface Database {
           pago_em?: string | null;
           motivo_cancelamento?: string | null;
           evento_id?: string | null;
+          carrinho_id?: string | null;
           updated_at?: string;
         };
         Relationships: [];
