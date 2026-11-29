@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { consultarContaMercadoPago, type ContaMercadoPago } from "@/lib/pagamentos/mercado-pago";
+import {
+  consultarContaMercadoPago,
+  consultarPagamentoMercadoPago,
+  type ContaMercadoPago,
+} from "@/lib/pagamentos/mercado-pago";
 
 function str(fd: FormData, key: string) {
   const v = fd.get(key);
@@ -212,4 +216,48 @@ export async function criarPagamentoManualKids(formData: FormData) {
 export async function testarConexaoPix(): Promise<ContaMercadoPago> {
   await exigirAdmin();
   return consultarContaMercadoPago();
+}
+
+const TOLERANCIA_VALOR_PIX = 0.01;
+
+// Botão "Verificar pagamento" — caso o webhook atrase. Também é aqui que um
+// QR expirado sem pagamento vira "expirado" de verdade no banco (o Mercado
+// Pago não avisa expiração, só aprovação).
+export async function verificarPagamentoPix(pagamentoId: string): Promise<{ status: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado");
+
+  const service = createServiceClient();
+  const { data: pagamento, error } = await service
+    .from("kids_pagamentos")
+    .select("id, operador_id, status, valor, provedor_pagamento_id, pix_expira_em")
+    .eq("id", pagamentoId)
+    .single();
+  if (error || !pagamento) throw new Error("Pagamento não encontrado");
+  if (pagamento.operador_id !== user.id) throw new Error("Esse pagamento não é seu");
+  if (pagamento.status !== "aguardando") return { status: pagamento.status };
+  if (!pagamento.provedor_pagamento_id) throw new Error("Essa cobrança Pix ainda não foi gerada");
+
+  if (pagamento.pix_expira_em && new Date(pagamento.pix_expira_em) < new Date()) {
+    await service
+      .from("kids_pagamentos")
+      .update({ status: "expirado", updated_at: new Date().toISOString() })
+      .eq("id", pagamentoId);
+    return { status: "expirado" };
+  }
+
+  const statusMp = await consultarPagamentoMercadoPago(pagamento.provedor_pagamento_id);
+  const valorBate = Math.abs(statusMp.transactionAmount - pagamento.valor) < TOLERANCIA_VALOR_PIX;
+  if (statusMp.status === "approved" && valorBate) {
+    await service
+      .from("kids_pagamentos")
+      .update({ status: "pago", pago_em: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", pagamentoId);
+    return { status: "pago" };
+  }
+
+  return { status: "aguardando" };
 }
