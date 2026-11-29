@@ -50,6 +50,14 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type KidsCarrinho = Database["public"]["Tables"]["kids_carrinhos"]["Row"];
 export type KidsPreco = Database["public"]["Tables"]["kids_precos"]["Row"];
 export type KidsPagamento = Database["public"]["Tables"]["kids_pagamentos"]["Row"];
+
+// Composição de um pagamento KIDS que soma mais de um tempo (ex.: 15+5 min
+// num Pix só) — tempo_min/valor na linha do pagamento viram o TOTAL, e isso
+// guarda cada parcela real, pra uma futura conferência por tempo.
+export interface ItemPedidoKids {
+  tempo_min: number;
+  valor: number;
+}
 export type PessoalRenda = Database["public"]["Tables"]["pessoal_renda"]["Row"];
 export type PessoalItemMes = Database["public"]["Tables"]["pessoal_itens_mes"]["Row"];
 export type PessoalCartao = Database["public"]["Tables"]["pessoal_cartoes"]["Row"];

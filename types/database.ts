@@ -2209,6 +2209,7 @@ export interface Database {
           motivo_cancelamento: string | null;
           evento_id: string | null;
           carrinho_id: string | null;
+          itens: unknown;
           updated_at: string;
         };
         Insert: {
@@ -2228,6 +2229,7 @@ export interface Database {
           motivo_cancelamento?: string | null;
           evento_id?: string | null;
           carrinho_id?: string | null;
+          itens?: unknown;
           updated_at?: string;
         };
         Update: {
@@ -2247,6 +2249,7 @@ export interface Database {
           motivo_cancelamento?: string | null;
           evento_id?: string | null;
           carrinho_id?: string | null;
+          itens?: unknown;
           updated_at?: string;
         };
         Relationships: [];

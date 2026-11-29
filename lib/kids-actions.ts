@@ -8,6 +8,7 @@ import {
   consultarPagamentoMercadoPago,
   type ContaMercadoPago,
 } from "@/lib/pagamentos/mercado-pago";
+import { montarPedidoKids } from "@/lib/kids-pedido";
 
 function str(fd: FormData, key: string) {
   const v = fd.get(key);
@@ -216,7 +217,7 @@ export async function removerPrecoKids(id: string) {
 // ---------- Pagamentos (operador) ----------
 
 // Dinheiro e maquininha: o operador confirma que recebeu, e o pagamento já
-// nasce "pago" — o valor nunca vem do formulário, só o tempo escolhido.
+// nasce "pago" — o valor nunca vem do formulário, só os tempos escolhidos.
 export async function criarPagamentoManualKids(formData: FormData) {
   const supabase = await createClient();
   const {
@@ -224,22 +225,21 @@ export async function criarPagamentoManualKids(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Não autenticado");
 
-  const tempoMin = intOuNull(formData, "tempo_min");
+  const temposRaw = str(formData, "tempos");
   const formaPagamento = str(formData, "forma_pagamento");
   const carrinhoId = str(formData, "carrinho_id");
-  if (!tempoMin) throw new Error("Escolha o tempo");
   if (!carrinhoId) throw new Error("Escolha o carrinho");
   if (formaPagamento !== "dinheiro" && formaPagamento !== "maquininha") {
     throw new Error("Forma de pagamento inválida");
   }
 
-  const { data: preco, error: precoError } = await supabase
-    .from("kids_precos")
-    .select("valor")
-    .eq("tempo_min", tempoMin)
-    .eq("ativo", true)
-    .single();
-  if (precoError || !preco) throw new Error("Esse tempo não está mais disponível");
+  let tempos: unknown;
+  try {
+    tempos = JSON.parse(temposRaw ?? "[]");
+  } catch {
+    throw new Error("Escolha pelo menos um tempo");
+  }
+  const pedido = await montarPedidoKids(supabase, tempos);
 
   const { data: carrinho, error: carrinhoError } = await supabase
     .from("kids_carrinhos")
@@ -251,8 +251,9 @@ export async function criarPagamentoManualKids(formData: FormData) {
 
   const { error } = await supabase.from("kids_pagamentos").insert({
     operador_id: user.id,
-    tempo_min: tempoMin,
-    valor: preco.valor,
+    tempo_min: pedido.tempoTotal,
+    valor: pedido.valorTotal,
+    itens: pedido.itens,
     forma_pagamento: formaPagamento,
     carrinho_id: carrinhoId,
     status: "pago",
@@ -312,4 +313,19 @@ export async function verificarPagamentoPix(pagamentoId: string): Promise<{ stat
   }
 
   return { status: "aguardando" };
+}
+
+// Apaga TODOS os pagamentos (e o log de webhooks Pix) — pensado pro período
+// de testes, antes da operação de verdade na praça.
+export async function limparPagamentosTesteKids() {
+  await exigirAdmin();
+  const service = createServiceClient();
+
+  const { error: errorWebhooks } = await service.from("kids_pix_webhooks").delete().not("id", "is", null);
+  if (errorWebhooks) throw new Error(errorWebhooks.message);
+
+  const { error: errorPagamentos } = await service.from("kids_pagamentos").delete().not("id", "is", null);
+  if (errorPagamentos) throw new Error(errorPagamentos.message);
+
+  revalidarKids();
 }
