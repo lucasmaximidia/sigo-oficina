@@ -10,6 +10,7 @@ import { PixConexao } from "@/components/kids/pix-conexao";
 import { LimparPagamentosTesteKids } from "@/components/kids/limpar-pagamentos-teste";
 import { listarOperadoresKids } from "@/lib/kids-actions";
 import { hojeBR, inicioDiaBR, diasAPartirDe, formatDate, cn } from "@/lib/utils";
+import type { ItemPedidoKids } from "@/types";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export default async function LocacaoKidsPage({ searchParams }: { searchParams: 
     supabase.from("kids_carrinhos").select("*").order("ordem", { ascending: true }),
     supabase
       .from("kids_pagamentos")
-      .select("id, tempo_min, valor, forma_pagamento, status, created_at, operador_id, carrinho_id")
+      .select("id, tempo_min, valor, forma_pagamento, status, created_at, operador_id, carrinho_id, itens")
       .gte("created_at", inicioDoDia)
       .lt("created_at", fimDoDia)
       .order("created_at", { ascending: false }),
@@ -48,6 +49,7 @@ export default async function LocacaoKidsPage({ searchParams }: { searchParams: 
     status: p.status,
     operador_nome: nomePorOperadorId.get(p.operador_id) ?? null,
     carrinho_nome: p.carrinho_id ? (nomePorCarrinhoId.get(p.carrinho_id) ?? null) : null,
+    itens: p.itens as ItemPedidoKids[] | null,
   }));
 
   return (

@@ -2,14 +2,16 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { criarCobrancaPix } from "@/lib/pagamentos/mercado-pago";
+import { montarPedidoKids } from "@/lib/kids-pedido";
 
 export const dynamic = "force-dynamic";
 
 const QR_EXPIRA_MINUTOS = 10;
 
 // Cria a cobrança Pix pro operador logado: o valor nunca vem do corpo da
-// requisição, só o tempo escolhido — o preço é sempre buscado em
-// kids_precos aqui no servidor.
+// requisição, só os tempos escolhidos — o preço de cada um é sempre buscado
+// em kids_precos aqui no servidor. Mais de um tempo (ex.: [15, 5]) vira uma
+// cobrança só, com o valor somado.
 export async function POST(request: Request) {
   const supabase = await createClient();
   const {
@@ -19,30 +21,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ erro: "Não autenticado" }, { status: 401 });
   }
 
-  let body: { tempo_min?: number; carrinho_id?: string };
+  let body: { tempos?: unknown; carrinho_id?: string };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ erro: "JSON inválido" }, { status: 400 });
   }
 
-  const tempoMin = typeof body.tempo_min === "number" ? body.tempo_min : null;
   const carrinhoId = typeof body.carrinho_id === "string" ? body.carrinho_id : null;
-  if (!tempoMin) {
-    return NextResponse.json({ erro: "Escolha o tempo" }, { status: 400 });
-  }
   if (!carrinhoId) {
     return NextResponse.json({ erro: "Escolha o carrinho" }, { status: 400 });
   }
 
-  const { data: preco, error: precoError } = await supabase
-    .from("kids_precos")
-    .select("valor")
-    .eq("tempo_min", tempoMin)
-    .eq("ativo", true)
-    .single();
-  if (precoError || !preco) {
-    return NextResponse.json({ erro: "Esse tempo não está mais disponível" }, { status: 400 });
+  let pedido;
+  try {
+    pedido = await montarPedidoKids(supabase, body.tempos);
+  } catch (error) {
+    return NextResponse.json({ erro: error instanceof Error ? error.message : "Escolha pelo menos um tempo" }, { status: 400 });
   }
 
   const { data: carrinho, error: carrinhoError } = await supabase
@@ -66,8 +61,9 @@ export async function POST(request: Request) {
     .from("kids_pagamentos")
     .insert({
       operador_id: user.id,
-      tempo_min: tempoMin,
-      valor: preco.valor,
+      tempo_min: pedido.tempoTotal,
+      valor: pedido.valorTotal,
+      itens: pedido.itens,
       forma_pagamento: "pix",
       carrinho_id: carrinhoId,
       status: "aguardando",
@@ -79,10 +75,11 @@ export async function POST(request: Request) {
   }
 
   try {
+    const descricaoItens = pedido.itens.map((i) => `${i.tempo_min}min`).join("+");
     const cobranca = await criarCobrancaPix({
       pagamentoId: pagamento.id,
-      valor: preco.valor,
-      descricao: `VoltCity KIDS – ${tempoMin} min`,
+      valor: pedido.valorTotal,
+      descricao: `VoltCity KIDS – ${descricaoItens}`,
       expiraEmMinutos: QR_EXPIRA_MINUTOS,
     });
 

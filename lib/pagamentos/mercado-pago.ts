@@ -7,6 +7,17 @@ const MP_API_BASE = "https://api.mercadopago.com";
 // Brasília sem depender do fuso do runtime.
 const OFFSET_BRASIL = "-03:00";
 
+// Taxa cobrada pelo Mercado Pago em cada Pix recebido via Checkout API.
+const TAXA_PIX_MERCADO_PAGO = 0.0049;
+
+// Valor que cai de verdade na conta, já descontada a taxa — ajuda a bater
+// com o extrato na hora da conferência. Arredonda pra centavo normal (2
+// casas): se a taxa só mudasse a partir da 3ª casa decimal, o arredondamento
+// já absorve isso sozinho, sem precisar de regra extra.
+export function calcularValorLiquidoPix(valorBruto: number): number {
+  return Math.round(valorBruto * (1 - TAXA_PIX_MERCADO_PAGO) * 100) / 100;
+}
+
 export interface ContaMercadoPago {
   id: number;
   nickname: string | null;
