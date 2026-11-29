@@ -47,6 +47,22 @@ type PixStatus = "gerando" | "aguardando" | "liberado" | "expirado" | "erro";
 
 const formatarHora = (iso: string) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
+// Cores do banner da marca (azul/laranja), com rosa/amarelo como extensão
+// caso um dia existam mais de 2 tempos ativos ao mesmo tempo.
+const CORES_CARTAO_TEMPO = [
+  { bg: "var(--kids-blue)", fg: "#ffffff" },
+  { bg: "var(--kids-orange)", fg: "#ffffff" },
+  { bg: "var(--kids-pink)", fg: "#ffffff" },
+  { bg: "var(--kids-yellow)", fg: "#15171c" },
+];
+
+const LETRAS_KIDS = [
+  { letra: "K", bg: "var(--kids-orange)" },
+  { letra: "I", bg: "#15171c" },
+  { letra: "D", bg: "var(--kids-blue)" },
+  { letra: "S", bg: "var(--kids-pink)" },
+];
+
 export function PagamentoOperador({ precos, pagamentosHoje }: { precos: KidsPreco[]; pagamentosHoje: PagamentoHoje[] }) {
   const [etapa, setEtapa] = useState<Etapa>("tempo");
   const [precoEscolhido, setPrecoEscolhido] = useState<KidsPreco | null>(null);
@@ -187,7 +203,20 @@ export function PagamentoOperador({ precos, pagamentosHoje }: { precos: KidsPrec
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4">
       <div className="flex items-center justify-between pt-[env(safe-area-inset-top,0px)]">
-        <p className="font-display text-lg font-bold text-locacao-primary">VoltCity KIDS</p>
+        <div className="flex items-baseline gap-1.5">
+          <span className="font-display text-xl font-extrabold text-foreground">VoltCity</span>
+          <span className="flex gap-0.5">
+            {LETRAS_KIDS.map((b) => (
+              <span
+                key={b.letra}
+                className="flex size-5 items-center justify-center rounded-md font-display text-xs font-extrabold text-white"
+                style={{ backgroundColor: b.bg }}
+              >
+                {b.letra}
+              </span>
+            ))}
+          </span>
+        </div>
         <form action={logout}>
           <Button type="submit" variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">
             <LogOut className="size-4" />
@@ -209,25 +238,32 @@ export function PagamentoOperador({ precos, pagamentosHoje }: { precos: KidsPrec
         <TabsContent value="pagamento" className="flex flex-col gap-4">
           {etapa === "tempo" && (
             <div className="flex flex-col gap-3">
-              <p className="text-center text-sm text-muted-foreground">Escolha o tempo</p>
+              <p className="text-center text-sm font-medium text-muted-foreground">Escolha o tempo de diversão</p>
               {precos.length === 0 && (
                 <p className="text-center text-sm text-muted-foreground">Nenhum preço ativo configurado.</p>
               )}
-              {precos.map((p) => (
-                <Button
-                  key={p.id}
-                  type="button"
-                  size="lg"
-                  className="h-20 flex-col gap-0.5 text-lg"
-                  onClick={() => {
-                    setPrecoEscolhido(p);
-                    setEtapa("forma");
-                  }}
-                >
-                  <span className="font-display text-2xl font-bold">{p.tempo_min} min</span>
-                  <span className="text-sm font-normal opacity-90">{formatCurrency(p.valor)}</span>
-                </Button>
-              ))}
+              <div className="grid grid-cols-2 gap-3">
+                {precos.map((p, i) => {
+                  const cor = CORES_CARTAO_TEMPO[i % CORES_CARTAO_TEMPO.length];
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      style={{ backgroundColor: cor.bg, color: cor.fg }}
+                      className="flex flex-col items-center gap-1 rounded-2xl p-5 shadow-sm transition-transform active:scale-95"
+                      onClick={() => {
+                        setPrecoEscolhido(p);
+                        setEtapa("forma");
+                      }}
+                    >
+                      <span className="font-display text-4xl leading-none font-extrabold">{p.tempo_min}</span>
+                      <span className="text-xs font-bold tracking-widest">MIN</span>
+                      <span className="my-1.5 h-px w-10" style={{ backgroundColor: cor.fg, opacity: 0.35 }} />
+                      <span className="font-display text-xl font-bold">{formatCurrency(p.valor)}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -262,16 +298,7 @@ export function PagamentoOperador({ precos, pagamentosHoje }: { precos: KidsPrec
                 <Banknote className="size-5" />
                 Dinheiro
               </Button>
-              <Button
-                type="button"
-                size="lg"
-                variant="outline"
-                className="h-16 gap-2 text-lg"
-                onClick={() => {
-                  setFormaEscolhida("maquininha");
-                  setEtapa("confirmar");
-                }}
-              >
+              <Button type="button" size="lg" variant="outline" className="h-16 gap-2 text-lg" disabled title="Indisponível no momento">
                 <CreditCard className="size-5" />
                 Maquininha
               </Button>

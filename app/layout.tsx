@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Inter, Space_Grotesk, Baloo_2 } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { KeyboardInsetWatcher } from "@/components/layout/keyboard-inset-watcher";
 import "./globals.css";
@@ -13,6 +13,14 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
   subsets: ["latin"],
   weight: ["500", "700"],
+});
+
+// Fonte arredondada e bem encorpada, só pra telas da VoltCity KIDS (quiosque
+// na praça) — identidade própria, lúdica, separada do resto do app.
+const baloo2 = Baloo_2({
+  variable: "--font-baloo",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -48,7 +56,7 @@ const THEME_INIT_SCRIPT = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} ${baloo2.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <KeyboardInsetWatcher />
