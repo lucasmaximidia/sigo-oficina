@@ -142,6 +142,71 @@ export async function updateEquipamento(id: string, osId: string, formData: Form
 }
 
 // ---------- Ordens de Serviço ----------
+
+export interface HistoricoClienteOs {
+  id: string;
+  numero: number;
+  dataEntrada: string | null;
+  dataFinalizacao: string | null;
+  status: OsStatus;
+  equipamentoTipo: string | null;
+  equipamentoMarca: string | null;
+  garantiaStatus: "ativa" | "critica" | "expirada" | "sem_garantia" | null;
+  garantiaExpiracao: string | null;
+}
+
+export interface HistoricoCliente {
+  equipamentos: { id: string; tipo: string; marca: string | null; modelo: string | null; numero_serie: string | null }[];
+  osRecentes: HistoricoClienteOs[];
+}
+
+// Pra avisar na tela de Nova OS se o cliente já foi atendido antes — mostra
+// os equipamentos já cadastrados dele (pra reaproveitar em vez de duplicar)
+// e as últimas OS, com o status de garantia de cada uma.
+export async function buscarHistoricoCliente(clienteId: string): Promise<HistoricoCliente> {
+  const supabase = await createClient();
+
+  const [{ data: equipamentos, error: equipamentosError }, { data: osRaw, error: osError }, { data: garantias, error: garantiasError }] =
+    await Promise.all([
+      supabase
+        .from("equipamentos")
+        .select("id, tipo, marca, modelo, numero_serie")
+        .eq("cliente_id", clienteId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("ordens_servico")
+        .select("id, numero, data_entrada, data_finalizacao, status, equipamento_id")
+        .eq("cliente_id", clienteId)
+        .order("numero", { ascending: false })
+        .limit(5),
+      supabase.from("vw_garantias").select("os_id, status_garantia, data_expiracao").eq("cliente_id", clienteId),
+    ]);
+  if (equipamentosError) throw new Error(equipamentosError.message);
+  if (osError) throw new Error(osError.message);
+  if (garantiasError) throw new Error(garantiasError.message);
+
+  const garantiaPorOsId = new Map((garantias ?? []).map((g) => [g.os_id, g]));
+  const equipamentoPorId = new Map((equipamentos ?? []).map((e) => [e.id, e]));
+
+  const osRecentes: HistoricoClienteOs[] = (osRaw ?? []).map((os) => {
+    const garantia = garantiaPorOsId.get(os.id);
+    const equipamento = os.equipamento_id ? equipamentoPorId.get(os.equipamento_id) : null;
+    return {
+      id: os.id,
+      numero: os.numero,
+      dataEntrada: os.data_entrada,
+      dataFinalizacao: os.data_finalizacao,
+      status: os.status as OsStatus,
+      equipamentoTipo: equipamento?.tipo ?? null,
+      equipamentoMarca: equipamento?.marca ?? null,
+      garantiaStatus: garantia?.status_garantia ?? null,
+      garantiaExpiracao: garantia?.data_expiracao ?? null,
+    };
+  });
+
+  return { equipamentos: equipamentos ?? [], osRecentes };
+}
+
 export async function createOrdemServico(formData: FormData) {
   const supabase = await createClient();
   let clienteId = str(formData, "cliente_id");
@@ -158,22 +223,37 @@ export async function createOrdemServico(formData: FormData) {
     clienteId = novoCliente.id;
   }
 
+  // Se o operador escolheu "mesmo equipamento de uma OS anterior", reaproveita
+  // o registro existente em vez de criar um duplicado — mas sempre
+  // confirmando que aquele equipamento é mesmo desse cliente.
   let equipamentoId: string | null = null;
-  const tipoEquipamento = strUp(formData, "equipamento_tipo");
-  if (tipoEquipamento) {
-    const { data: equipamento, error: equipamentoError } = await supabase
+  const equipamentoIdExistente = str(formData, "equipamento_id");
+  if (equipamentoIdExistente) {
+    const { data: equipamentoExistente, error: equipamentoExistenteError } = await supabase
       .from("equipamentos")
-      .insert({
-        cliente_id: clienteId,
-        tipo: tipoEquipamento,
-        marca: strUp(formData, "equipamento_marca"),
-        modelo: strUp(formData, "equipamento_modelo"),
-        numero_serie: strUp(formData, "equipamento_serie"),
-      })
       .select("id")
+      .eq("id", equipamentoIdExistente)
+      .eq("cliente_id", clienteId)
       .single();
-    if (equipamentoError) throw new Error(equipamentoError.message);
-    equipamentoId = equipamento.id;
+    if (equipamentoExistenteError || !equipamentoExistente) throw new Error("Equipamento inválido para esse cliente");
+    equipamentoId = equipamentoExistente.id;
+  } else {
+    const tipoEquipamento = strUp(formData, "equipamento_tipo");
+    if (tipoEquipamento) {
+      const { data: equipamento, error: equipamentoError } = await supabase
+        .from("equipamentos")
+        .insert({
+          cliente_id: clienteId,
+          tipo: tipoEquipamento,
+          marca: strUp(formData, "equipamento_marca"),
+          modelo: strUp(formData, "equipamento_modelo"),
+          numero_serie: strUp(formData, "equipamento_serie"),
+        })
+        .select("id")
+        .single();
+      if (equipamentoError) throw new Error(equipamentoError.message);
+      equipamentoId = equipamento.id;
+    }
   }
 
   const dataEntradaStr = str(formData, "data_entrada");
