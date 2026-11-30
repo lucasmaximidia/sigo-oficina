@@ -1,9 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { User, Wrench, MessageSquareText } from "lucide-react";
@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClientePicker } from "./cliente-picker";
-import { createOrdemServico } from "@/lib/actions";
+import { HistoricoClientePanel } from "./historico-cliente";
+import { createOrdemServico, buscarHistoricoCliente, type HistoricoCliente } from "@/lib/actions";
 import type { Cliente } from "@/types";
 
 const tiposEquipamento = [
@@ -33,6 +34,7 @@ const novaOsSchema = z
     clienteId: z.string().nullable(),
     clienteNome: z.string(),
     clienteTelefone: z.string(),
+    equipamentoId: z.string().nullable(),
     equipamentoTipo: z.string().optional(),
     equipamentoMarca: z.string().optional(),
     equipamentoModelo: z.string().optional(),
@@ -52,6 +54,9 @@ type NovaOsValues = z.infer<typeof novaOsSchema>;
 export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome" | "telefone">[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [historico, setHistorico] = useState<HistoricoCliente | null>(null);
+  const [carregandoHistorico, setCarregandoHistorico] = useState(false);
+  const clienteIdAnteriorRef = useRef<string | null>(null);
 
   const {
     register,
@@ -65,6 +70,7 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
       clienteId: null,
       clienteNome: "",
       clienteTelefone: "",
+      equipamentoId: null,
       equipamentoTipo: undefined,
       equipamentoMarca: "",
       equipamentoModelo: "",
@@ -76,6 +82,37 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
     },
   });
 
+  const equipamentoIdSelecionado = useWatch({ control, name: "equipamentoId" });
+
+  function selecionarCliente(clienteId: string | null) {
+    setValue("equipamentoId", null);
+    if (!clienteId) {
+      setHistorico(null);
+      return;
+    }
+    setCarregandoHistorico(true);
+    buscarHistoricoCliente(clienteId)
+      .then(setHistorico)
+      .catch(() => setHistorico(null))
+      .finally(() => setCarregandoHistorico(false));
+  }
+
+  function escolherEquipamentoHistorico(equipamento: HistoricoCliente["equipamentos"][number] | null) {
+    if (!equipamento) {
+      setValue("equipamentoId", null);
+      setValue("equipamentoTipo", undefined);
+      setValue("equipamentoMarca", "");
+      setValue("equipamentoModelo", "");
+      setValue("equipamentoSerie", "");
+      return;
+    }
+    setValue("equipamentoId", equipamento.id);
+    setValue("equipamentoTipo", equipamento.tipo);
+    setValue("equipamentoMarca", equipamento.marca ?? "");
+    setValue("equipamentoModelo", equipamento.modelo ?? "");
+    setValue("equipamentoSerie", equipamento.numero_serie ?? "");
+  }
+
   function onSubmit(values: NovaOsValues) {
     startTransition(async () => {
       try {
@@ -83,6 +120,7 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
         if (values.clienteId) formData.set("cliente_id", values.clienteId);
         formData.set("cliente_nome", values.clienteNome);
         formData.set("cliente_telefone", values.clienteTelefone);
+        if (values.equipamentoId) formData.set("equipamento_id", values.equipamentoId);
         formData.set("equipamento_tipo", values.equipamentoTipo ?? "");
         formData.set("equipamento_marca", values.equipamentoMarca ?? "");
         formData.set("equipamento_modelo", values.equipamentoModelo ?? "");
@@ -115,11 +153,24 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
             clientes={clientes}
             error={errors.clienteNome?.message}
             onChange={({ clienteId, nome, telefone }) => {
+              const clienteMudou = clienteId !== clienteIdAnteriorRef.current;
+              clienteIdAnteriorRef.current = clienteId;
               setValue("clienteId", clienteId);
               setValue("clienteNome", nome, { shouldValidate: true });
               setValue("clienteTelefone", telefone);
+              if (clienteMudou) selecionarCliente(clienteId);
             }}
           />
+          {(historico || carregandoHistorico) && (
+            <div className="mt-4 border-t border-border pt-4">
+              <HistoricoClientePanel
+                historico={historico}
+                carregando={carregandoHistorico}
+                equipamentoSelecionadoId={equipamentoIdSelecionado}
+                onEscolherEquipamento={escolherEquipamentoHistorico}
+              />
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -137,7 +188,7 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
               control={control}
               name="equipamentoTipo"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select value={field.value} onValueChange={field.onChange} disabled={Boolean(equipamentoIdSelecionado)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
@@ -156,19 +207,37 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
             <Label htmlFor="equipamento_marca" className="mb-1.5 block">
               Marca
             </Label>
-            <Input id="equipamento_marca" placeholder="Ex: Brastemp" className="uppercase" {...register("equipamentoMarca")} />
+            <Input
+              id="equipamento_marca"
+              placeholder="Ex: Brastemp"
+              className="uppercase"
+              disabled={Boolean(equipamentoIdSelecionado)}
+              {...register("equipamentoMarca")}
+            />
           </div>
           <div>
             <Label htmlFor="equipamento_modelo" className="mb-1.5 block">
               Modelo
             </Label>
-            <Input id="equipamento_modelo" placeholder="Ex: BWH12AB" className="uppercase" {...register("equipamentoModelo")} />
+            <Input
+              id="equipamento_modelo"
+              placeholder="Ex: BWH12AB"
+              className="uppercase"
+              disabled={Boolean(equipamentoIdSelecionado)}
+              {...register("equipamentoModelo")}
+            />
           </div>
           <div className="sm:col-span-3">
             <Label htmlFor="equipamento_serie" className="mb-1.5 block">
               Número de série (opcional)
             </Label>
-            <Input id="equipamento_serie" placeholder="S/N" className="uppercase" {...register("equipamentoSerie")} />
+            <Input
+              id="equipamento_serie"
+              placeholder="S/N"
+              className="uppercase"
+              disabled={Boolean(equipamentoIdSelecionado)}
+              {...register("equipamentoSerie")}
+            />
           </div>
         </CardContent>
       </Card>
