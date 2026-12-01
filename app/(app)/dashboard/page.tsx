@@ -19,7 +19,6 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { TarefasCard } from "@/components/dashboard/tarefas-card";
-import { LocacaoPainel, type AluguelPainel } from "@/components/dashboard/locacao-painel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -91,8 +90,6 @@ export default async function DashboardPage() {
     { data: agendaHoje },
     { data: agendaAmanha },
     { data: tarefas },
-    { count: locacaoVeiculosCount },
-    { data: locacaoAlugueisAbertos },
   ] = await Promise.all([
     supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("status", "aguardando_orcamento"),
     supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("status", "aguardando_pecas"),
@@ -125,35 +122,7 @@ export default async function DashboardPage() {
       .lt("data_hora_inicio", inicioDiaBR(diasAPartirDe(amanhaStr, 1)))
       .order("data_hora_inicio", { ascending: true }),
     supabase.from("tarefas").select("*").eq("data", hojeStr).order("created_at", { ascending: true }),
-    supabase.from("locacao_veiculos").select("id", { count: "exact", head: true }),
-    supabase
-      .from("locacao_alugueis")
-      .select(
-        "id, data_prevista_devolucao, status_pagamento, locacao_veiculos(tipo, marca, modelo, cor), locacao_clientes(nome)"
-      )
-      .is("data_devolucao_real", null)
-      .order("data_prevista_devolucao", { ascending: true }),
   ]);
-
-  const alugueisPainel: AluguelPainel[] = (locacaoAlugueisAbertos ?? []).map((a) => {
-    const veiculo = a.locacao_veiculos as unknown as {
-      tipo: "scooter" | "bicicleta" | "quadriciclo";
-      marca: string;
-      modelo: string;
-      cor: string | null;
-    } | null;
-    const cliente = a.locacao_clientes as unknown as { nome: string } | null;
-    return {
-      id: a.id,
-      veiculoTipo: veiculo?.tipo ?? "scooter",
-      veiculoMarca: veiculo?.marca ?? "",
-      veiculoModelo: veiculo?.modelo ?? "",
-      veiculoCor: veiculo?.cor ?? null,
-      clienteNome: cliente?.nome ?? "Cliente",
-      dataPrevistaDevolucao: a.data_prevista_devolucao,
-      statusPagamento: a.status_pagamento,
-    };
-  });
 
   const [{ data: vendasHoje }, { data: fretesPendentes }, { data: garantiasCriticas }, { count: orcamentosPendentes }] =
     await Promise.all([
@@ -178,6 +147,17 @@ export default async function DashboardPage() {
   const totalFretesPendentes = (fretesPendentes ?? []).reduce((acc, f) => acc + f.valor_custo, 0);
 
   const agora = agoraMs();
+  // Boleto "urgente": atrasado ou vencendo em até 2 dias — recebe destaque forte.
+  const DIAS_BOLETO_URGENTE = 2;
+  const diasParaVencer = (vencimento: string) => {
+    const [a1, m1, d1] = hojeStr.split("-").map(Number);
+    const [a2, m2, d2] = vencimento.slice(0, 10).split("-").map(Number);
+    return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86_400_000);
+  };
+  const rotuloVencimento = (dias: number) =>
+    dias < 0 ? `Atrasado ${-dias}d` : dias === 0 ? "Vence hoje" : dias === 1 ? "Vence amanhã" : `Vence em ${dias} dias`;
+  const boletosUrgentes = (boletosVencendo ?? []).filter((c) => diasParaVencer(c.vencimento) <= DIAS_BOLETO_URGENTE);
+
   const diasParado = (updatedAt: string) => {
     return Math.floor((agora - new Date(updatedAt).getTime()) / (1000 * 60 * 60 * 24));
   };
@@ -215,12 +195,6 @@ export default async function DashboardPage() {
             </div>
           </CardContent>
         </Card>
-      )}
-
-      {(locacaoVeiculosCount ?? 0) > 0 && (
-        <div className="mt-4 lg:mt-6">
-          <LocacaoPainel alugueis={alugueisPainel} />
-        </div>
       )}
 
       {(mostrarAgenda || mostrarOsParadas || mostrarBoletosPendentes) && (
@@ -282,7 +256,7 @@ export default async function DashboardPage() {
           )}
 
           {mostrarBoletosPendentes && (
-            <Card>
+            <Card className={cn(boletosUrgentes.length > 0 && "border-2 border-destructive shadow-lg shadow-destructive/20")}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-destructive">
                   <ReceiptText className="size-4.5" />
@@ -293,25 +267,65 @@ export default async function DashboardPage() {
                 </p>
               </CardHeader>
               <CardContent className="flex flex-col gap-1">
+                {boletosUrgentes.length > 0 && (
+                  <Link
+                    href="/financeiro"
+                    className="mb-2 flex items-center gap-2 rounded-lg bg-destructive px-3 py-2 text-sm font-semibold text-destructive-foreground"
+                  >
+                    <AlertTriangle className="size-4 shrink-0 animate-pulse" />
+                    {boletosUrgentes.length} boleto(s) vencendo em até {DIAS_BOLETO_URGENTE} dias ou atrasado(s) ·{" "}
+                    {formatCurrency(boletosUrgentes.reduce((t, c) => t + Number(c.valor ?? 0), 0))}
+                  </Link>
+                )}
                 {(boletosVencendo ?? []).length === 0 && (
                   <EmptyState icon={<ReceiptText className="size-4.5" />} title="Nenhum boleto vencendo" className="py-4" />
                 )}
                 {(boletosVencendo ?? []).slice(0, LIMITE_LISTA_HOJE).map((conta) => {
-                  const atrasado = conta.vencimento < hojeStr;
+                  const dias = diasParaVencer(conta.vencimento);
+                  const atrasado = dias < 0;
+                  const urgente = dias <= DIAS_BOLETO_URGENTE;
                   return (
                     <Link
                       key={conta.id}
                       href="/financeiro"
-                      className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-secondary/50"
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors",
+                        urgente
+                          ? "border border-destructive/60 bg-destructive/10 hover:bg-destructive/20"
+                          : "hover:bg-secondary/50"
+                      )}
                     >
                       <Circle
-                        className={`size-2 shrink-0 ${atrasado ? "fill-destructive text-destructive" : "fill-warning text-warning"}`}
+                        className={cn(
+                          "size-2 shrink-0",
+                          urgente ? "animate-pulse fill-destructive text-destructive" : "fill-warning text-warning",
+                          atrasado && "animate-none"
+                        )}
                       />
-                      <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                        {conta.descricao}
-                        {conta.parcela_total ? ` (${conta.parcela_atual}/${conta.parcela_total})` : ""}
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={cn(
+                            "truncate text-sm text-foreground",
+                            urgente ? "font-bold text-destructive" : "font-medium"
+                          )}
+                        >
+                          {conta.descricao}
+                          {conta.parcela_total ? ` (${conta.parcela_atual}/${conta.parcela_total})` : ""}
+                        </p>
+                        {urgente && (
+                          <span className="mt-0.5 inline-block rounded bg-destructive px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-destructive-foreground">
+                            {rotuloVencimento(dias)} · {formatDate(conta.vencimento)}
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className={cn(
+                          "shrink-0 text-sm text-foreground",
+                          urgente ? "font-bold text-destructive" : "font-semibold"
+                        )}
+                      >
+                        {formatCurrency(conta.valor)}
                       </p>
-                      <p className="shrink-0 text-sm font-semibold text-foreground">{formatCurrency(conta.valor)}</p>
                     </Link>
                   );
                 })}
