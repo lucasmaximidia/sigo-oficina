@@ -304,3 +304,15 @@ input:-webkit-autofill:focus {
   transition: background-color 9999s ease-in-out 0s;
   box-shadow: 0 0 0px 1000px var(--color-card) inset;
 }
+
+/* Painel de alerta de boletos no dashboard: o brilho da borda pulsa sem parar
+   pra chamar atenção assim que a página abre. */
+@keyframes alerta-boleto-brilho {
+  0%, 100% { box-shadow: 0 0 0 0 var(--alerta-cor); }
+  50% { box-shadow: 0 0 0 10px transparent, 0 0 28px 6px var(--alerta-cor); }
+}
+.alerta-boleto-vencendo { border-color: #0a0a0a; --alerta-cor: rgb(250 204 21 / 0.9); animation: alerta-boleto-brilho 1.6s ease-in-out infinite; }
+.alerta-boleto-atrasado { border-color: #7f1d1d; --alerta-cor: rgb(220 38 38 / 0.9); animation: alerta-boleto-brilho 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .alerta-boleto-vencendo, .alerta-boleto-atrasado { animation: none; }
+}

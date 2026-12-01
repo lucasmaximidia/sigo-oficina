@@ -83,6 +83,7 @@ export function AcertoParceiros({ parceiros }: { parceiros: ParceiroPendente[] }
                       lojaNome={parceiro.lojaNome}
                       itemIds={grupo.itens.filter((item) => item.clientePagou).map((item) => item.id)}
                       total={grupo.totalFechavel}
+                      mes={grupo.mes}
                     />
                   )}
                 </div>

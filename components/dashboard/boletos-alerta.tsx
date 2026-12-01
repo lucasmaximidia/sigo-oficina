@@ -30,8 +30,8 @@ export function BoletosAlerta({ boletos, atrasado }: { boletos: BoletoAlerta[]; 
       className={cn(
         "overflow-hidden rounded-2xl border-4 p-5 shadow-xl",
         atrasado
-          ? "border-red-800 bg-red-600 text-white shadow-red-600/40"
-          : "border-yellow-500 bg-yellow-300 text-neutral-950 shadow-yellow-400/50"
+          ? "alerta-boleto-atrasado bg-red-600 text-white shadow-2xl shadow-red-600/60"
+          : "alerta-boleto-vencendo bg-yellow-400 text-neutral-950 shadow-2xl shadow-yellow-500/70"
       )}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -51,7 +51,7 @@ export function BoletosAlerta({ boletos, atrasado }: { boletos: BoletoAlerta[]; 
             <AlertTriangle className="relative size-7" strokeWidth={2.5} />
           </div>
           <div>
-            <p className="font-display text-xl font-black uppercase leading-tight tracking-tight">
+            <p className="font-display text-2xl font-black uppercase leading-tight tracking-tight">
               {atrasado ? "Boletos atrasados!" : "Atenção: boletos vencendo!"}
             </p>
             <p className={cn("text-sm font-semibold", atrasado ? "text-white/85" : "text-neutral-800")}>
@@ -79,7 +79,7 @@ export function BoletosAlerta({ boletos, atrasado }: { boletos: BoletoAlerta[]; 
             href="/financeiro"
             className={cn(
               "flex items-center gap-3 rounded-xl p-3 transition-colors",
-              atrasado ? "bg-red-800/60 hover:bg-red-800" : "bg-white/70 hover:bg-white"
+              atrasado ? "bg-red-800 hover:bg-red-900" : "bg-yellow-300 ring-2 ring-neutral-950/80 hover:bg-yellow-200"
             )}
           >
             <div
@@ -91,7 +91,7 @@ export function BoletosAlerta({ boletos, atrasado }: { boletos: BoletoAlerta[]; 
               <ReceiptText className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">
+              <p className="line-clamp-2 break-words text-sm font-bold leading-snug">
                 {b.descricao}
                 {b.parcelaTotal ? ` (${b.parcelaAtual}/${b.parcelaTotal})` : ""}
               </p>

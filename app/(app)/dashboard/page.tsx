@@ -303,38 +303,48 @@ export default async function DashboardPage() {
                       href="/financeiro"
                       className={cn(
                         "flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors",
-                        urgente
-                          ? "border border-destructive/60 bg-destructive/10 hover:bg-destructive/20"
-                          : "hover:bg-secondary/50"
+                        atrasado
+                          ? "bg-red-600 text-white hover:bg-red-700"
+                          : urgente
+                            ? "bg-yellow-400 text-neutral-950 ring-2 ring-neutral-950 hover:bg-yellow-300"
+                            : "hover:bg-secondary/50"
                       )}
                     >
                       <Circle
                         className={cn(
                           "size-2 shrink-0",
-                          urgente ? "animate-pulse fill-destructive text-destructive" : "fill-warning text-warning",
-                          atrasado && "animate-none"
+                          atrasado
+                            ? "fill-white text-white"
+                            : urgente
+                              ? "animate-pulse fill-neutral-950 text-neutral-950"
+                              : "fill-warning text-warning"
                         )}
                       />
                       <div className="min-w-0 flex-1">
                         <p
                           className={cn(
-                            "truncate text-sm text-foreground",
-                            urgente ? "font-bold text-destructive" : "font-medium"
+                            "truncate text-sm",
+                            urgente ? "font-bold" : "font-medium text-foreground"
                           )}
                         >
                           {conta.descricao}
                           {conta.parcela_total ? ` (${conta.parcela_atual}/${conta.parcela_total})` : ""}
                         </p>
                         {urgente && (
-                          <span className="mt-0.5 inline-block rounded bg-destructive px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-destructive-foreground">
+                          <span
+                            className={cn(
+                              "mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide",
+                              atrasado ? "bg-white text-red-700" : "bg-neutral-950 text-yellow-300"
+                            )}
+                          >
                             {rotuloVencimento(dias)} · {formatDate(conta.vencimento)}
                           </span>
                         )}
                       </div>
                       <p
                         className={cn(
-                          "shrink-0 text-sm text-foreground",
-                          urgente ? "font-bold text-destructive" : "font-semibold"
+                          "shrink-0 text-sm",
+                          urgente ? "font-black" : "font-semibold text-foreground"
                         )}
                       >
                         {formatCurrency(conta.valor)}

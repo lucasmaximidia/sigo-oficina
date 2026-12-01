@@ -22,14 +22,22 @@ export function FecharContaParceiroButton({
   lojaNome,
   itemIds,
   total,
+  mes,
 }: {
   lojaParceiraId: string;
   lojaNome: string;
   itemIds: string[];
   total: number;
+  /** Mês dos itens (YYYY-MM). Se já passou, a data sugerida é o último dia dele. */
+  mes?: string;
 }) {
+  const hoje = hojeBR();
+  const fimDoMes = mes && /^\d{4}-\d{2}$/.test(mes) ? ultimoDiaDoMes(mes) : null;
+  const mesPassado = fimDoMes != null && fimDoMes < hoje;
+  const dataPadrao = mesPassado ? fimDoMes : hoje;
+
   const [open, setOpen] = useState(false);
-  const [dataPagamento, setDataPagamento] = useState(hojeBR());
+  const [dataPagamento, setDataPagamento] = useState(dataPadrao);
   const [isPending, startTransition] = useTransition();
 
   function handleConfirm() {
@@ -46,7 +54,7 @@ export function FecharContaParceiroButton({
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
-    if (next) setDataPagamento(hojeBR());
+    if (next) setDataPagamento(dataPadrao);
   }
 
   return (
@@ -72,12 +80,38 @@ export function FecharContaParceiroButton({
           <Input
             id="data_pagamento"
             type="date"
-            max={hojeBR()}
+            max={hoje}
             value={dataPagamento}
             onChange={(e) => setDataPagamento(e.target.value)}
           />
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Esqueceu de dar baixa na hora certa? Ajuste aqui pra data real em que você pagou.
+          {mesPassado && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={dataPagamento === fimDoMes ? "default" : "outline"}
+                onClick={() => setDataPagamento(fimDoMes!)}
+              >
+                Último dia de {nomeMes(mes!)}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={dataPagamento === hoje ? "default" : "outline"}
+                onClick={() => setDataPagamento(hoje)}
+              >
+                Hoje
+              </Button>
+            </div>
+          )}
+          {dataPagamento && (
+            <p className="mt-1.5 text-xs font-medium text-foreground">
+              Vai descontar do saldo de <strong>{nomeMes(dataPagamento.slice(0, 7))}</strong> no relatório.
+            </p>
+          )}
+          <p className="mt-1 text-xs text-muted-foreground">
+            Pagou no começo do mês seguinte (até dia 05)? Use o último dia do mês dos itens pra não descontar do mês
+            errado.
           </p>
         </div>
         <DialogFooter>
@@ -88,4 +122,15 @@ export function FecharContaParceiroButton({
       </DialogContent>
     </Dialog>
   );
+}
+
+function ultimoDiaDoMes(mes: string) {
+  const [ano, m] = mes.split("-").map(Number);
+  return new Date(Date.UTC(ano, m, 0)).toISOString().slice(0, 10);
+}
+
+function nomeMes(mes: string) {
+  const [ano, m] = mes.split("-").map(Number);
+  const nome = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(ano, m - 1, 1)));
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${ano}`;
 }
