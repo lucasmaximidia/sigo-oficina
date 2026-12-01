@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { TarefasCard } from "@/components/dashboard/tarefas-card";
+import { BoletosAlerta, type BoletoAlerta } from "@/components/dashboard/boletos-alerta";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -63,7 +64,7 @@ export default async function DashboardPage() {
   const { data: config } = await supabase.from("configuracoes").select("*").eq("id", 1).single();
 
   const boletosDias = config?.dashboard_boletos_dias ?? 3;
-  const emBoletosDiasStr = diasAPartirDe(hojeStr, boletosDias);
+  const emBoletosDiasStr = diasAPartirDe(hojeStr, Math.max(boletosDias, 2));
 
   const mostrarStats = config?.dashboard_mostrar_stats ?? true;
   const mostrarAgenda = config?.dashboard_mostrar_agenda ?? true;
@@ -157,6 +158,17 @@ export default async function DashboardPage() {
   const rotuloVencimento = (dias: number) =>
     dias < 0 ? `Atrasado ${-dias}d` : dias === 0 ? "Vence hoje" : dias === 1 ? "Vence amanhã" : `Vence em ${dias} dias`;
   const boletosUrgentes = (boletosVencendo ?? []).filter((c) => diasParaVencer(c.vencimento) <= DIAS_BOLETO_URGENTE);
+  const paraAlerta = (c: NonNullable<typeof boletosVencendo>[number]): BoletoAlerta => ({
+    id: c.id,
+    descricao: c.descricao,
+    valor: Number(c.valor),
+    vencimento: c.vencimento,
+    parcelaAtual: c.parcela_atual,
+    parcelaTotal: c.parcela_total,
+    dias: diasParaVencer(c.vencimento),
+  });
+  const alertaAtrasados = boletosUrgentes.filter((c) => diasParaVencer(c.vencimento) < 0).map(paraAlerta);
+  const alertaVencendo = boletosUrgentes.filter((c) => diasParaVencer(c.vencimento) >= 0).map(paraAlerta);
 
   const diasParado = (updatedAt: string) => {
     return Math.floor((agora - new Date(updatedAt).getTime()) / (1000 * 60 * 60 * 24));
@@ -195,6 +207,17 @@ export default async function DashboardPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {alertaAtrasados.length > 0 && (
+        <div className="mt-4 lg:mt-6">
+          <BoletosAlerta boletos={alertaAtrasados} atrasado />
+        </div>
+      )}
+      {alertaVencendo.length > 0 && (
+        <div className="mt-4 lg:mt-6">
+          <BoletosAlerta boletos={alertaVencendo} atrasado={false} />
+        </div>
       )}
 
       {(mostrarAgenda || mostrarOsParadas || mostrarBoletosPendentes) && (
@@ -256,7 +279,7 @@ export default async function DashboardPage() {
           )}
 
           {mostrarBoletosPendentes && (
-            <Card className={cn(boletosUrgentes.length > 0 && "border-2 border-destructive shadow-lg shadow-destructive/20")}>
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-destructive">
                   <ReceiptText className="size-4.5" />
@@ -267,16 +290,6 @@ export default async function DashboardPage() {
                 </p>
               </CardHeader>
               <CardContent className="flex flex-col gap-1">
-                {boletosUrgentes.length > 0 && (
-                  <Link
-                    href="/financeiro"
-                    className="mb-2 flex items-center gap-2 rounded-lg bg-destructive px-3 py-2 text-sm font-semibold text-destructive-foreground"
-                  >
-                    <AlertTriangle className="size-4 shrink-0 animate-pulse" />
-                    {boletosUrgentes.length} boleto(s) vencendo em até {DIAS_BOLETO_URGENTE} dias ou atrasado(s) ·{" "}
-                    {formatCurrency(boletosUrgentes.reduce((t, c) => t + Number(c.valor ?? 0), 0))}
-                  </Link>
-                )}
                 {(boletosVencendo ?? []).length === 0 && (
                   <EmptyState icon={<ReceiptText className="size-4.5" />} title="Nenhum boleto vencendo" className="py-4" />
                 )}
