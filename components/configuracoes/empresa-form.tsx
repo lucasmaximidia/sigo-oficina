@@ -10,9 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { updateConfiguracoesEmpresa } from "@/lib/actions";
 import { LogoUpload } from "./logo-upload";
-import type { Configuracao } from "@/types";
+import type { ConfiguracaoUnidade } from "@/types";
 
-export function EmpresaForm({ config }: { config: Configuracao }) {
+export function EmpresaForm({ config }: { config: ConfiguracaoUnidade }) {
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(formData: FormData) {

@@ -15,18 +15,26 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const supabase = await createClient();
   const { id } = await params;
 
-  const [{ data: orcamento }, { data: itens }, { data: config }] = await Promise.all([
+  const [{ data: orcamento }, { data: itens }] = await Promise.all([
     supabase
       .from("orcamentos")
       .select<string, OrcamentoComCliente>("*, clientes(nome, telefone)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("orcamento_itens").select("*").eq("orcamento_id", id).order("created_at", { ascending: true }),
-    supabase.from("configuracoes").select("*").eq("id", 1).single(),
   ]);
 
-  if (!orcamento || !config) {
+  if (!orcamento) {
     return NextResponse.json({ error: "Orçamento não encontrado" }, { status: 404 });
+  }
+
+  const { data: config } = await supabase
+    .from("configuracoes_unidade")
+    .select("*")
+    .eq("unidade", orcamento.unidade)
+    .single();
+  if (!config) {
+    return NextResponse.json({ error: "Configurações não encontradas" }, { status: 500 });
   }
 
   const cliente = orcamento.clientes;

@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
 import { CertificadoPdf } from "@/components/garantias/certificado-pdf";
 import { dataBR, diasAPartirDe } from "@/lib/utils";
+import type { Unidade } from "@/types/database";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ interface OsComRelacoes {
   data_finalizacao: string | null;
   garantia_dias: number;
   problema_relatado: string | null;
+  unidade: Unidade;
   clientes: { nome: string; telefone: string | null } | null;
   equipamentos: { tipo: string; marca: string | null; modelo: string | null; numero_serie: string | null } | null;
 }
@@ -23,21 +25,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ osId
   const supabase = await createClient();
   const { osId } = await params;
 
-  const [{ data: os }, { data: config }, { data: itens }, { data: maoObraItens }] = await Promise.all([
+  const [{ data: os }, { data: itens }, { data: maoObraItens }] = await Promise.all([
     supabase
       .from("ordens_servico")
       .select<string, OsComRelacoes>(
-        "id, numero, status, data_finalizacao, garantia_dias, problema_relatado, clientes(nome, telefone), equipamentos(tipo, marca, modelo, numero_serie)"
+        "id, numero, status, data_finalizacao, garantia_dias, problema_relatado, unidade, clientes(nome, telefone), equipamentos(tipo, marca, modelo, numero_serie)"
       )
       .eq("id", osId)
       .maybeSingle(),
-    supabase.from("configuracoes").select("*").eq("id", 1).single(),
     supabase.from("os_itens").select("id, descricao, quantidade").eq("os_id", osId).order("created_at", { ascending: true }),
     supabase.from("os_mao_obra_itens").select("id, descricao").eq("os_id", osId).order("created_at", { ascending: true }),
   ]);
 
-  if (!os || !config) {
+  if (!os) {
     return NextResponse.json({ error: "Ordem de serviço não encontrada" }, { status: 404 });
+  }
+
+  const { data: config } = await supabase.from("configuracoes_unidade").select("*").eq("unidade", os.unidade).single();
+  if (!config) {
+    return NextResponse.json({ error: "Configurações não encontradas" }, { status: 500 });
   }
   if (os.status !== "finalizado" || !os.data_finalizacao) {
     return NextResponse.json({ error: "A garantia só é emitida após a OS ser finalizada" }, { status: 400 });

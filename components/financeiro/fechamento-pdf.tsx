@@ -1,6 +1,6 @@
 import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
 import { formatDate as formatDatePdf } from "@/lib/utils";
-import type { Configuracao } from "@/types";
+import type { ConfiguracaoUnidade } from "@/types";
 
 const cores = {
   primary: "#2542b8",
@@ -228,7 +228,7 @@ export function FechamentoPdf({
   detalheRetiradas,
   detalheAjustes,
 }: {
-  config: Pick<Configuracao, "nome_empresa" | "logo_url">;
+  config: Pick<ConfiguracaoUnidade, "nome_empresa" | "logo_url">;
   mes: string;
   saldoInicial: number;
   entradasMes: number;

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { carregarFontesEtiquetaPeca, renderEtiquetaPecaImageResponse, type PecaEtiquetaDados } from "@/lib/etiqueta-peca";
 import { normalizarEtiquetaConfig } from "@/lib/etiqueta-config";
 import { slugify } from "@/lib/utils";
+import type { Unidade } from "@/types/database";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,13 +12,24 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const supabase = await createClient();
   const { id } = await params;
 
-  const [{ data: peca }, { data: config }] = await Promise.all([
-    supabase.from("pecas").select<string, PecaEtiquetaDados>("nome, codigo, preco_venda").eq("id", id).maybeSingle(),
-    supabase.from("configuracoes").select("logo_url, etiqueta_peca_config").eq("id", 1).single(),
-  ]);
+  const { data: peca } = await supabase
+    .from("pecas")
+    .select<string, PecaEtiquetaDados & { unidade: Unidade }>("nome, codigo, preco_venda, unidade")
+    .eq("id", id)
+    .maybeSingle();
 
-  if (!peca || !config) {
+  if (!peca) {
     return NextResponse.json({ error: "Peça não encontrada" }, { status: 404 });
+  }
+
+  const { data: config } = await supabase
+    .from("configuracoes_unidade")
+    .select("logo_url, etiqueta_peca_config")
+    .eq("unidade", peca.unidade)
+    .single();
+
+  if (!config) {
+    return NextResponse.json({ error: "Configurações não encontradas" }, { status: 500 });
   }
 
   const fonts = await carregarFontesEtiquetaPeca();

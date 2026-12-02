@@ -21,8 +21,9 @@ export default async function ConfiguracoesPage() {
   // Oficina pra ninguém resetar o sistema inteiro sem querer de dentro da
   // VoltLab.
   const unidade = await getUnidadeAtual();
-  const [{ data: config }, { data: dispositivos }] = await Promise.all([
+  const [{ data: config }, { data: configUnidade }, { data: dispositivos }] = await Promise.all([
     supabase.from("configuracoes").select("*").eq("id", 1).single(),
+    supabase.from("configuracoes_unidade").select("*").eq("unidade", unidade).single(),
     supabase
       .from("push_subscriptions")
       .select("id, endpoint, user_agent, created_at")
@@ -33,7 +34,7 @@ export default async function ConfiguracoesPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Configurações do Sistema" description="Gerencie as informações base da sua oficina e políticas do sistema." />
       <div className="flex flex-col gap-5">
-        {config && <EmpresaForm config={config} />}
+        {configUnidade && <EmpresaForm config={configUnidade} />}
         {config && <DashboardForm config={config} />}
         {config && <NotificacoesPushCard config={config} dispositivos={dispositivos ?? []} />}
         {config && <NfseForm config={config} />}

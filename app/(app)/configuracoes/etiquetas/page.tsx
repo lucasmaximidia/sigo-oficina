@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EtiquetaLogoUpload } from "@/components/configuracoes/etiqueta-logo-upload";
 import { EtiquetaConfigForm } from "@/components/configuracoes/etiquetas/etiqueta-config-form";
 import { normalizarEtiquetaConfig, ETIQUETA_TIPO_LABEL } from "@/lib/etiqueta-config";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { EtiquetaTipo } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +18,9 @@ const TIPOS: EtiquetaTipo[] = ["peca", "os", "autorizada"];
 export default async function ConfiguracoesEtiquetasPage() {
   const supabase = await createClient();
   const { data: config } = await supabase
-    .from("configuracoes")
+    .from("configuracoes_unidade")
     .select("etiqueta_logo_url, etiqueta_peca_config, etiqueta_os_config, etiqueta_autorizada_config")
-    .eq("id", 1)
+    .eq("unidade", await getUnidadeAtual())
     .single();
 
   return (

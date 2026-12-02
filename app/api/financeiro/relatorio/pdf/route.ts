@@ -39,7 +39,11 @@ export async function GET(request: Request) {
   const colunasSelecionadas = colunasParam ? colunasParam.split(",") : [];
   const mostrarResumo = colunasSelecionadas.includes("resumo_total");
 
-  const { data: config } = await supabase.from("configuracoes").select("nome_empresa, logo_url").eq("id", 1).single();
+  const { data: config } = await supabase
+    .from("configuracoes_unidade")
+    .select("nome_empresa, logo_url")
+    .eq("unidade", unidade)
+    .single();
   if (!config) {
     return NextResponse.json({ error: "Configurações não encontradas" }, { status: 500 });
   }

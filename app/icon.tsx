@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Icon() {
   const supabase = await createClient();
-  const { data: config } = await supabase.from("configuracoes").select("logo_url").eq("id", 1).single();
+  const { data: config } = await supabase.from("configuracoes_unidade").select("logo_url").eq("unidade", "oficina").single();
 
   return new ImageResponse(
     (

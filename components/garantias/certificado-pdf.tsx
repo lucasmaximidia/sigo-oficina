@@ -1,6 +1,6 @@
 import { Document, Page, View, Text, Image, Svg, Circle, Path, StyleSheet } from "@react-pdf/renderer";
 import { formatDate as formatDatePdf } from "@/lib/utils";
-import type { Configuracao } from "@/types";
+import type { ConfiguracaoUnidade } from "@/types";
 
 const cores = {
   primary: "#2542b8",
@@ -143,7 +143,7 @@ export function CertificadoPdf({
   dataInicio: string;
   dataExpiracao: string;
   garantiaDias: number;
-  config: Configuracao;
+  config: ConfiguracaoUnidade;
   qrCodeDataUrl: string | null;
 }) {
   const textoBase =

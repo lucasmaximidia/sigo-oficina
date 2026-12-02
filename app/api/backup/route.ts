@@ -29,6 +29,7 @@ const TABELAS = [
   "agenda_eventos",
   "tarefas",
   "configuracoes",
+  "configuracoes_unidade",
 ] as const;
 
 export async function GET() {
