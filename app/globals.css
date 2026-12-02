@@ -293,16 +293,16 @@
    genérico --primary, já que aqui várias marcas aparecem lado a lado na
    mesma tela. */
 .areas-theme {
-  --background: #0b0f12;
+  --background: #171e24;
   --foreground: #ffffff;
-  --card: #12181c;
+  --card: #212a32;
   --card-foreground: #ffffff;
-  --secondary: #1a2227;
-  --secondary-foreground: #c5cdd2;
-  --muted: #1a2227;
-  --muted-foreground: #8d989f;
-  --border: #222c33;
-  --input: #2a353d;
+  --secondary: #2b3640;
+  --secondary-foreground: #ccd4d9;
+  --muted: #2b3640;
+  --muted-foreground: #a6b0b6;
+  --border: #38444e;
+  --input: #42505b;
   --ring: #b6f23a;
   --areas-oficina: #5c8cff;
   --areas-voltlab: #b6f23a;
