@@ -173,6 +173,7 @@ export async function createItemMes(formData: FormData) {
     grupo: strUp(formData, "grupo"),
     forma_pagamento: str(formData, "forma_pagamento"),
     valor_previsto: num(formData, "valor_previsto"),
+    eh_fixa: secao !== "fixa" && formData.get("eh_fixa") === "on",
   });
   if (error) throw new Error(error.message);
   revalidarPessoal();
@@ -197,6 +198,7 @@ export async function updateItemMes(id: string, formData: FormData) {
       valor_previsto: num(formData, "valor_previsto"),
       valor_real: numOuNull(formData, "valor_real"),
       pago_em: pago ? (str(formData, "pago_em") ?? hojeBR()) : null,
+      eh_fixa: formData.get("eh_fixa") === "on",
     })
     .eq("id", id);
   if (error) throw new Error(error.message);
@@ -225,10 +227,11 @@ export async function deleteItemMes(id: string) {
 // Copia os itens de carro/dízimo do mês anterior pro mês atual (sem valor
 // real, como pendentes de novo) — poupa relançar todo mês os mesmos nomes,
 // só o que muda é confirmar o valor quando pago. Contas extras não são
-// copiadas, por natureza são avulsas. Contas Fixas não entram mais aqui:
-// repetem sozinhas (ver copiarContasFixasMesAtual em pessoal-copiar-fixas.ts),
-// usando o valor real do mês anterior como nova previsão — incluir de novo
-// aqui duplicaria o que já foi copiado automaticamente.
+// copiadas, por natureza são avulsas. Itens marcados como fixo (eh_fixa, em
+// qualquer seção) não entram aqui: repetem sozinhos (ver
+// copiarContasFixasMesAtual em pessoal-copiar-fixas.ts), usando o valor
+// real do mês anterior como nova previsão — incluir de novo aqui duplicaria
+// o que já foi copiado automaticamente.
 export async function copiarItensMesAnterior(mesAtual: string) {
   const supabase = await createClient();
   const mesAnterior = somarMeses(mesAtual, -1);
@@ -239,6 +242,7 @@ export async function copiarItensMesAnterior(mesAtual: string) {
       .select("secao, descricao, grupo, forma_pagamento, valor_previsto")
       .eq("mes", mesAnterior)
       .in("secao", ["carro", "dizimo"])
+      .eq("eh_fixa", false)
       .is("deletado_em", null),
     supabase
       .from("pessoal_cartao_lancamentos")
