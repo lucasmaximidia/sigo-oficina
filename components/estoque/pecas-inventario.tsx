@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PecaDialog } from "@/components/estoque/peca-dialog";
 import { formatCurrency, cn } from "@/lib/utils";
-import type { LojaParceira, Peca } from "@/types";
+import type { LojaParceira, Peca, Unidade } from "@/types";
 
 function statusPeca(quantidade: number, minimo: number) {
   if (quantidade === 0) return { label: "Crítico", variant: "destructive" as const };
@@ -53,7 +53,7 @@ function pecaAtendeFiltro(peca: Peca, filtro: FiltroProblema) {
   }
 }
 
-export function PecasInventario({ pecas, lojas }: { pecas: Peca[]; lojas: LojaParceira[] }) {
+export function PecasInventario({ pecas, lojas, unidade }: { pecas: Peca[]; lojas: LojaParceira[]; unidade: Unidade }) {
   const [busca, setBusca] = useState("");
   const [filtrosAtivos, setFiltrosAtivos] = useState<Set<FiltroProblema>>(new Set());
   const [lojaSelecionada, setLojaSelecionada] = useState("todas");
@@ -289,6 +289,7 @@ export function PecasInventario({ pecas, lojas }: { pecas: Peca[]; lojas: LojaPa
                 <PecaDialog
                   peca={peca}
                   lojas={lojas}
+                  unidade={unidade}
                   hideTrigger
                   open={editandoId === peca.id}
                   onOpenChange={(value) => setEditandoId(value ? peca.id : null)}
@@ -328,7 +329,7 @@ export function PecasInventario({ pecas, lojas }: { pecas: Peca[]; lojas: LojaPa
                     <Tag className="size-4" />
                   </a>
                 </Button>
-                <PecaDialog peca={peca} lojas={lojas} />
+                <PecaDialog peca={peca} lojas={lojas} unidade={unidade} />
               </div>
             </div>
           );

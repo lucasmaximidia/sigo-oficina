@@ -5,8 +5,10 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { deleteOutraEntrada } from "@/lib/locacao-actions";
 
-export function OutraEntradaDeleteButton({ id }: { id: string }) {
+export function OutraEntradaDeleteButton({ id, origem }: { id: string; origem?: string | null }) {
   const [isPending, startTransition] = useTransition();
+
+  if (origem === "voltlab") return null;
 
   return (
     <button

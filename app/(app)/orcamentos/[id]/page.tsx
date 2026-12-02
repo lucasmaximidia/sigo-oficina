@@ -89,7 +89,13 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <OrcamentoItensList orcamentoId={orcamento.id} itens={itens ?? []} pecas={pecas ?? []} readOnly={readOnly} />
+              <OrcamentoItensList
+                orcamentoId={orcamento.id}
+                itens={itens ?? []}
+                pecas={pecas ?? []}
+                readOnly={readOnly}
+                mostrarMargem={unidade === "voltlab"}
+              />
             </CardContent>
           </Card>
         </div>

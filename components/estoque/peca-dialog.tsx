@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -17,17 +17,21 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createPeca, updatePeca } from "@/lib/actions";
-import type { LojaParceira, Peca } from "@/types";
+import { gerarCodigoPeca } from "@/lib/voltlab-pecas-actions";
+import type { LojaParceira, Peca, Unidade } from "@/types";
 
 export function PecaDialog({
   peca,
   lojas,
+  unidade,
   open: openProp,
   onOpenChange: onOpenChangeProp,
   hideTrigger = false,
 }: {
   peca?: Peca;
   lojas: LojaParceira[];
+  /** Botão "Gerar código" só aparece pra VoltLab (código único dentro da unidade). */
+  unidade?: Unidade;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
@@ -36,7 +40,19 @@ export function PecaDialog({
   const open = openProp ?? openState;
   const setOpen = onOpenChangeProp ?? setOpenState;
   const [isPending, startTransition] = useTransition();
+  const [isGerandoCodigo, startGerarCodigo] = useTransition();
+  const [codigo, setCodigo] = useState(peca?.codigo ?? "");
   const isEdit = Boolean(peca);
+
+  function handleGerarCodigo() {
+    startGerarCodigo(async () => {
+      try {
+        setCodigo(await gerarCodigoPeca());
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Erro ao gerar código");
+      }
+    });
+  }
 
   function handleSubmit(formData: FormData) {
     startTransition(async () => {
@@ -94,7 +110,20 @@ export function PecaDialog({
               <Label htmlFor="codigo" className="mb-1.5 block">
                 Código
               </Label>
-              <Input id="codigo" name="codigo" defaultValue={peca?.codigo ?? ""} className="uppercase" />
+              <div className="flex gap-2">
+                <Input
+                  id="codigo"
+                  name="codigo"
+                  value={codigo}
+                  onChange={(e) => setCodigo(e.target.value)}
+                  className="uppercase"
+                />
+                {unidade === "voltlab" && (
+                  <Button type="button" size="icon" variant="outline" onClick={handleGerarCodigo} disabled={isGerandoCodigo}>
+                    <Sparkles className="size-4" />
+                  </Button>
+                )}
+              </div>
             </div>
             <div>
               <Label htmlFor="categoria" className="mb-1.5 block">
