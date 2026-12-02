@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // No desktop a navegação do módulo já é a própria sidebar do app (ver
 // LocacaoAppSidebar) — aqui fica só a versão mobile, abas horizontais
 // roláveis dentro do conteúdo, já que no celular a sidebar principal vira
-// o Sheet do topo. O link "Voltar à oficina" não repete aqui — já está no
+// o Sheet do topo. O link "Trocar de área" não repete aqui — já está no
 // Sheet do menu (ver app-topbar.tsx), e duplicado ficava redundante logo
 // no topo da página.
 export function LocacaoSidebar() {

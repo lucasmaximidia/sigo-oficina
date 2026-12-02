@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
+import { AREA_COOKIE, areaValida, homeDaArea } from "@/lib/area";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
@@ -86,11 +87,15 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
+  // Depois do login, manda pra última área escolhida (cookie sigo_area);
+  // sem cookie ainda (primeiro login, ou navegador novo), manda pra tela de
+  // escolha de área em vez de supor "oficina" direto.
   if (user && (request.nextUrl.pathname === "/login" || request.nextUrl.pathname === "/")) {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = "/dashboard";
-    dashboardUrl.search = "";
-    return NextResponse.redirect(dashboardUrl);
+    const cookieArea = request.cookies.get(AREA_COOKIE)?.value;
+    const destino = request.nextUrl.clone();
+    destino.pathname = areaValida(cookieArea) ? homeDaArea(cookieArea) : "/areas";
+    destino.search = "";
+    return NextResponse.redirect(destino);
   }
 
   return response;

@@ -10,8 +10,7 @@ import {
   Settings,
   FileText,
   Receipt,
-  Scooter,
-  Home,
+  BarChart3,
   type LucideIcon,
 } from "lucide-react";
 
@@ -19,21 +18,14 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  // Itens sem seção pertencem à oficina (Casa dos Reparos). "locacao" é a
-  // segunda empresa (VoltCity, aluguel de scooter/bicicleta elétrica) —
-  // mesmo login, área e dados totalmente à parte. "pessoal" é o controle
-  // financeiro particular do dono (contas da casa, cartões), também
-  // totalmente separado dos números do negócio. O divisor visual entre
-  // seções é desenhado por SidebarNav a partir dessa marcação.
-  secao?: "locacao" | "pessoal";
 }
 
-export const SECAO_LABEL: Record<string, string> = {
-  locacao: "Locação",
-  pessoal: "Pessoal",
-};
-
-export const navItems: NavItem[] = [
+// Cada área tem seu próprio menu — ver lib/area.ts. Oficina e VoltLab
+// reaproveitam as MESMAS rotas (mesma tela de OS, orçamentos, estoque...),
+// só o cookie de área decide o que está ativo (resolverArea em lib/area.ts);
+// Locação e Financeiro Pessoal têm seus próprios arquivos de nav
+// (components/locacao/locacao-nav.ts não entra aqui).
+export const OFICINA_NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
   { href: "/ordens-servico", label: "OS", icon: Wrench },
   { href: "/orcamentos", label: "Orçamentos", icon: FileText },
@@ -44,7 +36,24 @@ export const navItems: NavItem[] = [
   { href: "/estoque", label: "Estoque", icon: Boxes },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/garantias", label: "Garantias", icon: ShieldCheck },
-  { href: "/locacao", label: "Locação", icon: Scooter, secao: "locacao" },
-  { href: "/pessoal", label: "Financeiro Pessoal", icon: Home, secao: "pessoal" },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
+];
+
+// Subconjunto da Oficina — sem Agenda/Garantias/Notas Fiscais por enquanto
+// (a VoltLab ainda não emite nota fiscal própria nem agenda retiradas; isso
+// pode crescer depois). O dashboard é o mesmo componente, ainda sem o filtro
+// "simples" combinado (fica pra Etapa 2, que separa os dados por unidade).
+export const VOLTLAB_NAV_ITEMS: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
+  { href: "/ordens-servico", label: "OS", icon: Wrench },
+  { href: "/orcamentos", label: "Orçamentos", icon: FileText },
+  { href: "/pdv", label: "PDV", icon: ShoppingCart },
+  { href: "/estoque", label: "Estoque", icon: Boxes },
+  { href: "/clientes", label: "Clientes", icon: Users },
+  { href: "/configuracoes", label: "Configurações", icon: Settings },
+];
+
+export const PESSOAL_NAV_ITEMS: NavItem[] = [
+  { href: "/pessoal", label: "Visão geral", icon: Wallet },
+  { href: "/pessoal/ano", label: "Resumo anual", icon: BarChart3 },
 ];
