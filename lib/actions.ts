@@ -316,6 +316,18 @@ export async function updateObservacoesOs(id: string, observacoes: string) {
   revalidatePath(`/ordens-servico/${id}`);
 }
 
+// O relato do cliente pode precisar de ajuste depois de aberta a OS (ex.:
+// atendente esqueceu um detalhe, ou o cliente complementou por telefone).
+export async function updateProblemaRelatado(id: string, problemaRelatado: string) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("ordens_servico")
+    .update({ problema_relatado: problemaRelatado.trim().toUpperCase() || null })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/ordens-servico/${id}`);
+}
+
 export async function createEmpresaAutorizada(formData: FormData) {
   const supabase = await createClient();
   const nome = strUp(formData, "nome");
