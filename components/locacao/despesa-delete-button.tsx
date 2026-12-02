@@ -5,8 +5,10 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { deleteDespesa } from "@/lib/locacao-actions";
 
-export function DespesaDeleteButton({ id }: { id: string }) {
+export function DespesaDeleteButton({ id, origem }: { id: string; origem?: string | null }) {
   const [isPending, startTransition] = useTransition();
+
+  if (origem === "voltlab") return null;
 
   return (
     <button

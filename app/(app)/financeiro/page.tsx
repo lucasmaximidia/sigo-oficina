@@ -33,6 +33,7 @@ import { FormasPagamentoCard } from "@/components/financeiro/formas-pagamento-ca
 import { agoraBR, cn, dataBR, diasAPartirDe, formatCurrency, formatDate, hojeBR } from "@/lib/utils";
 import { formaPagamentoLabel } from "@/lib/relatorio-financeiro";
 import { AcertoAutorizadas } from "@/components/financeiro/acerto-autorizadas";
+import { FinanceiroVoltlab } from "@/components/financeiro/financeiro-voltlab";
 import { getUnidadeAtual } from "@/lib/unidade";
 import type {
   ParceiroPendente,
@@ -160,8 +161,16 @@ export default async function FinanceiroPage({
 }: {
   searchParams: Promise<{ periodo?: string }>;
 }) {
-  const supabase = await createClient();
   const unidade = await getUnidadeAtual();
+  // A VoltLab não tem financeiro próprio (ver financeiro-voltlab.tsx) — o
+  // dinheiro dela é o mesmo caixa da Locação, por isso a tela aqui é bem
+  // mais simples que a da Oficina (financeiro_contas, acertos etc. não se
+  // aplicam).
+  if (unidade === "voltlab") {
+    return <FinanceiroVoltlab />;
+  }
+
+  const supabase = await createClient();
   const hojeStr = hojeBR();
   const em7diasStr = diasAPartirDe(hojeStr, 7);
   const { periodo } = await searchParams;

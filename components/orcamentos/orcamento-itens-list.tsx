@@ -31,11 +31,14 @@ export function OrcamentoItensList({
   itens,
   pecas,
   readOnly = false,
+  mostrarMargem = false,
 }: {
   orcamentoId: string;
   itens: OrcamentoItem[];
   pecas: Peca[];
   readOnly?: boolean;
+  /** Custo/margem é informação interna — só faz sentido mostrar pra quem decide preço (VoltLab, por ora). */
+  mostrarMargem?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [tipo, setTipo] = useState<OrcamentoItemTipo>("peca");
@@ -86,6 +89,7 @@ export function OrcamentoItensList({
                 <DialogTitle>Adicionar peça ou mão de obra</DialogTitle>
               </DialogHeader>
               <form action={handleSubmit} className="flex flex-col gap-4">
+                <input type="hidden" name="peca_id" value={pecaId} />
                 <div>
                   <Label className="mb-1.5 block">Tipo</Label>
                   <Select name="tipo" value={tipo} onValueChange={(v) => setTipo(v as OrcamentoItemTipo)}>
@@ -168,6 +172,8 @@ export function OrcamentoItensList({
         {itens.map((item) => {
           const info = tipoInfo[item.tipo];
           const Icon = info.icon;
+          const pecaDoItem = item.peca_id ? pecas.find((p) => p.id === item.peca_id) : undefined;
+          const margem = pecaDoItem ? (item.valor_unitario - pecaDoItem.preco_custo) * item.quantidade : null;
           return (
             <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
               <div className="min-w-0 flex-1">
@@ -181,6 +187,12 @@ export function OrcamentoItensList({
                 <p className="text-xs text-muted-foreground">
                   {item.quantidade}x {formatCurrency(item.valor_unitario)}
                 </p>
+                {mostrarMargem && margem != null && (
+                  <p className="text-xs text-muted-foreground">
+                    Custo {formatCurrency(pecaDoItem!.preco_custo * item.quantidade)} · Margem{" "}
+                    <span className={margem >= 0 ? "text-success" : "text-destructive"}>{formatCurrency(margem)}</span>
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 <p className="text-sm font-semibold text-foreground">

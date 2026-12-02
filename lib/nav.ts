@@ -48,6 +48,7 @@ export const VOLTLAB_NAV_ITEMS: NavItem[] = [
   { href: "/ordens-servico", label: "OS", icon: Wrench },
   { href: "/orcamentos", label: "Orçamentos", icon: FileText },
   { href: "/pdv", label: "PDV", icon: ShoppingCart },
+  { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/estoque", label: "Estoque", icon: Boxes },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/configuracoes", label: "Configurações", icon: Settings },

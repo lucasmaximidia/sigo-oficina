@@ -37,6 +37,10 @@ export type LocacaoVeiculoTipo = "scooter" | "bicicleta" | "quadriciclo";
 export type LocacaoVeiculoStatus = "disponivel" | "alugado" | "manutencao" | "inativo";
 export type LocacaoTipoContrato = "padrao" | "infantil";
 export type LocacaoFormaPagamento = "pix" | "cartao" | "dinheiro" | "transferencia";
+// "manual" = lançado direto na Locação; "voltlab" = gerado sozinho a partir
+// de um pagamento de OS/PDV ou compra de peça da VoltLab (mesmo caixa).
+export type LocacaoOrigem = "manual" | "voltlab";
+export type VoltlabCompraPecaStatus = "aguardando_chegada" | "recebida";
 export type LocacaoStatusPagamento = "pago" | "pendente" | "parcial";
 export type LocacaoCartaoTipo = "15MIN" | "5MIN" | "LIVRE";
 export type LocacaoMotivoTerminoSessao = "tempo" | "fim" | "pausa";
@@ -799,6 +803,7 @@ export interface Database {
           valor_total: number;
           observacoes: string | null;
           unidade: Unidade;
+          frete: number;
           created_at: string;
         };
         Insert: {
@@ -810,6 +815,7 @@ export interface Database {
           valor_total?: number;
           observacoes?: string | null;
           unidade?: Unidade;
+          frete?: number;
           created_at?: string;
         };
         Update: {
@@ -821,6 +827,7 @@ export interface Database {
           valor_total?: number;
           observacoes?: string | null;
           unidade?: Unidade;
+          frete?: number;
           created_at?: string;
         };
         Relationships: [];
@@ -848,6 +855,57 @@ export interface Database {
           peca_id?: string | null;
           quantidade?: number;
           valor_unitario?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      voltlab_compras_pecas: {
+        Row: {
+          id: string;
+          peca_id: string;
+          quantidade: number;
+          valor_unitario: number;
+          frete: number;
+          loja_id: string | null;
+          numero_nf: string | null;
+          data_compra: string;
+          forma_pagamento: string | null;
+          status: VoltlabCompraPecaStatus;
+          data_chegada: string | null;
+          entrada_estoque_id: string | null;
+          despesa_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          peca_id: string;
+          quantidade: number;
+          valor_unitario: number;
+          frete?: number;
+          loja_id?: string | null;
+          numero_nf?: string | null;
+          data_compra?: string;
+          forma_pagamento?: string | null;
+          status?: VoltlabCompraPecaStatus;
+          data_chegada?: string | null;
+          entrada_estoque_id?: string | null;
+          despesa_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          peca_id?: string;
+          quantidade?: number;
+          valor_unitario?: number;
+          frete?: number;
+          loja_id?: string | null;
+          numero_nf?: string | null;
+          data_compra?: string;
+          forma_pagamento?: string | null;
+          status?: VoltlabCompraPecaStatus;
+          data_chegada?: string | null;
+          entrada_estoque_id?: string | null;
+          despesa_id?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -1242,6 +1300,7 @@ export interface Database {
           quantidade: number;
           valor_unitario: number;
           unidade: Unidade;
+          peca_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -1253,6 +1312,7 @@ export interface Database {
           valor_unitario?: number;
           // Preenchido sozinho por trigger a partir da orcamentos (orcamento_id).
           unidade?: Unidade;
+          peca_id?: string | null;
           created_at?: string;
         };
         Update: {
@@ -1263,6 +1323,7 @@ export interface Database {
           quantidade?: number;
           valor_unitario?: number;
           unidade?: Unidade;
+          peca_id?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -1837,6 +1898,7 @@ export interface Database {
           veiculo_id: string | null;
           km: number | null;
           observacoes: string | null;
+          origem: LocacaoOrigem;
           created_at: string;
         };
         Insert: {
@@ -1850,6 +1912,7 @@ export interface Database {
           veiculo_id?: string | null;
           km?: number | null;
           observacoes?: string | null;
+          origem?: LocacaoOrigem;
           created_at?: string;
         };
         Update: {
@@ -1863,6 +1926,7 @@ export interface Database {
           veiculo_id?: string | null;
           km?: number | null;
           observacoes?: string | null;
+          origem?: LocacaoOrigem;
           created_at?: string;
         };
         Relationships: [];
@@ -1936,6 +2000,9 @@ export interface Database {
           forma_pagamento: LocacaoFormaPagamento | null;
           valor: number;
           observacoes: string | null;
+          origem: LocacaoOrigem;
+          os_pagamento_id: string | null;
+          venda_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -1946,6 +2013,9 @@ export interface Database {
           forma_pagamento?: LocacaoFormaPagamento | null;
           valor?: number;
           observacoes?: string | null;
+          origem?: LocacaoOrigem;
+          os_pagamento_id?: string | null;
+          venda_id?: string | null;
           created_at?: string;
         };
         Update: {
@@ -1956,6 +2026,9 @@ export interface Database {
           forma_pagamento?: LocacaoFormaPagamento | null;
           valor?: number;
           observacoes?: string | null;
+          origem?: LocacaoOrigem;
+          os_pagamento_id?: string | null;
+          venda_id?: string | null;
           created_at?: string;
         };
         Relationships: [];

@@ -4,6 +4,7 @@ import { getSaldoEmCaixa } from "@/lib/locacao-caixa";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DespesaDialog } from "@/components/locacao/despesa-dialog";
 import { DespesaDeleteButton } from "@/components/locacao/despesa-delete-button";
@@ -132,7 +133,10 @@ export default async function LocacaoFinanceiroPage() {
           {(outrasEntradas ?? []).map((e) => (
             <div key={e.id} className="flex items-center justify-between gap-3 p-4">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">{e.descricao}</p>
+                <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  {e.descricao}
+                  {e.origem === "voltlab" && <Badge variant="outline">VoltLab</Badge>}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {formatDate(e.data)}
                   {e.categoria ? ` · ${e.categoria}` : ""}
@@ -141,7 +145,7 @@ export default async function LocacaoFinanceiroPage() {
               </div>
               <div className="flex items-center gap-2">
                 <p className="text-sm font-semibold text-success">+{formatCurrency(e.valor)}</p>
-                <OutraEntradaDeleteButton id={e.id} />
+                <OutraEntradaDeleteButton id={e.id} origem={e.origem} />
               </div>
             </div>
           ))}
@@ -161,7 +165,10 @@ export default async function LocacaoFinanceiroPage() {
             return (
               <div key={d.id} className="flex items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground">{d.descricao}</p>
+                  <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    {d.descricao}
+                    {d.origem === "voltlab" && <Badge variant="outline">VoltLab</Badge>}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {formatDate(d.data)}
                     {d.categoria ? ` · ${d.categoria}` : ""}
@@ -173,7 +180,7 @@ export default async function LocacaoFinanceiroPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold text-destructive">-{formatCurrency(d.valor)}</p>
-                  <DespesaDeleteButton id={d.id} />
+                  <DespesaDeleteButton id={d.id} origem={d.origem} />
                 </div>
               </div>
             );

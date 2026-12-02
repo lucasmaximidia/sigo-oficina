@@ -7,6 +7,12 @@ import { enviarPushParaTodos } from "@/lib/push";
 import { hojeBR, horaBR, dataHoraBR } from "@/lib/utils";
 import { cpfCnpjValido } from "@/lib/cpf";
 import { getUnidadeAtual } from "@/lib/unidade";
+import {
+  sincronizarPagamentoOsNaLocacao,
+  sincronizarVendaPdvNaLocacao,
+  removerSincroniaVendaPdv,
+  restaurarSincroniaVendaPdv,
+} from "@/lib/locacao-voltlab-sync";
 import type {
   Database,
   OsStatus,
@@ -430,15 +436,30 @@ export async function registrarPagamentoOs(
   const supabase = await createClient();
   if (input.valor <= 0) throw new Error("Informe um valor válido");
   const isCartao = input.formaPagamento === "cartao";
-  const { error } = await supabase.from("os_pagamentos").insert({
-    os_id: osId,
-    forma_pagamento: input.formaPagamento,
-    tipo_cartao: isCartao ? input.tipoCartao ?? null : null,
-    valor: input.valor,
-    valor_recebido_liquido: isCartao ? input.valorRecebidoLiquido ?? null : null,
-    data: input.data,
-  });
+  const { data: pagamento, error } = await supabase
+    .from("os_pagamentos")
+    .insert({
+      os_id: osId,
+      forma_pagamento: input.formaPagamento,
+      tipo_cartao: isCartao ? input.tipoCartao ?? null : null,
+      valor: input.valor,
+      valor_recebido_liquido: isCartao ? input.valorRecebidoLiquido ?? null : null,
+      data: input.data,
+    })
+    .select("id")
+    .single();
   if (error) throw new Error(error.message);
+
+  const { data: os } = await supabase.from("ordens_servico").select("numero, unidade").eq("id", osId).single();
+  if (os?.unidade === "voltlab") {
+    await sincronizarPagamentoOsNaLocacao(supabase, {
+      osPagamentoId: pagamento.id,
+      numeroOs: os.numero,
+      data: input.data,
+      formaPagamento: input.formaPagamento,
+      valor: input.valor,
+    });
+  }
 
   const { total, totalPago } = await getOsTotais(osId);
   if (totalPago >= total - 0.001) {
@@ -982,6 +1003,7 @@ export async function finalizarVendaPdv(input: {
     throw new Error("A soma das formas de pagamento precisa bater com o total da venda");
   }
 
+  const unidade = await getUnidadeAtual();
   const { data: venda, error } = await supabase
     .from("vendas_pdv")
     .insert({
@@ -991,11 +1013,21 @@ export async function finalizarVendaPdv(input: {
       subtotal,
       desconto: input.desconto,
       total,
-      unidade: await getUnidadeAtual(),
+      unidade,
     })
-    .select("id")
+    .select("id, numero")
     .single();
   if (error) throw new Error(error.message);
+
+  if (unidade === "voltlab" && total > 0) {
+    await sincronizarVendaPdvNaLocacao(supabase, {
+      vendaId: venda.id,
+      numero: venda.numero,
+      data: hojeBR(),
+      formaPagamento: input.pagamentos[0].forma_pagamento,
+      valor: total,
+    });
+  }
 
   const { error: pagamentosError } = await supabase.from("venda_pagamentos").insert(
     input.pagamentos.map((p) => ({
@@ -1596,6 +1628,9 @@ export async function deleteVendaPdv(id: string) {
     .update({ deletado_em: new Date().toISOString() })
     .eq("id", id);
   if (error) throw new Error(error.message);
+  // vendas_pdv usa soft-delete (não dispara on delete cascade) — remove a
+  // entrada correspondente no caixa da Locação na mão, se houver.
+  await removerSincroniaVendaPdv(supabase, id);
   revalidatePath("/financeiro");
   revalidatePath("/pdv");
   revalidatePath("/dashboard");
@@ -1613,6 +1648,20 @@ export async function restaurarVendaPdv(id: string) {
     if (item.peca_id && item.tipo === "peca") {
       await supabase.rpc("incrementar_quantidade_peca", { p_peca_id: item.peca_id, p_delta: -item.quantidade });
     }
+  }
+  const { data: venda } = await supabase
+    .from("vendas_pdv")
+    .select("numero, unidade, total, forma_pagamento")
+    .eq("id", id)
+    .single();
+  if (venda?.unidade === "voltlab" && venda.total > 0) {
+    await restaurarSincroniaVendaPdv(supabase, {
+      vendaId: id,
+      numero: venda.numero,
+      data: hojeBR(),
+      formaPagamento: venda.forma_pagamento,
+      valor: venda.total,
+    });
   }
   revalidatePath("/financeiro");
   revalidatePath("/pdv");
@@ -1909,12 +1958,17 @@ export async function addOrcamentoItem(orcamentoId: string, formData: FormData) 
   const supabase = await createClient();
   const descricao = strUp(formData, "descricao");
   if (!descricao) throw new Error("Descrição é obrigatória");
+  const tipo = (str(formData, "tipo") as OrcamentoItemTipo) ?? "peca";
   const { error } = await supabase.from("orcamento_itens").insert({
     orcamento_id: orcamentoId,
     descricao,
-    tipo: (str(formData, "tipo") as OrcamentoItemTipo) ?? "peca",
+    tipo,
     quantidade: Number(str(formData, "quantidade") ?? "1"),
     valor_unitario: num(formData, "valor_unitario"),
+    // Só guarda a referência pra peça quando o item veio do estoque — serve
+    // só pra mostrar custo/margem (ver OrcamentoItensList), não baixa
+    // estoque (orçamento não é venda).
+    peca_id: tipo === "peca" ? str(formData, "peca_id") : null,
   });
   if (error) throw new Error(error.message);
   revalidatePath(`/orcamentos/${orcamentoId}`);

@@ -9,6 +9,8 @@ import { PecaDialog } from "@/components/estoque/peca-dialog";
 import { PecasInventario } from "@/components/estoque/pecas-inventario";
 import { LojaDialog } from "@/components/estoque/loja-dialog";
 import { EntradaEstoqueDialog } from "@/components/estoque/entrada-estoque-dialog";
+import { ComprarPecaDialog } from "@/components/estoque/comprar-peca-dialog";
+import { ComprasPendentesCard, type CompraComPeca } from "@/components/estoque/compras-pendentes-card";
 import { ExportarCsvButton } from "@/components/ui/exportar-csv-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatCurrency, formatDate, cn } from "@/lib/utils";
@@ -27,7 +29,7 @@ interface EntradaRecenteRow {
 export default async function EstoquePage() {
   const supabase = await createClient();
   const unidade = await getUnidadeAtual();
-  const [{ data: pecas }, { data: lojas }, { data: entradas }] = await Promise.all([
+  const [{ data: pecas }, { data: lojas }, { data: entradas }, { data: comprasPendentes }] = await Promise.all([
     supabase.from("pecas").select("*").eq("unidade", unidade).order("nome", { ascending: true }),
     supabase.from("lojas_parceiras").select("*").order("principal", { ascending: false }),
     supabase
@@ -36,6 +38,13 @@ export default async function EstoquePage() {
       .eq("unidade", unidade)
       .order("created_at", { ascending: false })
       .limit(5),
+    unidade === "voltlab"
+      ? supabase
+          .from("voltlab_compras_pecas")
+          .select<string, CompraComPeca>("*, pecas(nome)")
+          .eq("status", "aguardando_chegada")
+          .order("data_compra", { ascending: true })
+      : Promise.resolve({ data: null as CompraComPeca[] | null }),
   ]);
 
   const criticas = (pecas ?? []).filter((p) => p.quantidade === 0);
@@ -55,8 +64,12 @@ export default async function EstoquePage() {
                 Balanço de Estoque
               </Link>
             </Button>
-            <EntradaEstoqueDialog lojas={lojas ?? []} pecas={pecas ?? []} />
-            <PecaDialog lojas={lojas ?? []} />
+            {unidade === "voltlab" ? (
+              <ComprarPecaDialog pecas={pecas ?? []} lojas={lojas ?? []} />
+            ) : (
+              <EntradaEstoqueDialog lojas={lojas ?? []} pecas={pecas ?? []} />
+            )}
+            <PecaDialog lojas={lojas ?? []} unidade={unidade} />
           </>
         }
       />
@@ -69,10 +82,11 @@ export default async function EstoquePage() {
               Inventário Atual
             </CardTitle>
           </CardHeader>
-          <PecasInventario pecas={pecas ?? []} lojas={lojas ?? []} />
+          <PecasInventario pecas={pecas ?? []} lojas={lojas ?? []} unidade={unidade} />
         </Card>
 
         <div className="flex flex-col gap-5">
+          {unidade === "voltlab" && <ComprasPendentesCard compras={comprasPendentes ?? []} />}
           {(criticas.length > 0 || baixas.length > 0) && (
             <Card className={cn("border-destructive/30 bg-destructive/5")}>
               <CardHeader>
