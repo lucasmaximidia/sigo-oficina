@@ -1,5 +1,7 @@
 import { after } from "next/server";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { AREA_COOKIE } from "@/lib/area";
 import { AppShellSidebar } from "@/components/layout/app-shell-sidebar";
 import { AppTopbar } from "@/components/layout/app-topbar";
 import { PageTransition } from "@/components/layout/page-transition";
@@ -14,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const supabase = await createClient();
   const hojeStr = hojeBR();
   const limiteLembreteStr = diasAPartirDe(hojeStr, 2);
+  const cookieArea = (await cookies()).get(AREA_COOKIE)?.value;
 
   // Reforço dos avisos push diários + da extensão de aluguéis atrasados: o
   // Cron do Vercel (plano gratuito) não dispara sempre, então quem abre o
@@ -70,12 +73,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex h-dvh overflow-hidden bg-background">
       <LembreteContasToast contas={contasLembreteHoje} />
       <ServiceWorkerRegister />
-      <AppShellSidebar />
+      <AppShellSidebar cookieArea={cookieArea} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AppTopbar
           logoUrl={config?.logo_url ?? null}
           notificacoesContas={notificacoesContas}
           notificacoesPecas={notificacoesPecas}
+          cookieArea={cookieArea}
         />
         <main className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 pb-[calc(1.5rem_+_env(safe-area-inset-bottom))] md:px-6 md:py-6 lg:px-8 lg:pb-6">
           <div className="mx-auto h-full w-full max-w-7xl">

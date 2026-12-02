@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Plus, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Plus, ArrowLeftRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Brand } from "./brand";
 import { SidebarNav } from "./sidebar-nav";
+import { OFICINA_NAV_ITEMS } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "sigo-sidebar-collapsed";
@@ -60,9 +61,17 @@ export function AppSidebar() {
         </Link>
       </div>
       <div className="mt-4 flex-1 overflow-y-auto overflow-x-hidden">
-        <SidebarNav collapsed={collapsed} />
+        <SidebarNav items={OFICINA_NAV_ITEMS} collapsed={collapsed} />
       </div>
       <div className="mt-4 flex flex-col gap-2 px-3">
+        <Link
+          href="/areas"
+          title="Trocar de área"
+          className="flex min-h-9 w-full items-center justify-center gap-2 rounded-xl text-sm font-medium text-sidebar-foreground/70 transition-colors hover:bg-secondary hover:text-sidebar-foreground"
+        >
+          <ArrowLeftRight className="size-4.5 shrink-0" />
+          {!collapsed && "Trocar de área"}
+        </Link>
         <button
           type="button"
           onClick={() => setCollapsedPreference(!collapsed)}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Scooter, Zap } from "lucide-react";
+import { ArrowLeftRight, Scooter, Zap } from "lucide-react";
 import { LOCACAO_NAV_ITEMS, locacaoItemAtivo } from "./locacao-nav";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +16,11 @@ export function LocacaoAppSidebar() {
     <aside className="locacao-theme hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar lg:py-5">
       <div className="px-3">
         <Link
-          href="/dashboard"
+          href="/areas"
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
-          <ArrowLeft className="size-4" />
-          Voltar à oficina
+          <ArrowLeftRight className="size-4" />
+          Trocar de área
         </Link>
       </div>
 

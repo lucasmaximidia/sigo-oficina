@@ -67,6 +67,19 @@
   --locacao-spark: #111827;
   --locacao-spark-foreground: #ffffff;
 
+  /* Identidade visual da VoltLab (conserto de bateria de lítio) — vem do
+     manual de marca da VOLTLAB BRASIL: verde-limão #B6F23A é o destaque
+     oficial, mas em fundo claro ele não tem contraste suficiente pra texto
+     branco, então o modo claro usa o verde escuro #3F6B0A (o próprio manual
+     já reserva essa cor pra "texto de destaque sobre fundo claro"). */
+  --voltlab-primary: #3f6b0a;
+  --voltlab-primary-hover: #335606;
+  --voltlab-primary-foreground: #ffffff;
+  --voltlab-accent: #eaf9c8;
+  --voltlab-accent-foreground: #3f6b0a;
+  --voltlab-sidebar-active: #eaf9c8;
+  --voltlab-sidebar-active-foreground: #3f6b0a;
+
   /* Paleta categórica pra gráficos (ex: % de gasto por categoria no
      Financeiro Pessoal) — 8 matizes validados (CVD-safe), ordem fixa,
      nunca ciclada. Categoria 9+ cai num grupo "Outras" usando
@@ -141,6 +154,18 @@
   --locacao-spark: #f1f5f9;
   --locacao-spark-foreground: #111827;
 
+  /* No escuro usa o verde-limão de verdade (#B6F23A) — é o fundo escuro que
+     o manual da marca trata como o principal da VoltLab, então aqui a cor
+     "pop" igual às peças de marketing da marca; o texto sobre ela precisa
+     ser bem escuro (perto do #0E1316 do manual) pra ter contraste. */
+  --voltlab-primary: #b6f23a;
+  --voltlab-primary-hover: #a3db34;
+  --voltlab-primary-foreground: #0e1316;
+  --voltlab-accent: #1f2a0d;
+  --voltlab-accent-foreground: #b6f23a;
+  --voltlab-sidebar-active: #1f2a0d;
+  --voltlab-sidebar-active-foreground: #b6f23a;
+
   --chart-1: #3987e5;
   --chart-2: #d95926;
   --chart-3: #199e70;
@@ -166,6 +191,20 @@
   --accent-foreground: var(--locacao-accent-foreground);
   --sidebar-active: var(--locacao-sidebar-active);
   --sidebar-active-foreground: var(--locacao-sidebar-active-foreground);
+}
+
+/* Escopo de tema da VoltLab (conserto de bateria de lítio) — mesmo
+   mecanismo do .locacao-theme acima, cores diferentes (ver manual de marca
+   recebido do usuário: verde-limão + verde escuro). */
+.voltlab-theme {
+  --primary: var(--voltlab-primary);
+  --primary-hover: var(--voltlab-primary-hover);
+  --primary-foreground: var(--voltlab-primary-foreground);
+  --ring: var(--voltlab-primary);
+  --accent: var(--voltlab-accent);
+  --accent-foreground: var(--voltlab-accent-foreground);
+  --sidebar-active: var(--voltlab-sidebar-active);
+  --sidebar-active-foreground: var(--voltlab-sidebar-active-foreground);
 }
 
 /* Identidade da VoltCity KIDS (quiosque na praça) — creme + cores de parquinho
