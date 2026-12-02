@@ -211,11 +211,11 @@
 .voltlab-theme {
   --font-sans: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
-  --background: #0e1316;
+  --background: #1a241f;
   --foreground: #ffffff;
-  --card: #141b1f;
+  --card: #26332c;
   --card-foreground: #ffffff;
-  --popover: #141b1f;
+  --popover: #26332c;
   --popover-foreground: #ffffff;
   --primary: #b6f23a;
   --primary-hover: #d4ff7a;
@@ -223,11 +223,11 @@
   --action: #b6f23a;
   --action-hover: #d4ff7a;
   --action-foreground: #0e1316;
-  --secondary: #11181b;
-  --secondary-foreground: #c9d1d6;
-  --muted: #11181b;
-  --muted-foreground: #9aa5ad;
-  --accent: #1f2a0d;
+  --secondary: #2e3b34;
+  --secondary-foreground: #d2dad5;
+  --muted: #2e3b34;
+  --muted-foreground: #abb5ae;
+  --accent: #2d3d1b;
   --accent-foreground: #b6f23a;
   --destructive: #e5533d;
   --destructive-foreground: #ffffff;
@@ -237,12 +237,12 @@
   --warning-foreground: #2b1a02;
   --info: #60a5fa;
   --info-foreground: #051329;
-  --border: #222d33;
-  --input: #2a363d;
+  --border: #3d4a42;
+  --input: #47554c;
   --ring: #b6f23a;
-  --sidebar: #0a0f11;
+  --sidebar: #161e1a;
   --sidebar-foreground: #ffffff;
-  --sidebar-border: #1c252a;
+  --sidebar-border: #28342d;
   --sidebar-active: #b6f23a;
   --sidebar-active-foreground: #0e1316;
   color-scheme: dark;
