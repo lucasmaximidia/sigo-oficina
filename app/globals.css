@@ -284,6 +284,32 @@
   --kids-green: #22c55e;
 }
 
+/* Tela de escolha de área (/areas) — "lobby" de entrada do SIGO, antes de
+   entrar em qualquer negócio. Fixa escura (não segue claro/escuro do
+   aparelho), inspirada no mesmo mockup da VoltLab — ver
+   https://claude.ai/artifact/NHiwsgo57cX1fCvq7V4D3A#artboard-980fa2a5c071.
+   --areas-* são só as cores de destaque de cada empresa nos cards (faixa no
+   topo do card + textos), lidas direto pelo componente em vez de um token
+   genérico --primary, já que aqui várias marcas aparecem lado a lado na
+   mesma tela. */
+.areas-theme {
+  --background: #0b0f12;
+  --foreground: #ffffff;
+  --card: #12181c;
+  --card-foreground: #ffffff;
+  --secondary: #1a2227;
+  --secondary-foreground: #c5cdd2;
+  --muted: #1a2227;
+  --muted-foreground: #8d989f;
+  --border: #222c33;
+  --input: #2a353d;
+  --ring: #b6f23a;
+  --areas-oficina: #5c8cff;
+  --areas-voltlab: #b6f23a;
+  --areas-locacao: #4ade80;
+  color-scheme: dark;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
