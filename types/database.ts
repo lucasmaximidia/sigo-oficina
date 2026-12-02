@@ -2031,6 +2031,7 @@ export interface Database {
           valor_previsto: number;
           valor_real: number | null;
           pago_em: string | null;
+          eh_fixa: boolean;
           created_at: string;
           deletado_em: string | null;
         };
@@ -2044,6 +2045,7 @@ export interface Database {
           valor_previsto?: number;
           valor_real?: number | null;
           pago_em?: string | null;
+          eh_fixa?: boolean;
           created_at?: string;
           deletado_em?: string | null;
         };
@@ -2057,6 +2059,7 @@ export interface Database {
           valor_previsto?: number;
           valor_real?: number | null;
           pago_em?: string | null;
+          eh_fixa?: boolean;
           created_at?: string;
           deletado_em?: string | null;
         };

@@ -35,6 +35,7 @@ export function EditarItemMesDialog({
   const [valorPrevisto, setValorPrevisto] = useState(item.valor_previsto);
   const [valorReal, setValorReal] = useState(item.valor_real ?? 0);
   const [pago, setPago] = useState(item.pago_em != null);
+  const [ehFixa, setEhFixa] = useState(item.eh_fixa);
   const [isPending, startTransition] = useTransition();
   const datalistId = useId();
 
@@ -51,6 +52,7 @@ export function EditarItemMesDialog({
       setValorPrevisto(item.valor_previsto);
       setValorReal(item.valor_real ?? 0);
       setPago(item.pago_em != null);
+      setEhFixa(item.eh_fixa);
     }
   }
 
@@ -124,6 +126,12 @@ export function EditarItemMesDialog({
               <Input id="forma_pagamento" name="forma_pagamento" defaultValue={item.forma_pagamento ?? ""} className="uppercase" />
             </div>
           </div>
+          {item.secao !== "fixa" && (
+            <label className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+              <Checkbox name="eh_fixa" checked={ehFixa} onCheckedChange={(v) => setEhFixa(v === true)} />
+              Fixo — repete sozinho todo mês
+            </label>
+          )}
           {item.valor_real != null && (
             <>
               <div>

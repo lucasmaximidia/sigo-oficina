@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -106,6 +107,12 @@ export function LancarItemMesDialog({
               <Input id="forma_pagamento" name="forma_pagamento" placeholder="Ex: PIX" className="uppercase" />
             </div>
           </div>
+          {secao !== "fixa" && (
+            <label className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+              <Checkbox name="eh_fixa" />
+              Fixo — repete sozinho todo mês
+            </label>
+          )}
           <DialogFooter>
             <Button type="submit" disabled={isPending}>
               {isPending ? "Salvando..." : "Lançar"}

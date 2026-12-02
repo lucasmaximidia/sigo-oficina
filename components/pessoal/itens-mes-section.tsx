@@ -197,7 +197,14 @@ function ItemMesRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-border bg-card p-3 text-sm">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate font-medium text-foreground">{item.descricao}</span>
+        <span className="flex items-center gap-1.5 truncate font-medium text-foreground">
+          {item.descricao}
+          {item.eh_fixa && (
+            <Badge variant="outline" className="shrink-0">
+              Fixo
+            </Badge>
+          )}
+        </span>
         <span className="text-xs text-muted-foreground">
           Previsto {formatCurrency(item.valor_previsto)}
           {item.forma_pagamento ? ` · ${item.forma_pagamento}` : ""}
