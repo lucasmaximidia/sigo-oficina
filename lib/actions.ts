@@ -1695,14 +1695,14 @@ export async function toggleTarefa(id: string, concluida: boolean) {
 export async function updateConfiguracoesEmpresa(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
-    .from("configuracoes")
+    .from("configuracoes_unidade")
     .update({
       nome_empresa: str(formData, "nome_empresa") ?? "Minha Oficina",
       cnpj: str(formData, "cnpj"),
       telefone: str(formData, "telefone"),
       endereco: str(formData, "endereco"),
     })
-    .eq("id", 1);
+    .eq("unidade", await getUnidadeAtual());
   if (error) throw new Error(error.message);
   revalidatePath("/configuracoes");
 }
@@ -1714,8 +1714,9 @@ export async function uploadLogoEmpresa(formData: FormData) {
   if (!file.type.startsWith("image/")) throw new Error("O arquivo precisa ser uma imagem");
   if (file.size > 2 * 1024 * 1024) throw new Error("A imagem precisa ter no máximo 2MB");
 
+  const unidade = await getUnidadeAtual();
   const extensao = file.name.split(".").pop()?.toLowerCase() || "png";
-  const caminho = `empresa-logo.${extensao}`;
+  const caminho = `empresa-logo-${unidade}.${extensao}`;
 
   const { error: uploadError } = await supabase.storage.from("logos").upload(caminho, file, {
     upsert: true,
@@ -1726,7 +1727,7 @@ export async function uploadLogoEmpresa(formData: FormData) {
   const { data: publicUrlData } = supabase.storage.from("logos").getPublicUrl(caminho);
   const logoUrl = `${publicUrlData.publicUrl}?v=${Date.now()}`;
 
-  const { error } = await supabase.from("configuracoes").update({ logo_url: logoUrl }).eq("id", 1);
+  const { error } = await supabase.from("configuracoes_unidade").update({ logo_url: logoUrl }).eq("unidade", unidade);
   if (error) throw new Error(error.message);
 
   revalidatePath("/configuracoes");
@@ -1742,8 +1743,9 @@ export async function uploadLogoEtiqueta(formData: FormData) {
   if (!file.type.startsWith("image/")) throw new Error("O arquivo precisa ser uma imagem");
   if (file.size > 2 * 1024 * 1024) throw new Error("A imagem precisa ter no máximo 2MB");
 
+  const unidade = await getUnidadeAtual();
   const extensao = file.name.split(".").pop()?.toLowerCase() || "png";
-  const caminho = `etiqueta-logo.${extensao}`;
+  const caminho = `etiqueta-logo-${unidade}.${extensao}`;
 
   const { error: uploadError } = await supabase.storage.from("logos").upload(caminho, file, {
     upsert: true,
@@ -1754,7 +1756,7 @@ export async function uploadLogoEtiqueta(formData: FormData) {
   const { data: publicUrlData } = supabase.storage.from("logos").getPublicUrl(caminho);
   const logoUrl = `${publicUrlData.publicUrl}?v=${Date.now()}`;
 
-  const { error } = await supabase.from("configuracoes").update({ etiqueta_logo_url: logoUrl }).eq("id", 1);
+  const { error } = await supabase.from("configuracoes_unidade").update({ etiqueta_logo_url: logoUrl }).eq("unidade", unidade);
   if (error) throw new Error(error.message);
 
   revalidatePath("/configuracoes");
@@ -1763,7 +1765,10 @@ export async function uploadLogoEtiqueta(formData: FormData) {
 
 export async function removerLogoEtiqueta() {
   const supabase = await createClient();
-  const { error } = await supabase.from("configuracoes").update({ etiqueta_logo_url: null }).eq("id", 1);
+  const { error } = await supabase
+    .from("configuracoes_unidade")
+    .update({ etiqueta_logo_url: null })
+    .eq("unidade", await getUnidadeAtual());
   if (error) throw new Error(error.message);
   revalidatePath("/configuracoes");
 }
@@ -1771,7 +1776,7 @@ export async function removerLogoEtiqueta() {
 export async function updateConfiguracoesGarantia(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
-    .from("configuracoes")
+    .from("configuracoes_unidade")
     .update({
       garantia_prazo_dias: Number(str(formData, "garantia_prazo_dias") ?? "90"),
       garantia_tipo_cobertura: str(formData, "garantia_tipo_cobertura") ?? "Garantia Total (Peças e Mão de Obra)",
@@ -1780,7 +1785,7 @@ export async function updateConfiguracoesGarantia(formData: FormData) {
       garantia_assinatura_digital: formData.get("garantia_assinatura_digital") === "on",
       garantia_qrcode: formData.get("garantia_qrcode") === "on",
     })
-    .eq("id", 1);
+    .eq("unidade", await getUnidadeAtual());
   if (error) throw new Error(error.message);
   revalidatePath("/garantias/configuracoes");
 }
@@ -1835,7 +1840,7 @@ export async function updateEtiquetaConfig(tipo: EtiquetaTipo, config: EtiquetaT
         ? { etiqueta_os_config: config }
         : { etiqueta_autorizada_config: config };
   const supabase = await createClient();
-  const { error } = await supabase.from("configuracoes").update(update).eq("id", 1);
+  const { error } = await supabase.from("configuracoes_unidade").update(update).eq("unidade", await getUnidadeAtual());
   if (error) throw new Error(error.message);
   revalidatePath("/configuracoes/etiquetas");
 }

@@ -1,7 +1,7 @@
 import { IconLavadora } from "./etiqueta-icons";
 import { EtiquetaCampoLinha, EtiquetaDivisorFino, EtiquetaLinha } from "@/components/etiquetas/etiqueta-campo";
 import { agruparCamposEmLinhas, ETIQUETA_PX_POR_MM, TAMANHOS_FONTE_PX } from "@/lib/etiqueta-config";
-import type { Configuracao, EtiquetaTipoConfig } from "@/types";
+import type { ConfiguracaoUnidade, EtiquetaTipoConfig } from "@/types";
 
 export const ETIQUETA_AUTORIZADA_LARGURA = 500;
 // Espaço reservado para o texto "AUTORIZADA {empresa}", que sempre aparece
@@ -60,7 +60,7 @@ export function EtiquetaAutorizadaImage({
   numeroOsAutorizada,
   dataEntrada,
 }: {
-  config: Pick<Configuracao, "etiqueta_logo_url">;
+  config: Pick<ConfiguracaoUnidade, "etiqueta_logo_url">;
   campoConfig: EtiquetaTipoConfig;
   empresaNome: string;
   clienteNome: string;

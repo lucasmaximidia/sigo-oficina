@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EtiquetaAutorizadaImage, ETIQUETA_AUTORIZADA_LARGURA } from "@/components/ordens-servico/etiqueta-autorizada-image";
 import { normalizarEtiquetaConfig, ETIQUETA_PX_POR_MM } from "@/lib/etiqueta-config";
 import { formatDate, hojeBR, slugify } from "@/lib/utils";
+import type { Unidade } from "@/types/database";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ interface OsComRelacoes {
   referencia_autorizada: string | null;
   produto_autorizada: string | null;
   numero_serie_autorizada: string | null;
+  unidade: Unidade;
   clientes: { nome: string; telefone: string | null } | null;
   empresas_autorizadas: { nome: string } | null;
   equipamentos: { tipo: string; marca: string | null; modelo: string | null; numero_serie: string | null } | null;
@@ -44,22 +46,29 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const supabase = await createClient();
   const { id } = await params;
 
-  const [{ data: os }, { data: config }] = await Promise.all([
-    supabase
-      .from("ordens_servico")
-      .select<string, OsComRelacoes>(
-        "numero, data_entrada, numero_os_autorizada, referencia_autorizada, produto_autorizada, numero_serie_autorizada, clientes(nome, telefone), empresas_autorizadas(nome), equipamentos(tipo, marca, modelo, numero_serie)"
-      )
-      .eq("id", id)
-      .maybeSingle(),
-    supabase.from("configuracoes").select("etiqueta_logo_url, etiqueta_autorizada_config").eq("id", 1).single(),
-  ]);
+  const { data: os } = await supabase
+    .from("ordens_servico")
+    .select<string, OsComRelacoes>(
+      "numero, data_entrada, numero_os_autorizada, referencia_autorizada, produto_autorizada, numero_serie_autorizada, unidade, clientes(nome, telefone), empresas_autorizadas(nome), equipamentos(tipo, marca, modelo, numero_serie)"
+    )
+    .eq("id", id)
+    .maybeSingle();
 
-  if (!os || !config) {
+  if (!os) {
     return NextResponse.json({ error: "Ordem de serviço não encontrada" }, { status: 404 });
   }
   if (!os.empresas_autorizadas) {
     return NextResponse.json({ error: "Esta OS não está vinculada a uma empresa autorizada" }, { status: 400 });
+  }
+
+  const { data: config } = await supabase
+    .from("configuracoes_unidade")
+    .select("etiqueta_logo_url, etiqueta_autorizada_config")
+    .eq("unidade", os.unidade)
+    .single();
+
+  if (!config) {
+    return NextResponse.json({ error: "Configurações não encontradas" }, { status: 500 });
   }
 
   const campoConfig = normalizarEtiquetaConfig("autorizada", config.etiqueta_autorizada_config);

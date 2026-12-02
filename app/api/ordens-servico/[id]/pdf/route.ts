@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const supabase = await createClient();
   const { id } = await params;
 
-  const [{ data: os }, { data: itens }, { data: config }, { data: maoObraItens }] = await Promise.all([
+  const [{ data: os }, { data: itens }, { data: maoObraItens }] = await Promise.all([
     supabase
       .from("ordens_servico")
       .select<string, OsComRelacoes>(
@@ -25,12 +25,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .eq("id", id)
       .maybeSingle(),
     supabase.from("os_itens").select("*").eq("os_id", id).order("created_at", { ascending: true }),
-    supabase.from("configuracoes").select("*").eq("id", 1).single(),
     supabase.from("os_mao_obra_itens").select("*").eq("os_id", id).order("created_at", { ascending: true }),
   ]);
 
-  if (!os || !config) {
+  if (!os) {
     return NextResponse.json({ error: "Ordem de serviço não encontrada" }, { status: 404 });
+  }
+
+  const { data: config } = await supabase.from("configuracoes_unidade").select("*").eq("unidade", os.unidade).single();
+  if (!config) {
+    return NextResponse.json({ error: "Configurações não encontradas" }, { status: 500 });
   }
 
   const equipamento = os.equipamentos;

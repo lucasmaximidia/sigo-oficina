@@ -1,5 +1,5 @@
 import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
-import type { OrdemServico, OsItem, OsMaoObraItem, Configuracao } from "@/types";
+import type { OrdemServico, OsItem, OsMaoObraItem, ConfiguracaoUnidade } from "@/types";
 import { osStatusMap, urgenciaMap } from "@/lib/status";
 import { formatDate as formatDatePdf } from "@/lib/utils";
 
@@ -126,7 +126,7 @@ export function OsPdf({
   os: OrdemServico;
   itens: OsItem[];
   maoObraItens: OsMaoObraItem[];
-  config: Configuracao;
+  config: ConfiguracaoUnidade;
   clienteNome: string;
   clienteTelefone: string | null;
   equipamentoDescricao: string;

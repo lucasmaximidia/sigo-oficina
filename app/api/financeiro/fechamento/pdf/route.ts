@@ -49,7 +49,11 @@ export async function GET(request: Request) {
   const inicioMes = `${mes}-01`;
   const fimMes = new Date(ano, mesNum, 0).toISOString().slice(0, 10);
 
-  const { data: config } = await supabase.from("configuracoes").select("nome_empresa, logo_url").eq("id", 1).single();
+  const { data: config } = await supabase
+    .from("configuracoes_unidade")
+    .select("nome_empresa, logo_url")
+    .eq("unidade", unidade)
+    .single();
   if (!config) {
     return NextResponse.json({ error: "Configurações não encontradas" }, { status: 500 });
   }

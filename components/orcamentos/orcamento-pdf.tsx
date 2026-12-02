@@ -1,6 +1,6 @@
 import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
 import { formatDate as formatDatePdf } from "@/lib/utils";
-import type { Orcamento, OrcamentoItem, Configuracao } from "@/types";
+import type { Orcamento, OrcamentoItem, ConfiguracaoUnidade } from "@/types";
 
 const cores = {
   primary: "#2542b8",
@@ -118,7 +118,7 @@ export function OrcamentoPdf({
 }: {
   orcamento: Orcamento;
   itens: OrcamentoItem[];
-  config: Configuracao;
+  config: ConfiguracaoUnidade;
   clienteNome: string;
   clienteTelefone: string | null;
 }) {

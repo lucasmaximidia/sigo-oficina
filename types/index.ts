@@ -18,6 +18,7 @@ export type FinanceiroAjusteCaixa = Database["public"]["Tables"]["financeiro_aju
 export type AgendaEvento = Database["public"]["Tables"]["agenda_eventos"]["Row"];
 export type Tarefa = Database["public"]["Tables"]["tarefas"]["Row"];
 export type Configuracao = Database["public"]["Tables"]["configuracoes"]["Row"];
+export type ConfiguracaoUnidade = Database["public"]["Tables"]["configuracoes_unidade"]["Row"];
 export type VwGarantia = Database["public"]["Views"]["vw_garantias"]["Row"];
 export type Orcamento = Database["public"]["Tables"]["orcamentos"]["Row"];
 export type OrcamentoItem = Database["public"]["Tables"]["orcamento_itens"]["Row"];

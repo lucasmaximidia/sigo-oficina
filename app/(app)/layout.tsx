@@ -48,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const [{ data: config }, { data: contasVencendo }, { data: contasParaLembrete }, { data: pecas }] =
     await Promise.all([
-      supabase.from("configuracoes").select("logo_url").eq("id", 1).single(),
+      supabase.from("configuracoes_unidade").select("logo_url").eq("unidade", unidade).single(),
       supabase
         .from("financeiro_contas")
         .select("id, descricao, vencimento, valor")

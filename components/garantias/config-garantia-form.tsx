@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { updateConfiguracoesGarantia } from "@/lib/actions";
-import type { Configuracao } from "@/types";
+import type { ConfiguracaoUnidade } from "@/types";
 
 const TEXTO_PADRAO = `Esta garantia refere-se exclusivamente ao serviço executado e à(s) peça(s) listada(s) acima, nesta ordem de serviço.
 
@@ -35,7 +35,7 @@ Para acionar a garantia, o cliente deve apresentar este certificado (ou informar
 5. PERDA DA GARANTIA
 Esta garantia perde a validade caso o equipamento seja aberto, ajustado ou reparado por terceiros após a entrega, ou seja constatado uso inadequado do produto.`;
 
-export function ConfigGarantiaForm({ config }: { config: Configuracao }) {
+export function ConfigGarantiaForm({ config }: { config: ConfiguracaoUnidade }) {
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(formData: FormData) {

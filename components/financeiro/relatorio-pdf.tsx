@@ -1,7 +1,7 @@
 import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
 import { RELATORIO_COLUNAS, type RelatorioColuna } from "@/lib/relatorio-financeiro";
 import { formatDate as formatDatePdf } from "@/lib/utils";
-import type { Configuracao } from "@/types";
+import type { ConfiguracaoUnidade } from "@/types";
 
 const cores = {
   primary: "#2542b8",
@@ -106,7 +106,7 @@ export function RelatorioPdf({
 }: {
   linhas: RelatorioLinha[];
   colunasSelecionadas: string[];
-  config: Pick<Configuracao, "nome_empresa" | "logo_url">;
+  config: Pick<ConfiguracaoUnidade, "nome_empresa" | "logo_url">;
   inicio: string;
   fim: string;
   mostrarResumo: boolean;

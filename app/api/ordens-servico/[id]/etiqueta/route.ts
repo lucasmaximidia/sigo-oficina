@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EtiquetaOsImage, ETIQUETA_LARGURA } from "@/components/ordens-servico/etiqueta-image";
 import { normalizarEtiquetaConfig, ETIQUETA_PX_POR_MM } from "@/lib/etiqueta-config";
 import { formatDate, hojeBR, slugify } from "@/lib/utils";
+import type { Unidade } from "@/types/database";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ interface OsComRelacoes {
   numero: number;
   problema_relatado: string | null;
   data_entrada: string;
+  unidade: Unidade;
   clientes: { nome: string; telefone: string | null } | null;
   equipamentos: { tipo: string; marca: string | null; modelo: string | null } | null;
 }
@@ -40,19 +42,26 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const supabase = await createClient();
   const { id } = await params;
 
-  const [{ data: os }, { data: config }] = await Promise.all([
-    supabase
-      .from("ordens_servico")
-      .select<string, OsComRelacoes>(
-        "numero, problema_relatado, data_entrada, clientes(nome, telefone), equipamentos(tipo, marca, modelo)"
-      )
-      .eq("id", id)
-      .maybeSingle(),
-    supabase.from("configuracoes").select("etiqueta_logo_url, etiqueta_os_config").eq("id", 1).single(),
-  ]);
+  const { data: os } = await supabase
+    .from("ordens_servico")
+    .select<string, OsComRelacoes>(
+      "numero, problema_relatado, data_entrada, unidade, clientes(nome, telefone), equipamentos(tipo, marca, modelo)"
+    )
+    .eq("id", id)
+    .maybeSingle();
 
-  if (!os || !config) {
+  if (!os) {
     return NextResponse.json({ error: "Ordem de serviço não encontrada" }, { status: 404 });
+  }
+
+  const { data: config } = await supabase
+    .from("configuracoes_unidade")
+    .select("etiqueta_logo_url, etiqueta_os_config")
+    .eq("unidade", os.unidade)
+    .single();
+
+  if (!config) {
+    return NextResponse.json({ error: "Configurações não encontradas" }, { status: 500 });
   }
 
   const campoConfig = normalizarEtiquetaConfig("os", config.etiqueta_os_config);

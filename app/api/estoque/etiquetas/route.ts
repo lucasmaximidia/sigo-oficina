@@ -4,12 +4,14 @@ import { createClient } from "@/lib/supabase/server";
 import { carregarFontesEtiquetaPeca, renderEtiquetaPecaImageResponse, type PecaEtiquetaDados } from "@/lib/etiqueta-peca";
 import { normalizarEtiquetaConfig } from "@/lib/etiqueta-config";
 import { slugify } from "@/lib/utils";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const body = await request.json().catch(() => null);
   const ids: string[] = Array.isArray(body?.ids) ? body.ids.filter((id: unknown) => typeof id === "string") : [];
 
@@ -21,8 +23,9 @@ export async function POST(request: Request) {
     supabase
       .from("pecas")
       .select<string, PecaEtiquetaDados & { id: string }>("id, nome, codigo, preco_venda")
+      .eq("unidade", unidade)
       .in("id", ids),
-    supabase.from("configuracoes").select("logo_url, etiqueta_peca_config").eq("id", 1).single(),
+    supabase.from("configuracoes_unidade").select("logo_url, etiqueta_peca_config").eq("unidade", unidade).single(),
   ]);
 
   if (!pecas || pecas.length === 0 || !config) {
