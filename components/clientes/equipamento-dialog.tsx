@@ -26,8 +26,16 @@ const tipos = [
   "Ar Condicionado",
   "Forno",
   "Bomba d'Água",
-  "Outro",
 ];
+const TIPO_OUTRO = "outro";
+
+// Equipamento cadastrado antes com um tipo fora da lista de presets (ex.: via
+// "Outro", ou de outra unidade) cai aqui — mostra "Outro (digitar)" já preenchido.
+function paraSelecaoTipo(tipo: string | null | undefined): { selecao: string; outro: string } {
+  if (!tipo) return { selecao: "", outro: "" };
+  if (tipos.includes(tipo)) return { selecao: tipo, outro: "" };
+  return { selecao: TIPO_OUTRO, outro: tipo };
+}
 
 export function EquipamentoDialog({
   clienteId,
@@ -49,8 +57,17 @@ export function EquipamentoDialog({
   const setOpen = onOpenChangeProp ?? setOpenState;
   const [isPending, startTransition] = useTransition();
   const isEdit = Boolean(equipamento);
+  const tipoInicial = paraSelecaoTipo(equipamento?.tipo);
+  const [tipoSelecionado, setTipoSelecionado] = useState(tipoInicial.selecao);
+  const [tipoOutro, setTipoOutro] = useState(tipoInicial.outro);
 
   function handleSubmit(formData: FormData) {
+    const tipoFinal = (tipoSelecionado === TIPO_OUTRO ? tipoOutro : tipoSelecionado).trim();
+    if (!tipoFinal) {
+      toast.error("Tipo é obrigatório");
+      return;
+    }
+    formData.set("tipo", tipoFinal);
     startTransition(async () => {
       try {
         if (equipamento) {
@@ -92,7 +109,7 @@ export function EquipamentoDialog({
         <form action={handleSubmit} className="flex flex-col gap-4">
           <div>
             <Label className="mb-1.5 block">Tipo</Label>
-            <Select name="tipo" required defaultValue={equipamento?.tipo}>
+            <Select value={tipoSelecionado} onValueChange={setTipoSelecionado}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecione..." />
               </SelectTrigger>
@@ -102,8 +119,17 @@ export function EquipamentoDialog({
                     {tipo}
                   </SelectItem>
                 ))}
+                <SelectItem value={TIPO_OUTRO}>Outro (digitar)</SelectItem>
               </SelectContent>
             </Select>
+            {tipoSelecionado === TIPO_OUTRO && (
+              <Input
+                placeholder="Especifique o tipo de equipamento"
+                className="mt-2 uppercase"
+                value={tipoOutro}
+                onChange={(e) => setTipoOutro(e.target.value)}
+              />
+            )}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>

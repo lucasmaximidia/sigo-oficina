@@ -26,8 +26,17 @@ const tiposEquipamento = [
   "Ar Condicionado",
   "Forno",
   "Bomba d'Água",
-  "Outro",
 ];
+const TIPO_OUTRO = "outro";
+
+// Equipamentos de OS antigas podem ter um tipo que não está (mais) na lista
+// de presets — ex.: cadastrado antes por "Outro", ou de outra unidade
+// (VoltLab). Nesses casos o Select mostra "Outro (digitar)" já preenchido.
+function paraSelecaoTipo(tipo: string | null | undefined): { selecao: string | undefined; outro: string } {
+  if (!tipo) return { selecao: undefined, outro: "" };
+  if (tiposEquipamento.includes(tipo)) return { selecao: tipo, outro: "" };
+  return { selecao: TIPO_OUTRO, outro: tipo };
+}
 
 const novaOsSchema = z
   .object({
@@ -36,6 +45,7 @@ const novaOsSchema = z
     clienteTelefone: z.string(),
     equipamentoId: z.string().nullable(),
     equipamentoTipo: z.string().optional(),
+    equipamentoTipoOutro: z.string().optional(),
     equipamentoMarca: z.string().optional(),
     equipamentoModelo: z.string().optional(),
     equipamentoSerie: z.string().optional(),
@@ -72,6 +82,7 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
       clienteTelefone: "",
       equipamentoId: null,
       equipamentoTipo: undefined,
+      equipamentoTipoOutro: "",
       equipamentoMarca: "",
       equipamentoModelo: "",
       equipamentoSerie: "",
@@ -83,6 +94,7 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
   });
 
   const equipamentoIdSelecionado = useWatch({ control, name: "equipamentoId" });
+  const equipamentoTipoSelecionado = useWatch({ control, name: "equipamentoTipo" });
 
   function selecionarCliente(clienteId: string | null) {
     setValue("equipamentoId", null);
@@ -101,13 +113,16 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
     if (!equipamento) {
       setValue("equipamentoId", null);
       setValue("equipamentoTipo", undefined);
+      setValue("equipamentoTipoOutro", "");
       setValue("equipamentoMarca", "");
       setValue("equipamentoModelo", "");
       setValue("equipamentoSerie", "");
       return;
     }
+    const { selecao, outro } = paraSelecaoTipo(equipamento.tipo);
     setValue("equipamentoId", equipamento.id);
-    setValue("equipamentoTipo", equipamento.tipo);
+    setValue("equipamentoTipo", selecao);
+    setValue("equipamentoTipoOutro", outro);
     setValue("equipamentoMarca", equipamento.marca ?? "");
     setValue("equipamentoModelo", equipamento.modelo ?? "");
     setValue("equipamentoSerie", equipamento.numero_serie ?? "");
@@ -121,7 +136,8 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
         formData.set("cliente_nome", values.clienteNome);
         formData.set("cliente_telefone", values.clienteTelefone);
         if (values.equipamentoId) formData.set("equipamento_id", values.equipamentoId);
-        formData.set("equipamento_tipo", values.equipamentoTipo ?? "");
+        const tipoFinal = values.equipamentoTipo === TIPO_OUTRO ? (values.equipamentoTipoOutro ?? "").trim() : (values.equipamentoTipo ?? "");
+        formData.set("equipamento_tipo", tipoFinal);
         formData.set("equipamento_marca", values.equipamentoMarca ?? "");
         formData.set("equipamento_modelo", values.equipamentoModelo ?? "");
         formData.set("equipamento_serie", values.equipamentoSerie ?? "");
@@ -198,10 +214,19 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
                         {tipo}
                       </SelectItem>
                     ))}
+                    <SelectItem value={TIPO_OUTRO}>Outro (digitar)</SelectItem>
                   </SelectContent>
                 </Select>
               )}
             />
+            {equipamentoTipoSelecionado === TIPO_OUTRO && (
+              <Input
+                placeholder="Especifique o tipo de equipamento"
+                className="mt-2 uppercase"
+                disabled={Boolean(equipamentoIdSelecionado)}
+                {...register("equipamentoTipoOutro")}
+              />
+            )}
           </div>
           <div>
             <Label htmlFor="equipamento_marca" className="mb-1.5 block">

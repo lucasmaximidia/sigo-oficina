@@ -14,6 +14,7 @@ import { FreteCard } from "@/components/os/frete-card";
 import { OsRetiradaCard } from "@/components/os/os-retirada-card";
 import { EmpresaAutorizadaCard } from "@/components/os/empresa-autorizada-card";
 import { EquipamentoDialog } from "@/components/clientes/equipamento-dialog";
+import { ProblemaRelatadoField } from "@/components/os/problema-relatado-field";
 import { OsInfoAccordion } from "@/components/os/os-info-accordion";
 import { OsObservacoes } from "@/components/os/os-observacoes";
 import { OsMaoObraList } from "@/components/os/os-mao-obra-list";
@@ -172,7 +173,7 @@ export default async function OrdemServicoDetalhePage({ params }: { params: Prom
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">{os.problema_relatado || "Nenhum relato informado."}</p>
+              <ProblemaRelatadoField osId={os.id} problemaRelatado={os.problema_relatado} />
               {os.diagnostico && (
                 <div className="mt-3 rounded-lg bg-secondary p-3">
                   <p className="text-xs font-semibold uppercase text-muted-foreground">Diagnóstico</p>
