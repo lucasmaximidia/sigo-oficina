@@ -7,13 +7,56 @@ export function StatCard({
   value,
   hint,
   tone = "default",
+  flat = false,
 }: {
   icon: LucideIcon;
   label: string;
   value: React.ReactNode;
   hint?: React.ReactNode;
   tone?: "default" | "danger" | "success" | "highlight";
+  flat?: boolean;
 }) {
+  // Sem ícone, card liso com borda — estilo da VoltLab (ver .voltlab-theme em
+  // app/globals.css e https://claude.ai/artifact/NHiwsgo57cX1fCvq7V4D3A).
+  if (flat) {
+    return (
+      <div
+        className={cn(
+          "rounded-xl border p-4 shadow-sm md:p-5",
+          tone === "highlight" ? "border-transparent bg-primary" : "border-border bg-card"
+        )}
+      >
+        <p
+          className={cn(
+            "text-sm font-semibold",
+            tone === "highlight" && "text-primary-foreground",
+            tone === "danger" && "text-destructive",
+            tone === "success" && "text-success",
+            tone === "default" && "text-muted-foreground"
+          )}
+        >
+          {label}
+        </p>
+        <p
+          className={cn(
+            "mt-2.5 break-words font-display text-2xl font-extrabold md:text-3xl",
+            tone === "highlight" && "text-primary-foreground",
+            tone === "danger" && "text-destructive",
+            tone === "success" && "text-success",
+            tone === "default" && "text-foreground"
+          )}
+        >
+          {value}
+        </p>
+        {hint && (
+          <p className={cn("mt-1 text-xs", tone === "highlight" ? "text-primary-foreground/70" : "text-muted-foreground")}>
+            {hint}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

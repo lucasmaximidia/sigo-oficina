@@ -200,42 +200,51 @@
    com a paleta escura da marca em vez de uma paleta clara fixa. Por isso
    define TODOS os tokens de superfície (não só primary/accent como o
    .locacao-theme), senão o fundo/cards ficariam claros quando o aparelho
-   está no modo claro. */
+   está no modo claro.
+   Paleta e tipografia (Sora) vieram de um mockup aprovado pelo usuário — ver
+   https://claude.ai/artifact/NHiwsgo57cX1fCvq7V4D3A. Dois ajustes em relação
+   ao resto do app: --action (cor dos botões de ação principal, tipo "Nova
+   OS") vira o verde-limão da marca em vez do laranja padrão — no mockup não
+   sobra nenhum botão laranja, o limão cobre esse papel sozinho; e
+   --muted-foreground é bem mais claro que o normal porque no fundo quase
+   preto da VoltLab um cinza escuro de "texto secundário" fica ilegível. */
 .voltlab-theme {
+  --font-sans: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
   --background: #0e1316;
   --foreground: #ffffff;
-  --card: #161d20;
+  --card: #141b1f;
   --card-foreground: #ffffff;
-  --popover: #161d20;
+  --popover: #141b1f;
   --popover-foreground: #ffffff;
   --primary: #b6f23a;
-  --primary-hover: #a3db34;
+  --primary-hover: #d4ff7a;
   --primary-foreground: #0e1316;
-  --action: #e2793d;
-  --action-hover: #ef8a52;
-  --action-foreground: #1f0f04;
-  --secondary: #1b2226;
-  --secondary-foreground: #c6cbce;
-  --muted: #171e21;
-  --muted-foreground: #5b6770;
+  --action: #b6f23a;
+  --action-hover: #d4ff7a;
+  --action-foreground: #0e1316;
+  --secondary: #11181b;
+  --secondary-foreground: #c9d1d6;
+  --muted: #11181b;
+  --muted-foreground: #9aa5ad;
   --accent: #1f2a0d;
   --accent-foreground: #b6f23a;
   --destructive: #e5533d;
   --destructive-foreground: #ffffff;
   --success: #9ccc65;
   --success-foreground: #12210a;
-  --warning: #fbbf24;
+  --warning: #f2b33a;
   --warning-foreground: #2b1a02;
   --info: #60a5fa;
   --info-foreground: #051329;
-  --border: #232b2f;
-  --input: #2b3539;
+  --border: #222d33;
+  --input: #2a363d;
   --ring: #b6f23a;
-  --sidebar: #0a0e10;
+  --sidebar: #0a0f11;
   --sidebar-foreground: #ffffff;
-  --sidebar-border: #1c2327;
-  --sidebar-active: #1f2a0d;
-  --sidebar-active-foreground: #b6f23a;
+  --sidebar-border: #1c252a;
+  --sidebar-active: #b6f23a;
+  --sidebar-active-foreground: #0e1316;
   color-scheme: dark;
 }
 
