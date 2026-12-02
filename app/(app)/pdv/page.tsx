@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PdvClient } from "@/components/pdv/pdv-client";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { VendaPdv } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -12,11 +13,13 @@ interface VendaComItens extends VendaPdv {
 
 export default async function PdvPage() {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const [{ data: pecas }, { data: vendas }, { data: config }] = await Promise.all([
-    supabase.from("pecas").select("*").order("nome", { ascending: true }),
+    supabase.from("pecas").select("*").eq("unidade", unidade).order("nome", { ascending: true }),
     supabase
       .from("vendas_pdv")
       .select<string, VendaComItens>("*, venda_itens(descricao, quantidade)")
+      .eq("unidade", unidade)
       .is("deletado_em", null)
       .order("created_at", { ascending: false })
       .limit(6),

@@ -15,6 +15,7 @@ import { ResponsiveList } from "@/components/ui/responsive-list";
 import { TableCell, TableHead } from "@/components/ui/table";
 import { diasAPartirDe, formatDate, hojeBR } from "@/lib/utils";
 import { osStatusMap, urgenciaMap } from "@/lib/status";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { FormaPagamento, OsStatus, OsUrgencia } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,7 @@ export default async function OrdensServicoPage({
   searchParams: Promise<{ status?: string; page?: string; view?: string; q?: string }>;
 }) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const params = await searchParams;
   const status = params.status as OsStatus | undefined;
   const busca = params.q?.trim();
@@ -80,6 +82,7 @@ export default async function OrdensServicoPage({
         supabase
           .from("ordens_servico")
           .select<string, OsKanbanRow>(colunasKanban)
+          .eq("unidade", unidade)
           .not("status", "in", "(cancelado,finalizado)")
           .order("data_entrada", { ascending: false })
           .limit(200),
@@ -88,6 +91,7 @@ export default async function OrdensServicoPage({
         supabase
           .from("ordens_servico")
           .select<string, OsKanbanRow>(colunasKanban)
+          .eq("unidade", unidade)
           .eq("status", "finalizado")
           .gte("data_finalizacao", limiteFinalizadasStr)
           .order("data_finalizacao", { ascending: false })
@@ -98,6 +102,7 @@ export default async function OrdensServicoPage({
         supabase
           .from("ordens_servico")
           .select<string, OsKanbanRow>(colunasKanban)
+          .eq("unidade", unidade)
           .eq("status", "finalizado")
           .is("forma_pagamento", null)
           .not("empresa_autorizada_id", "is", null)
@@ -168,6 +173,7 @@ export default async function OrdensServicoPage({
       "id, numero, status, urgencia, data_entrada, clientes(nome, telefone), equipamentos(tipo, marca, modelo), empresas_autorizadas(nome)",
       { count: "exact" }
     )
+    .eq("unidade", unidade)
     .order("data_entrada", { ascending: false })
     .range(from, to);
 

@@ -8,6 +8,7 @@ import { OrcamentoItensList } from "@/components/orcamentos/orcamento-itens-list
 import { OrcamentoResumoForm } from "@/components/orcamentos/orcamento-resumo-form";
 import { OrcamentoAcoes } from "@/components/orcamentos/orcamento-acoes";
 import { formatDate } from "@/lib/utils";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { Orcamento, OrcamentoStatus } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ interface OrcamentoDetalheRow extends Orcamento {
 
 export default async function OrcamentoDetalhePage({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const { id } = await params;
 
   const [{ data: orcamento }, { data: itens }, { data: pecas }] = await Promise.all([
@@ -27,7 +29,7 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
       .eq("id", id)
       .maybeSingle(),
     supabase.from("orcamento_itens").select("*").eq("orcamento_id", id).order("created_at", { ascending: true }),
-    supabase.from("pecas").select("*").order("nome", { ascending: true }),
+    supabase.from("pecas").select("*").eq("unidade", unidade).order("nome", { ascending: true }),
   ]);
 
   if (!orcamento) notFound();

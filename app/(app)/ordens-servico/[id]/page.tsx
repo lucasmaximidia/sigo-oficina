@@ -21,6 +21,7 @@ import { OsMaoObraList } from "@/components/os/os-mao-obra-list";
 import { WhatsappButton } from "@/components/ui/whatsapp-button";
 import { formatDateTime } from "@/lib/utils";
 import { urgenciaMap } from "@/lib/status";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { OrdemServico, OsStatus, OsUrgencia } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ interface OsDetalheRow extends OrdemServico {
 
 export default async function OrdemServicoDetalhePage({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const { id } = await params;
 
   const [
@@ -55,7 +57,7 @@ export default async function OrdemServicoDetalhePage({ params }: { params: Prom
       .eq("id", id)
       .maybeSingle(),
     supabase.from("os_itens").select("*").eq("os_id", id).order("created_at", { ascending: true }),
-    supabase.from("pecas").select("*").order("nome", { ascending: true }),
+    supabase.from("pecas").select("*").eq("unidade", unidade).order("nome", { ascending: true }),
     supabase.from("fretes").select("*").eq("os_id", id).order("created_at", { ascending: true }),
     supabase.from("prestadores_frete").select("*").order("nome", { ascending: true }),
     supabase.from("lojas_parceiras").select("*").order("nome", { ascending: true }),

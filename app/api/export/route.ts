@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { buildCsv, csvResponse } from "@/lib/csv";
 import { formatDate, hojeBR } from "@/lib/utils";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export async function GET(request: Request) {
     const { data } = await supabase
       .from("pecas")
       .select("nome, codigo, categoria, quantidade, quantidade_minima, preco_custo, preco_venda")
+      .eq("unidade", await getUnidadeAtual())
       .order("nome", { ascending: true });
     const csv = buildCsv(
       ["Nome", "Código", "Categoria", "Quantidade", "Quantidade Mínima", "Preço Custo", "Preço Venda"],

@@ -9,11 +9,18 @@ import { NfseForm } from "@/components/configuracoes/nfse-form";
 import { NotificacoesPushCard } from "@/components/configuracoes/notificacoes-push-card";
 import { BackupTotalButton } from "@/components/configuracoes/backup-total-button";
 import { ResetSistemaDialog } from "@/components/configuracoes/reset-sistema-dialog";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export const dynamic = "force-dynamic";
 
 export default async function ConfiguracoesPage() {
   const supabase = await createClient();
+  // resetarSistema() apaga TUDO (todas as unidades) — não existe uma versão
+  // "só da VoltLab" dele. Essa tela é reaproveitada pelas duas unidades
+  // (ver VOLTLAB_NAV_ITEMS em lib/nav.ts), então o botão só aparece na
+  // Oficina pra ninguém resetar o sistema inteiro sem querer de dentro da
+  // VoltLab.
+  const unidade = await getUnidadeAtual();
   const [{ data: config }, { data: dispositivos }] = await Promise.all([
     supabase.from("configuracoes").select("*").eq("id", 1).single(),
     supabase
@@ -61,7 +68,7 @@ export default async function ConfiguracoesPage() {
           </Link>
         </Card>
         <BackupTotalButton />
-        <ResetSistemaDialog />
+        {unidade === "oficina" && <ResetSistemaDialog />}
       </div>
     </div>
   );

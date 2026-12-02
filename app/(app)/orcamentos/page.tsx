@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { OrcamentoStatusTabs } from "@/components/orcamentos/status-tabs";
 import { OrcamentosLista, type OrcamentoListItem } from "@/components/orcamentos/orcamentos-lista";
 import { hojeBR } from "@/lib/utils";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { OrcamentoStatus } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ export default async function OrcamentosPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const params = await searchParams;
   const statusFiltro = (params.status as OrcamentoStatus | undefined) ?? "todos";
 
@@ -35,6 +37,7 @@ export default async function OrcamentosPage({
     .select<string, OrcamentoListRow>(
       "id, numero, status, data_validade, desconto, created_at, clientes(nome), orcamento_itens(quantidade, valor_unitario)"
     )
+    .eq("unidade", unidade)
     .order("created_at", { ascending: false });
 
   const hojeStr = hojeBR();

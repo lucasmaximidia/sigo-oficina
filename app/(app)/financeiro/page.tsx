@@ -33,6 +33,7 @@ import { FormasPagamentoCard } from "@/components/financeiro/formas-pagamento-ca
 import { agoraBR, cn, dataBR, diasAPartirDe, formatCurrency, formatDate, hojeBR } from "@/lib/utils";
 import { formaPagamentoLabel } from "@/lib/relatorio-financeiro";
 import { AcertoAutorizadas } from "@/components/financeiro/acerto-autorizadas";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type {
   ParceiroPendente,
   MesParceiroPendente,
@@ -160,6 +161,7 @@ export default async function FinanceiroPage({
   searchParams: Promise<{ periodo?: string }>;
 }) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const hojeStr = hojeBR();
   const em7diasStr = diasAPartirDe(hojeStr, 7);
   const { periodo } = await searchParams;
@@ -186,12 +188,14 @@ export default async function FinanceiroPage({
     .select<string, PagamentoOsRow>(
       "id, os_id, data, forma_pagamento, valor, valor_recebido_liquido, ordens_servico(numero, clientes(nome))"
     )
+    .eq("unidade", unidade)
     .order("data", { ascending: false });
   if (desdeStr) pagamentosOsQuery = pagamentosOsQuery.gte("data", desdeStr);
 
   let vendasQuery = supabase
     .from("vendas_pdv")
     .select<string, VendaEntradaRow>("id, numero, created_at, forma_pagamento, total, cliente_nome_avulso, clientes(nome)")
+    .eq("unidade", unidade)
     .is("deletado_em", null)
     .order("created_at", { ascending: false });
   if (desdeStr) vendasQuery = vendasQuery.gte("created_at", desdeStr);
@@ -234,12 +238,14 @@ export default async function FinanceiroPage({
         "id, loja_parceira_id, descricao, quantidade, valor_unitario, ordens_servico(numero, forma_pagamento, data_finalizacao), lojas_parceiras(nome)"
       )
       .eq("origem", "loja_parceira")
+      .eq("unidade", unidade)
       .is("pago_em", null),
     supabase
       .from("ordens_servico")
       .select<string, OsAutorizadaPendenteRow>(
         "id, numero, valor_mao_obra, valor_frete, desconto, data_finalizacao, empresa_autorizada_id, empresas_autorizadas(nome), os_itens(quantidade, valor_unitario), os_pagamentos(valor)"
       )
+      .eq("unidade", unidade)
       .eq("status", "finalizado")
       .is("forma_pagamento", null)
       .not("empresa_autorizada_id", "is", null),
@@ -252,8 +258,13 @@ export default async function FinanceiroPage({
       .select<string, OsStatsRow>(
         "id, data_pagamento, data_finalizacao, forma_pagamento, valor_mao_obra, valor_frete, desconto, valor_recebido_liquido"
       )
+      .eq("unidade", unidade)
       .not("forma_pagamento", "is", null),
-    supabase.from("vendas_pdv").select<string, VendaStatsRow>("id, created_at, forma_pagamento, total").is("deletado_em", null),
+    supabase
+      .from("vendas_pdv")
+      .select<string, VendaStatsRow>("id, created_at, forma_pagamento, total")
+      .eq("unidade", unidade)
+      .is("deletado_em", null),
     supabase
       .from("fretes")
       .select<string, FreteStatsRow>(
@@ -262,7 +273,10 @@ export default async function FinanceiroPage({
     supabase.from("financeiro_contas").select("valor").is("deletado_em", null).eq("status", "pago"),
     supabase.from("financeiro_retiradas").select("valor").is("deletado_em", null),
     supabase.from("financeiro_ajustes_caixa").select("valor").is("deletado_em", null),
-    supabase.from("os_pagamentos").select<string, PagamentoOsStatsRow>("data, forma_pagamento, valor, valor_recebido_liquido"),
+    supabase
+      .from("os_pagamentos")
+      .select<string, PagamentoOsStatsRow>("data, forma_pagamento, valor, valor_recebido_liquido")
+      .eq("unidade", unidade),
     supabase
       .from("financeiro_despesas")
       .select<string, DespesaCartaoPendenteRow>("id, descricao, categoria, valor, data")

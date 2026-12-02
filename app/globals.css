@@ -67,19 +67,6 @@
   --locacao-spark: #111827;
   --locacao-spark-foreground: #ffffff;
 
-  /* Identidade visual da VoltLab (conserto de bateria de lítio) — vem do
-     manual de marca da VOLTLAB BRASIL: verde-limão #B6F23A é o destaque
-     oficial, mas em fundo claro ele não tem contraste suficiente pra texto
-     branco, então o modo claro usa o verde escuro #3F6B0A (o próprio manual
-     já reserva essa cor pra "texto de destaque sobre fundo claro"). */
-  --voltlab-primary: #3f6b0a;
-  --voltlab-primary-hover: #335606;
-  --voltlab-primary-foreground: #ffffff;
-  --voltlab-accent: #eaf9c8;
-  --voltlab-accent-foreground: #3f6b0a;
-  --voltlab-sidebar-active: #eaf9c8;
-  --voltlab-sidebar-active-foreground: #3f6b0a;
-
   /* Paleta categórica pra gráficos (ex: % de gasto por categoria no
      Financeiro Pessoal) — 8 matizes validados (CVD-safe), ordem fixa,
      nunca ciclada. Categoria 9+ cai num grupo "Outras" usando
@@ -154,18 +141,6 @@
   --locacao-spark: #f1f5f9;
   --locacao-spark-foreground: #111827;
 
-  /* No escuro usa o verde-limão de verdade (#B6F23A) — é o fundo escuro que
-     o manual da marca trata como o principal da VoltLab, então aqui a cor
-     "pop" igual às peças de marketing da marca; o texto sobre ela precisa
-     ser bem escuro (perto do #0E1316 do manual) pra ter contraste. */
-  --voltlab-primary: #b6f23a;
-  --voltlab-primary-hover: #a3db34;
-  --voltlab-primary-foreground: #0e1316;
-  --voltlab-accent: #1f2a0d;
-  --voltlab-accent-foreground: #b6f23a;
-  --voltlab-sidebar-active: #1f2a0d;
-  --voltlab-sidebar-active-foreground: #b6f23a;
-
   --chart-1: #3987e5;
   --chart-2: #d95926;
   --chart-3: #199e70;
@@ -193,18 +168,50 @@
   --sidebar-active-foreground: var(--locacao-sidebar-active-foreground);
 }
 
-/* Escopo de tema da VoltLab (conserto de bateria de lítio) — mesmo
-   mecanismo do .locacao-theme acima, cores diferentes (ver manual de marca
-   recebido do usuário: verde-limão + verde escuro). */
+/* Identidade da VoltLab (conserto de bateria de lítio) — vem do manual de
+   marca da VOLTLAB BRASIL (fundo #0E1316 + verde-limão #B6F23A). Pedido
+   explícito do usuário: a área da VoltLab é sempre escura, não segue o
+   claro/escuro do aparelho — mesmo raciocínio do .kids-theme acima, só que
+   com a paleta escura da marca em vez de uma paleta clara fixa. Por isso
+   define TODOS os tokens de superfície (não só primary/accent como o
+   .locacao-theme), senão o fundo/cards ficariam claros quando o aparelho
+   está no modo claro. */
 .voltlab-theme {
-  --primary: var(--voltlab-primary);
-  --primary-hover: var(--voltlab-primary-hover);
-  --primary-foreground: var(--voltlab-primary-foreground);
-  --ring: var(--voltlab-primary);
-  --accent: var(--voltlab-accent);
-  --accent-foreground: var(--voltlab-accent-foreground);
-  --sidebar-active: var(--voltlab-sidebar-active);
-  --sidebar-active-foreground: var(--voltlab-sidebar-active-foreground);
+  --background: #0e1316;
+  --foreground: #ffffff;
+  --card: #161d20;
+  --card-foreground: #ffffff;
+  --popover: #161d20;
+  --popover-foreground: #ffffff;
+  --primary: #b6f23a;
+  --primary-hover: #a3db34;
+  --primary-foreground: #0e1316;
+  --action: #e2793d;
+  --action-hover: #ef8a52;
+  --action-foreground: #1f0f04;
+  --secondary: #1b2226;
+  --secondary-foreground: #c6cbce;
+  --muted: #171e21;
+  --muted-foreground: #5b6770;
+  --accent: #1f2a0d;
+  --accent-foreground: #b6f23a;
+  --destructive: #e5533d;
+  --destructive-foreground: #ffffff;
+  --success: #9ccc65;
+  --success-foreground: #12210a;
+  --warning: #fbbf24;
+  --warning-foreground: #2b1a02;
+  --info: #60a5fa;
+  --info-foreground: #051329;
+  --border: #232b2f;
+  --input: #2b3539;
+  --ring: #b6f23a;
+  --sidebar: #0a0e10;
+  --sidebar-foreground: #ffffff;
+  --sidebar-border: #1c2327;
+  --sidebar-active: #1f2a0d;
+  --sidebar-active-foreground: #b6f23a;
+  color-scheme: dark;
 }
 
 /* Identidade da VoltCity KIDS (quiosque na praça) — creme + cores de parquinho

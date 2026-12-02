@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { RelatorioPdf, type RelatorioLinha } from "@/components/financeiro/relatorio-pdf";
 import { formaPagamentoLabel } from "@/lib/relatorio-financeiro";
 import { dataBR } from "@/lib/utils";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ interface OsRelatorioRow {
 
 export async function GET(request: Request) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const url = new URL(request.url);
   const inicio = url.searchParams.get("inicio");
   const fim = url.searchParams.get("fim");
@@ -46,7 +48,12 @@ export async function GET(request: Request) {
   let lojaParceiraNome: string | null = null;
   if (lojaParceiraId) {
     const [{ data: itensDaLoja }, { data: loja }] = await Promise.all([
-      supabase.from("os_itens").select("os_id").eq("origem", "loja_parceira").eq("loja_parceira_id", lojaParceiraId),
+      supabase
+        .from("os_itens")
+        .select("os_id")
+        .eq("origem", "loja_parceira")
+        .eq("loja_parceira_id", lojaParceiraId)
+        .eq("unidade", unidade),
       supabase.from("lojas_parceiras").select("nome").eq("id", lojaParceiraId).maybeSingle(),
     ]);
     osIdsFiltro = [...new Set((itensDaLoja ?? []).map((i) => i.os_id))];
@@ -61,6 +68,7 @@ export async function GET(request: Request) {
         "id, data_entrada, data_finalizacao, data_pagamento, valor_mao_obra, valor_frete, desconto, forma_pagamento, clientes(nome), equipamentos(tipo, marca, modelo)"
       )
       .eq("status", "finalizado")
+      .eq("unidade", unidade)
       .gte("data_finalizacao", `${inicio}T00:00:00`)
       .lte("data_finalizacao", `${fim}T23:59:59`)
       .order("data_finalizacao", { ascending: true });

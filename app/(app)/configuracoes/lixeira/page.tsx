@@ -6,11 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RestaurarButton } from "@/components/configuracoes/restaurar-button";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export const dynamic = "force-dynamic";
 
 export default async function LixeiraPage() {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const [{ data: contas }, { data: despesas }, { data: vendas }, { data: retiradas }, { data: ajustes }] = await Promise.all([
     supabase
       .from("financeiro_contas")
@@ -25,6 +27,7 @@ export default async function LixeiraPage() {
     supabase
       .from("vendas_pdv")
       .select("id, numero, total, deletado_em")
+      .eq("unidade", unidade)
       .not("deletado_em", "is", null)
       .order("deletado_em", { ascending: false }),
     supabase

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { BalancoForm } from "@/components/estoque/balanco-form";
 import { BalancoHistorico } from "@/components/estoque/balanco-historico";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { BalancoEstoque, BalancoEstoqueComItens, BalancoEstoqueItem } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +15,9 @@ interface BalancoRow extends BalancoEstoque {
 
 export default async function BalancoEstoquePage() {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const [{ data: pecas }, { data: balancosRaw }] = await Promise.all([
-    supabase.from("pecas").select("*").order("nome", { ascending: true }),
+    supabase.from("pecas").select("*").eq("unidade", unidade).order("nome", { ascending: true }),
     supabase
       .from("balancos_estoque")
       .select<string, BalancoRow>("*, balanco_estoque_itens(*)")

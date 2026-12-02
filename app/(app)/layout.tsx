@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { AREA_COOKIE } from "@/lib/area";
 import { AppShellSidebar } from "@/components/layout/app-shell-sidebar";
+import { AreaThemeScope } from "@/components/layout/area-theme-scope";
 import { AppTopbar } from "@/components/layout/app-topbar";
 import { PageTransition } from "@/components/layout/page-transition";
 import { LembreteContasToast } from "@/components/layout/lembrete-contas-toast";
@@ -11,12 +12,14 @@ import type { NotificacaoConta, NotificacaoPeca } from "@/components/layout/noti
 import { dataLembreteVencimento, diasAPartirDe, hojeBR } from "@/lib/utils";
 import { processarNotificacoesDiarias } from "@/lib/notificacoes-diarias";
 import { processarExtensaoAlugueisAtrasados } from "@/lib/locacao-atraso";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const hojeStr = hojeBR();
   const limiteLembreteStr = diasAPartirDe(hojeStr, 2);
   const cookieArea = (await cookies()).get(AREA_COOKIE)?.value;
+  const unidade = await getUnidadeAtual();
 
   // Reforço dos avisos push diários + da extensão de aluguéis atrasados: o
   // Cron do Vercel (plano gratuito) não dispara sempre, então quem abre o
@@ -58,7 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         .neq("status", "pago")
         .gte("vencimento", hojeStr)
         .lte("vencimento", limiteLembreteStr),
-      supabase.from("pecas").select("id, nome, quantidade, quantidade_minima"),
+      supabase.from("pecas").select("id, nome, quantidade, quantidade_minima").eq("unidade", unidade),
     ]);
 
   const notificacoesContas: NotificacaoConta[] = contasVencendo ?? [];
@@ -70,7 +73,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .map((peca) => ({ id: peca.id, nome: peca.nome, quantidade: peca.quantidade }));
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background">
+    <AreaThemeScope cookieArea={cookieArea} className="flex h-dvh overflow-hidden bg-background">
       <LembreteContasToast contas={contasLembreteHoje} />
       <ServiceWorkerRegister />
       <AppShellSidebar cookieArea={cookieArea} />
@@ -87,6 +90,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </main>
       </div>
-    </div>
+    </AreaThemeScope>
   );
 }
