@@ -12,6 +12,7 @@ import { EntradaEstoqueDialog } from "@/components/estoque/entrada-estoque-dialo
 import { ExportarCsvButton } from "@/components/ui/exportar-csv-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatCurrency, formatDate, cn } from "@/lib/utils";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +26,14 @@ interface EntradaRecenteRow {
 
 export default async function EstoquePage() {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const [{ data: pecas }, { data: lojas }, { data: entradas }] = await Promise.all([
-    supabase.from("pecas").select("*").order("nome", { ascending: true }),
+    supabase.from("pecas").select("*").eq("unidade", unidade).order("nome", { ascending: true }),
     supabase.from("lojas_parceiras").select("*").order("principal", { ascending: false }),
     supabase
       .from("entradas_estoque")
       .select<string, EntradaRecenteRow>("id, numero_nf, data_nf, valor_total, lojas_parceiras(nome)")
+      .eq("unidade", unidade)
       .order("created_at", { ascending: false })
       .limit(5),
   ]);

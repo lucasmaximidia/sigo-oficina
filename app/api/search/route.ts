@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export interface SearchResultado {
 
 export async function GET(request: Request) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const url = new URL(request.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
   if (q.length < 2) return NextResponse.json({ resultados: [] });
@@ -26,9 +28,10 @@ export async function GET(request: Request) {
           .from("ordens_servico")
           .select("id, numero, clientes(nome)")
           .eq("numero", numero)
+          .eq("unidade", unidade)
           .limit(5)
       : Promise.resolve({ data: [] as { id: string; numero: number; clientes: { nome: string } | null }[] }),
-    supabase.from("pecas").select("id, nome, codigo").or(`nome.ilike.%${q}%,codigo.ilike.%${q}%`).limit(5),
+    supabase.from("pecas").select("id, nome, codigo").eq("unidade", unidade).or(`nome.ilike.%${q}%,codigo.ilike.%${q}%`).limit(5),
   ]);
 
   const resultados: SearchResultado[] = [

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GarantiaCard } from "@/components/garantias/garantia-card";
 import type { GarantiaStatus } from "@/types";
+import { getUnidadeAtual } from "@/lib/unidade";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +17,15 @@ export default async function GarantiasPage({
   searchParams: Promise<{ filtro?: string }>;
 }) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const params = await searchParams;
   const filtro = (params.filtro as GarantiaStatus | undefined) ?? "todas";
 
-  const { data: garantias } = await supabase.from("vw_garantias").select("*").order("data_expiracao", { ascending: true });
+  const { data: garantias } = await supabase
+    .from("vw_garantias")
+    .select("*")
+    .eq("unidade", unidade)
+    .order("data_expiracao", { ascending: true });
 
   const ativas = (garantias ?? []).filter((g) => g.status_garantia === "ativa" || g.status_garantia === "critica");
   const criticas = (garantias ?? []).filter((g) => g.status_garantia === "critica");

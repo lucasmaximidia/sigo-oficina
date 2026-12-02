@@ -12,6 +12,7 @@ import { ExportarCsvButton } from "@/components/ui/exportar-csv-button";
 import { WhatsappButton } from "@/components/ui/whatsapp-button";
 import { osStatusMap } from "@/lib/status";
 import { formatDate, cn } from "@/lib/utils";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { OsStatus } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,7 @@ export default async function ClientesPage({
   searchParams: Promise<{ id?: string; q?: string }>;
 }) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const params = await searchParams;
 
   const clientesQuery = supabase.from("clientes").select("id, nome, telefone, cpf_cnpj").order("nome", { ascending: true });
@@ -82,6 +84,7 @@ export default async function ClientesPage({
             "id, numero, status, data_entrada, problema_relatado, diagnostico, equipamento_id, equipamentos(tipo, marca, modelo)"
           )
           .eq("cliente_id", cliente.id)
+          .eq("unidade", unidade)
           .order("data_entrada", { ascending: false }),
       ]);
 

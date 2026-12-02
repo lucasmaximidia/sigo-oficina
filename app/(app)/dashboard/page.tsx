@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { agoraMs, cn, diasAPartirDe, formatCurrency, formatDate, hojeBR, inicioDiaBR } from "@/lib/utils";
 import { agendaStatusMap } from "@/lib/status";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type { AgendaStatus } from "@/types";
 import type { LucideIcon } from "lucide-react";
 
@@ -57,6 +58,7 @@ interface AgendaResumoRow {
 
 export default async function DashboardPage() {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const hojeStr = hojeBR();
   const hoje = new Date(`${hojeStr}T00:00:00-03:00`);
   const amanhaStr = diasAPartirDe(hojeStr, 1);
@@ -92,10 +94,10 @@ export default async function DashboardPage() {
     { data: agendaAmanha },
     { data: tarefas },
   ] = await Promise.all([
-    supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("status", "aguardando_orcamento"),
-    supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("status", "aguardando_pecas"),
-    supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("status", "em_execucao"),
-    supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("status", "aguardando_pagamento"),
+    supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("unidade", unidade).eq("status", "aguardando_orcamento"),
+    supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("unidade", unidade).eq("status", "aguardando_pecas"),
+    supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("unidade", unidade).eq("status", "em_execucao"),
+    supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("unidade", unidade).eq("status", "aguardando_pagamento"),
     supabase
       .from("financeiro_contas")
       .select("id, descricao, numero_documento, valor, vencimento, status, parcela_atual, parcela_total")
@@ -106,6 +108,7 @@ export default async function DashboardPage() {
     supabase
       .from("ordens_servico")
       .select<string, OsParadaRow>("id, numero, problema_relatado, parada_motivo, updated_at, clientes(nome)")
+      .eq("unidade", unidade)
       .or(`parada.eq.true,updated_at.lt.${inicioDiaBR(limiteParadaStr)}`)
       .not("status", "in", "(finalizado,cancelado)")
       .order("updated_at", { ascending: true })
@@ -131,16 +134,21 @@ export default async function DashboardPage() {
         ? supabase
             .from("vendas_pdv")
             .select("total")
+            .eq("unidade", unidade)
             .is("deletado_em", null)
             .gte("created_at", inicioDiaBR(hojeStr))
             .lt("created_at", inicioDiaBR(amanhaStr))
         : Promise.resolve({ data: null }),
       mostrarFretesPendentes ? supabase.from("fretes").select("valor_custo").eq("status", "pendente") : Promise.resolve({ data: null }),
       mostrarGarantiasVencendo
-        ? supabase.from("vw_garantias").select("os_id").eq("status_garantia", "critica")
+        ? supabase.from("vw_garantias").select("os_id").eq("status_garantia", "critica").eq("unidade", unidade)
         : Promise.resolve({ data: null }),
       mostrarOrcamentosPendentes
-        ? supabase.from("orcamentos").select("id", { count: "exact", head: true }).in("status", ["rascunho", "enviado"])
+        ? supabase
+            .from("orcamentos")
+            .select("id", { count: "exact", head: true })
+            .eq("unidade", unidade)
+            .in("status", ["rascunho", "enviado"])
         : Promise.resolve({ count: null }),
     ]);
 

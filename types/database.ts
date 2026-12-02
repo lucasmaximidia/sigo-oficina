@@ -8,6 +8,10 @@ export type OsStatus =
 
 export type OsUrgencia = "baixa" | "media" | "alta";
 export type OsOrigem = "balcao" | "domicilio" | "frete";
+// Separa os dados entre as duas empresas que reaproveitam as mesmas telas
+// (OS, orçamentos, estoque, PDV) — Locação e Financeiro Pessoal têm tabelas
+// próprias e nunca usam isso.
+export type Unidade = "oficina" | "voltlab";
 export type FormaPagamento = "dinheiro" | "pix" | "cartao" | "autorizada";
 export type TipoCartao = "debito" | "credito";
 export type ItemOrigem = "estoque" | "loja_parceira" | "compra_emergencial";
@@ -225,6 +229,7 @@ export interface Database {
           preco_custo: number;
           preco_venda: number;
           fornecedor_id: string | null;
+          unidade: Unidade;
           created_at: string;
           updated_at: string;
         };
@@ -238,6 +243,7 @@ export interface Database {
           preco_custo?: number;
           preco_venda?: number;
           fornecedor_id?: string | null;
+          unidade?: Unidade;
           created_at?: string;
           updated_at?: string;
         };
@@ -251,6 +257,7 @@ export interface Database {
           preco_custo?: number;
           preco_venda?: number;
           fornecedor_id?: string | null;
+          unidade?: Unidade;
           created_at?: string;
           updated_at?: string;
         };
@@ -344,6 +351,7 @@ export interface Database {
           produto_autorizada: string | null;
           numero_serie_autorizada: string | null;
           observacoes_internas: string | null;
+          unidade: Unidade;
           created_at: string;
           updated_at: string;
         };
@@ -377,6 +385,7 @@ export interface Database {
           produto_autorizada?: string | null;
           numero_serie_autorizada?: string | null;
           observacoes_internas?: string | null;
+          unidade?: Unidade;
           created_at?: string;
           updated_at?: string;
         };
@@ -410,6 +419,7 @@ export interface Database {
           produto_autorizada?: string | null;
           numero_serie_autorizada?: string | null;
           observacoes_internas?: string | null;
+          unidade?: Unidade;
           created_at?: string;
           updated_at?: string;
         };
@@ -451,6 +461,7 @@ export interface Database {
           valor_unitario: number;
           custo_unitario: number | null;
           pago_em: string | null;
+          unidade: Unidade;
           created_at: string;
         };
         Insert: {
@@ -464,6 +475,9 @@ export interface Database {
           valor_unitario?: number;
           custo_unitario?: number | null;
           pago_em?: string | null;
+          // Preenchido sozinho por trigger a partir da ordens_servico (os_id) —
+          // não precisa (e não deve) ser passado pela aplicação.
+          unidade?: Unidade;
           created_at?: string;
         };
         Update: {
@@ -477,6 +491,7 @@ export interface Database {
           valor_unitario?: number;
           custo_unitario?: number | null;
           pago_em?: string | null;
+          unidade?: Unidade;
           created_at?: string;
         };
         Relationships: [];
@@ -514,6 +529,7 @@ export interface Database {
           valor: number;
           valor_recebido_liquido: number | null;
           data: string;
+          unidade: Unidade;
           created_at: string;
         };
         Insert: {
@@ -524,6 +540,8 @@ export interface Database {
           valor?: number;
           valor_recebido_liquido?: number | null;
           data?: string;
+          // Preenchido sozinho por trigger a partir da ordens_servico (os_id).
+          unidade?: Unidade;
           created_at?: string;
         };
         Update: {
@@ -534,6 +552,7 @@ export interface Database {
           valor?: number;
           valor_recebido_liquido?: number | null;
           data?: string;
+          unidade?: Unidade;
           created_at?: string;
         };
         Relationships: [];
@@ -548,6 +567,7 @@ export interface Database {
           subtotal: number;
           desconto: number;
           total: number;
+          unidade: Unidade;
           created_at: string;
           deletado_em: string | null;
         };
@@ -560,6 +580,7 @@ export interface Database {
           subtotal?: number;
           desconto?: number;
           total?: number;
+          unidade?: Unidade;
           created_at?: string;
           deletado_em?: string | null;
         };
@@ -572,6 +593,7 @@ export interface Database {
           subtotal?: number;
           desconto?: number;
           total?: number;
+          unidade?: Unidade;
           created_at?: string;
           deletado_em?: string | null;
         };
@@ -615,6 +637,7 @@ export interface Database {
           tipo_cartao: TipoCartao | null;
           valor: number;
           valor_recebido_liquido: number | null;
+          unidade: Unidade;
           created_at: string;
         };
         Insert: {
@@ -624,6 +647,8 @@ export interface Database {
           tipo_cartao?: TipoCartao | null;
           valor?: number;
           valor_recebido_liquido?: number | null;
+          // Preenchido sozinho por trigger a partir da vendas_pdv (venda_id).
+          unidade?: Unidade;
           created_at?: string;
         };
         Update: {
@@ -633,6 +658,7 @@ export interface Database {
           tipo_cartao?: TipoCartao | null;
           valor?: number;
           valor_recebido_liquido?: number | null;
+          unidade?: Unidade;
           created_at?: string;
         };
         Relationships: [];
@@ -772,6 +798,7 @@ export interface Database {
           data_chegada: string | null;
           valor_total: number;
           observacoes: string | null;
+          unidade: Unidade;
           created_at: string;
         };
         Insert: {
@@ -782,6 +809,7 @@ export interface Database {
           data_chegada?: string | null;
           valor_total?: number;
           observacoes?: string | null;
+          unidade?: Unidade;
           created_at?: string;
         };
         Update: {
@@ -792,6 +820,7 @@ export interface Database {
           data_chegada?: string | null;
           valor_total?: number;
           observacoes?: string | null;
+          unidade?: Unidade;
           created_at?: string;
         };
         Relationships: [];
@@ -1157,6 +1186,7 @@ export interface Database {
           status: OrcamentoStatus;
           desconto: number;
           data_validade: string;
+          unidade: Unidade;
           created_at: string;
           updated_at: string;
         };
@@ -1169,6 +1199,7 @@ export interface Database {
           status?: OrcamentoStatus;
           desconto?: number;
           data_validade?: string;
+          unidade?: Unidade;
           created_at?: string;
           updated_at?: string;
         };
@@ -1181,6 +1212,7 @@ export interface Database {
           status?: OrcamentoStatus;
           desconto?: number;
           data_validade?: string;
+          unidade?: Unidade;
           created_at?: string;
           updated_at?: string;
         };
@@ -1194,6 +1226,7 @@ export interface Database {
           tipo: OrcamentoItemTipo;
           quantidade: number;
           valor_unitario: number;
+          unidade: Unidade;
           created_at: string;
         };
         Insert: {
@@ -1203,6 +1236,8 @@ export interface Database {
           tipo?: OrcamentoItemTipo;
           quantidade?: number;
           valor_unitario?: number;
+          // Preenchido sozinho por trigger a partir da orcamentos (orcamento_id).
+          unidade?: Unidade;
           created_at?: string;
         };
         Update: {
@@ -1212,6 +1247,7 @@ export interface Database {
           tipo?: OrcamentoItemTipo;
           quantidade?: number;
           valor_unitario?: number;
+          unidade?: Unidade;
           created_at?: string;
         };
         Relationships: [];
@@ -2292,6 +2328,7 @@ export interface Database {
           equipamento_id: string | null;
           equipamento_tipo: string | null;
           equipamento_marca: string | null;
+          unidade: Unidade;
           data_finalizacao: string;
           data_inicio_garantia: string;
           garantia_dias: number;

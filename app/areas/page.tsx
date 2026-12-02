@@ -12,7 +12,7 @@ export default async function EscolherAreaPage() {
   const areaAtual = cookieStore.get(AREA_COOKIE)?.value as Area | undefined;
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-background px-4 py-10">
+    <div className="flex h-dvh flex-col items-center justify-center gap-8 overflow-y-auto overscroll-contain bg-background px-4 py-10 pb-[calc(2.5rem_+_env(safe-area-inset-bottom))]">
       <Brand />
       <div className="flex flex-col items-center gap-1 text-center">
         <h1 className="text-xl font-semibold text-foreground md:text-2xl">Qual área você quer abrir?</h1>

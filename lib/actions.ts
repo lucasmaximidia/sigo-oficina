@@ -6,6 +6,7 @@ import { criarNotaFiscalComDecisao } from "@/lib/notas-fiscais-core";
 import { enviarPushParaTodos } from "@/lib/push";
 import { hojeBR, horaBR, dataHoraBR } from "@/lib/utils";
 import { cpfCnpjValido } from "@/lib/cpf";
+import { getUnidadeAtual } from "@/lib/unidade";
 import type {
   Database,
   OsStatus,
@@ -165,6 +166,7 @@ export interface HistoricoCliente {
 // e as últimas OS, com o status de garantia de cada uma.
 export async function buscarHistoricoCliente(clienteId: string): Promise<HistoricoCliente> {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
 
   const [{ data: equipamentos, error: equipamentosError }, { data: osRaw, error: osError }, { data: garantias, error: garantiasError }] =
     await Promise.all([
@@ -177,6 +179,7 @@ export async function buscarHistoricoCliente(clienteId: string): Promise<Histori
         .from("ordens_servico")
         .select("id, numero, data_entrada, data_finalizacao, status, equipamento_id")
         .eq("cliente_id", clienteId)
+        .eq("unidade", unidade)
         .order("numero", { ascending: false })
         .limit(5),
       supabase.from("vw_garantias").select("os_id, status_garantia, data_expiracao").eq("cliente_id", clienteId),
@@ -258,6 +261,7 @@ export async function createOrdemServico(formData: FormData) {
 
   const dataEntradaStr = str(formData, "data_entrada");
   const dataEntrada = dataEntradaStr ? dataHoraBR(dataEntradaStr, horaBR()) : undefined;
+  const unidade = await getUnidadeAtual();
 
   const { data: os, error } = await supabase
     .from("ordens_servico")
@@ -269,6 +273,7 @@ export async function createOrdemServico(formData: FormData) {
       origem: (str(formData, "origem") as OsOrigem) ?? "balcao",
       status: "aguardando_orcamento",
       data_entrada: dataEntrada,
+      unidade,
     })
     .select("id")
     .single();
@@ -733,6 +738,7 @@ export async function createPeca(formData: FormData) {
     preco_custo: num(formData, "preco_custo"),
     preco_venda: num(formData, "preco_venda"),
     fornecedor_id: str(formData, "fornecedor_id"),
+    unidade: await getUnidadeAtual(),
   });
   if (error) throw new Error(error.message);
   revalidatePath("/estoque");
@@ -828,6 +834,7 @@ export async function createEntradaEstoque(input: {
   const supabase = await createClient();
   if (!input.dataNf) throw new Error("Data da NF é obrigatória");
   if (input.itens.length === 0) throw new Error("Adicione ao menos um item recebido");
+  const unidade = await getUnidadeAtual();
 
   const { data: entrada, error } = await supabase
     .from("entradas_estoque")
@@ -838,6 +845,7 @@ export async function createEntradaEstoque(input: {
       data_chegada: input.dataChegada,
       valor_total: input.valorTotal,
       observacoes: input.observacoes,
+      unidade,
     })
     .select("id")
     .single();
@@ -855,6 +863,7 @@ export async function createEntradaEstoque(input: {
           preco_custo: item.valor_unitario,
           fornecedor_id: input.lojaId,
           quantidade: 0,
+          unidade,
         })
         .select("id")
         .single();
@@ -982,6 +991,7 @@ export async function finalizarVendaPdv(input: {
       subtotal,
       desconto: input.desconto,
       total,
+      unidade: await getUnidadeAtual(),
     })
     .select("id")
     .single();
@@ -1307,6 +1317,7 @@ interface ItemParceiroCandidato {
 export async function fecharContaParceiro(lojaParceiraId: string, itemIds: string[], dataPagamento: string) {
   if (itemIds.length === 0) throw new Error("Nenhum item selecionado");
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const [{ data: loja }, { data: itensCandidatos }] = await Promise.all([
     supabase.from("lojas_parceiras").select("nome").eq("id", lojaParceiraId).single(),
     supabase
@@ -1314,6 +1325,7 @@ export async function fecharContaParceiro(lojaParceiraId: string, itemIds: strin
       .select<string, ItemParceiroCandidato>("id, quantidade, valor_unitario, ordens_servico(forma_pagamento)")
       .eq("origem", "loja_parceira")
       .eq("loja_parceira_id", lojaParceiraId)
+      .eq("unidade", unidade)
       .in("id", itemIds)
       .is("pago_em", null),
   ]);
@@ -1386,6 +1398,7 @@ async function fecharOsDeAutorizada(
 
 export async function fecharContaAutorizada(empresaAutorizadaId: string) {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const [{ data: empresa }, { data: osCandidatas }] = await Promise.all([
     supabase.from("empresas_autorizadas").select("nome").eq("id", empresaAutorizadaId).single(),
     supabase
@@ -1393,6 +1406,7 @@ export async function fecharContaAutorizada(empresaAutorizadaId: string) {
       .select<string, OsAutorizadaCandidata>("id, valor_mao_obra, valor_frete, desconto")
       .eq("empresa_autorizada_id", empresaAutorizadaId)
       .eq("status", "finalizado")
+      .eq("unidade", unidade)
       .is("forma_pagamento", null),
   ]);
   if (!empresa) throw new Error("Empresa autorizada não encontrada");
@@ -1853,6 +1867,7 @@ export async function createOrcamento(formData: FormData) {
       cliente_id: clienteId,
       descricao: strUp(formData, "descricao"),
       data_validade: dataValidade.toISOString().slice(0, 10),
+      unidade: await getUnidadeAtual(),
     })
     .select("id")
     .single();
