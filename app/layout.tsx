@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk, Baloo_2 } from "next/font/google";
+import { Inter, Space_Grotesk, Baloo_2, Sora } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { KeyboardInsetWatcher } from "@/components/layout/keyboard-inset-watcher";
 import "./globals.css";
@@ -21,6 +21,15 @@ const baloo2 = Baloo_2({
   variable: "--font-baloo",
   subsets: ["latin"],
   weight: ["600", "700", "800"],
+});
+
+// Identidade visual da VoltLab (manual de marca) — a fonte Sora, única área
+// que a usa. Carregada no documento todo (como a Baloo 2 da KIDS) e só
+// aplicada de fato dentro de .voltlab-theme em globals.css.
+const sora = Sora({
+  variable: "--font-sora",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -56,7 +65,7 @@ const THEME_INIT_SCRIPT = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} ${baloo2.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} ${baloo2.variable} ${sora.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <KeyboardInsetWatcher />

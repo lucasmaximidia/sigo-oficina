@@ -196,7 +196,7 @@ export default async function DashboardPage() {
       />
 
       {mostrarStats && (
-        <Card className="bg-gradient-to-br from-card to-accent/25">
+        <Card className={cn(unidade === "voltlab" ? "bg-card" : "bg-gradient-to-br from-card to-accent/25")}>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <LayoutGrid className="size-4.5 text-primary" />
@@ -208,10 +208,37 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MiniStat icon={Hourglass} label="Aguardando Orçamento" value={aguardandoOrcamento ?? 0} />
-              <MiniStat icon={Package} label="Aguardando Peças" value={aguardandoPecas ?? 0} tone="action" />
-              <MiniStat icon={Wrench} label="Em Execução" value={emExecucao ?? 0} tone="success" />
-              <MiniStat icon={PackageCheck} label="Aguardando Pagamento" value={aguardandoPagamento ?? 0} tone="warning" />
+              <MiniStat
+                icon={Hourglass}
+                label="Aguardando Orçamento"
+                value={aguardandoOrcamento ?? 0}
+                flat={unidade === "voltlab"}
+                flatAccent="warning"
+              />
+              <MiniStat
+                icon={Package}
+                label="Aguardando Peças"
+                value={aguardandoPecas ?? 0}
+                tone="action"
+                flat={unidade === "voltlab"}
+                flatAccent="neutral"
+              />
+              <MiniStat
+                icon={Wrench}
+                label="Em Execução"
+                value={emExecucao ?? 0}
+                tone="success"
+                flat={unidade === "voltlab"}
+                flatAccent="primary"
+              />
+              <MiniStat
+                icon={PackageCheck}
+                label="Aguardando Pagamento"
+                value={aguardandoPagamento ?? 0}
+                tone="warning"
+                flat={unidade === "voltlab"}
+                flatAccent="foreground"
+              />
             </div>
           </CardContent>
         </Card>
@@ -375,22 +402,47 @@ export default async function DashboardPage() {
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 lg:mt-6">
           {mostrarPdvHoje && (
             <Link href="/pdv">
-              <StatCard icon={ShoppingCart} label="Vendas do PDV hoje" value={formatCurrency(totalVendasHoje)} hint={`${vendasHoje?.length ?? 0} vendas`} />
+              <StatCard
+                icon={ShoppingCart}
+                label="Vendas do PDV hoje"
+                value={formatCurrency(totalVendasHoje)}
+                hint={`${vendasHoje?.length ?? 0} vendas`}
+                flat={unidade === "voltlab"}
+              />
             </Link>
           )}
           {mostrarFretesPendentes && (
             <Link href="/financeiro">
-              <StatCard icon={Truck} label="Fretes Pendentes" value={formatCurrency(totalFretesPendentes)} hint={`${fretesPendentes?.length ?? 0} a pagar`} />
+              <StatCard
+                icon={Truck}
+                label="Fretes Pendentes"
+                value={formatCurrency(totalFretesPendentes)}
+                hint={`${fretesPendentes?.length ?? 0} a pagar`}
+                flat={unidade === "voltlab"}
+              />
             </Link>
           )}
           {mostrarGarantiasVencendo && (
             <Link href="/garantias">
-              <StatCard icon={ShieldAlert} label="Garantias Vencendo" value={garantiasCriticas?.length ?? 0} hint="Nos próximos 15 dias" />
+              <StatCard
+                icon={ShieldAlert}
+                label="Garantias Vencendo"
+                value={garantiasCriticas?.length ?? 0}
+                hint="Nos próximos 15 dias"
+                flat={unidade === "voltlab"}
+              />
             </Link>
           )}
           {mostrarOrcamentosPendentes && (
             <Link href="/orcamentos">
-              <StatCard icon={FileText} label="Orçamentos Pendentes" value={orcamentosPendentes ?? 0} hint="Aguardando resposta" />
+              <StatCard
+                icon={FileText}
+                label="Orçamentos Pendentes"
+                value={orcamentosPendentes ?? 0}
+                hint="Aguardando resposta"
+                tone={unidade === "voltlab" ? "highlight" : "default"}
+                flat={unidade === "voltlab"}
+              />
             </Link>
           )}
         </div>
@@ -405,17 +457,39 @@ export default async function DashboardPage() {
   );
 }
 
+// borda colorida no topo em vez do selo com ícone — ver app/globals.css
+// (.voltlab-theme) e https://claude.ai/artifact/NHiwsgo57cX1fCvq7V4D3A
+const FLAT_ACCENT_BORDER: Record<string, string> = {
+  warning: "border-t-warning",
+  neutral: "border-t-muted-foreground",
+  primary: "border-t-primary",
+  foreground: "border-t-foreground",
+};
+
 function MiniStat({
   icon: Icon,
   label,
   value,
   tone = "default",
+  flat = false,
+  flatAccent = "primary",
 }: {
   icon: LucideIcon;
   label: string;
   value: number;
   tone?: "default" | "action" | "success" | "warning";
+  flat?: boolean;
+  flatAccent?: "warning" | "neutral" | "primary" | "foreground";
 }) {
+  if (flat) {
+    return (
+      <div className={cn("rounded-xl border border-border border-t-[3px] bg-background p-4", FLAT_ACCENT_BORDER[flatAccent])}>
+        <p className="font-display text-3xl font-extrabold leading-none text-foreground">{value}</p>
+        <p className="mt-2.5 text-xs font-semibold text-secondary-foreground">{label}</p>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

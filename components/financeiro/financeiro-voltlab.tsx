@@ -42,9 +42,9 @@ export async function FinanceiroVoltlab() {
       />
 
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard icon={ArrowUpCircle} label="Entradas no mês" value={formatCurrency(entradasMes)} tone="success" />
-        <StatCard icon={ArrowDownCircle} label="Saídas no mês" value={formatCurrency(despesasMes)} tone="danger" />
-        <StatCard icon={Wallet} label="Saldo do mês" value={formatCurrency(saldoMes)} tone={saldoMes >= 0 ? "highlight" : "danger"} />
+        <StatCard icon={ArrowUpCircle} label="Entradas no mês" value={formatCurrency(entradasMes)} tone="success" flat />
+        <StatCard icon={ArrowDownCircle} label="Saídas no mês" value={formatCurrency(despesasMes)} tone="danger" flat />
+        <StatCard icon={Wallet} label="Saldo do mês" value={formatCurrency(saldoMes)} tone={saldoMes >= 0 ? "highlight" : "danger"} flat />
       </div>
 
       <Card className="mb-6 p-0">
