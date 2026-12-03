@@ -156,7 +156,7 @@ export default async function OrdemServicoDetalhePage({ params }: { params: Prom
                   <Wrench className="size-4.5 text-primary" />
                   Dados do Equipamento
                 </CardTitle>
-                {equipamento && <EquipamentoDialog equipamento={equipamento} osId={os.id} />}
+                {equipamento && <EquipamentoDialog equipamento={equipamento} osId={os.id} unidade={os.unidade} />}
               </div>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">

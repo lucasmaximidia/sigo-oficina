@@ -223,7 +223,7 @@ export default async function ClientesPage({
               <Card className="p-4 md:p-5">
                 <div className="flex items-center justify-between">
                   <p className="text-base font-semibold text-foreground">Equipamentos Vinculados</p>
-                  <EquipamentoDialog clienteId={clienteDetalhe.id} />
+                  <EquipamentoDialog clienteId={clienteDetalhe.id} unidade={unidade} />
                 </div>
                 <div className="mt-3 flex flex-col gap-2">
                   {equipamentos.length === 0 && (
