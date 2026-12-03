@@ -12,12 +12,29 @@ const TIPOS_OFICINA = [
   "Bomba d'Água",
 ];
 
-// A VoltLab conserta bateria de lítio e algumas bicicletas/patinetes
-// elétricos — nada a ver com o catálogo de eletrodomésticos da Oficina.
-const TIPOS_VOLTLAB = ["Bateria de Lítio", "Bicicleta Elétrica", "Patinete Elétrico"];
+// A VoltLab conserta bateria de lítio e os equipamentos que ela alimenta
+// (bike, patinete, scooter/moto, ferramenta) — nada a ver com o catálogo de
+// eletrodomésticos da Oficina.
+const TIPOS_VOLTLAB = [
+  "Bateria de Lítio",
+  "Bicicleta Elétrica",
+  "Patinete Elétrico",
+  "Scooter / Moto Elétrica",
+  "Ferramenta",
+  "Carregador / Fonte",
+];
+
+// Campo "Equipamento" do Laudo Técnico de Bateria: o que a bateria sob teste
+// alimenta — por definição nunca é "Bateria de Lítio" nem "Carregador/Fonte"
+// (a bateria não é "de si mesma", e um carregador não é alimentado por ela).
+const TIPOS_HOST_BATERIA_LAUDO = ["Bicicleta Elétrica", "Scooter / Moto Elétrica", "Patinete Elétrico", "Ferramenta"];
 
 export function tiposEquipamentoPorUnidade(unidade: Unidade): string[] {
   return unidade === "voltlab" ? TIPOS_VOLTLAB : TIPOS_OFICINA;
+}
+
+export function tiposHostBateriaLaudo(): string[] {
+  return TIPOS_HOST_BATERIA_LAUDO;
 }
 
 export function rotuloTipoEquipamento(unidade: Unidade): string {

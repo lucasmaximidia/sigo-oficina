@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, User, FileText, Package, Zap, Calculator } from "lucide-react";
+import { ArrowLeft, User, FileText, Package, Zap, Calculator, Wrench, FileCheck2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrcamentoStatusMenu } from "@/components/orcamentos/orcamento-status-menu";
 import { OrcamentoItensList } from "@/components/orcamentos/orcamento-itens-list";
 import { OrcamentoResumoForm } from "@/components/orcamentos/orcamento-resumo-form";
+import { OrcamentoVoltlabForm } from "@/components/orcamentos/orcamento-voltlab-form";
 import { OrcamentoAcoes } from "@/components/orcamentos/orcamento-acoes";
 import { formatDate } from "@/lib/utils";
 import { getUnidadeAtual } from "@/lib/unidade";
@@ -15,6 +16,8 @@ export const dynamic = "force-dynamic";
 
 interface OrcamentoDetalheRow extends Orcamento {
   clientes: { id: string; nome: string; telefone: string | null; email: string | null } | null;
+  ordens_servico: { numero: number } | null;
+  voltlab_laudos: { numero: number } | null;
 }
 
 export default async function OrcamentoDetalhePage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,7 +28,9 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
   const [{ data: orcamento }, { data: itens }, { data: pecas }] = await Promise.all([
     supabase
       .from("orcamentos")
-      .select<string, OrcamentoDetalheRow>("*, clientes(id, nome, telefone, email)")
+      .select<string, OrcamentoDetalheRow>(
+        "*, clientes(id, nome, telefone, email), ordens_servico(numero), voltlab_laudos(numero)"
+      )
       .eq("id", id)
       .maybeSingle(),
     supabase.from("orcamento_itens").select("*").eq("orcamento_id", id).order("created_at", { ascending: true }),
@@ -37,6 +42,7 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
   const totalItens = (itens ?? []).reduce((acc, i) => acc + i.quantidade * i.valor_unitario, 0);
   const total = Math.max(0, totalItens - orcamento.desconto);
   const readOnly = orcamento.status === "aprovado" || orcamento.status === "recusado";
+  const isVoltlab = orcamento.unidade === "voltlab";
 
   return (
     <div>
@@ -66,20 +72,44 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
               <Info label="Telefone" value={orcamento.clientes?.telefone} />
               <Info label="Criado em" value={formatDate(orcamento.created_at)} />
               <Info label="Válido até" value={formatDate(orcamento.data_validade)} />
+              {isVoltlab && orcamento.os_id && (
+                <Info
+                  label="Ordem de Serviço"
+                  value={orcamento.ordens_servico ? `OS #${String(orcamento.ordens_servico.numero).padStart(4, "0")}` : "—"}
+                  action={
+                    <Link href={`/ordens-servico/${orcamento.os_id}`} className="text-xs text-primary hover:underline">
+                      <Wrench className="size-3.5" />
+                    </Link>
+                  }
+                />
+              )}
+              {isVoltlab && orcamento.laudo_id && (
+                <Info
+                  label="Laudo de referência"
+                  value={orcamento.voltlab_laudos ? `Laudo #${String(orcamento.voltlab_laudos.numero).padStart(4, "0")}` : "—"}
+                  action={
+                    <Link href={`/laudos/${orcamento.laudo_id}`} className="text-xs text-primary hover:underline">
+                      <FileCheck2 className="size-3.5" />
+                    </Link>
+                  }
+                />
+              )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="size-4.5 text-primary" />
-                Descrição
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">{orcamento.descricao || "Nenhuma descrição informada."}</p>
-            </CardContent>
-          </Card>
+          {!isVoltlab && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="size-4.5 text-primary" />
+                  Descrição
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">{orcamento.descricao || "Nenhuma descrição informada."}</p>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
@@ -123,11 +153,15 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calculator className="size-4.5 text-primary" />
-                Resumo
+                {isVoltlab ? "Bateria, Diagnóstico e Resumo" : "Resumo"}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <OrcamentoResumoForm orcamento={orcamento} totalItens={totalItens} />
+              {isVoltlab ? (
+                <OrcamentoVoltlabForm orcamento={orcamento} totalItens={totalItens} />
+              ) : (
+                <OrcamentoResumoForm orcamento={orcamento} totalItens={totalItens} />
+              )}
             </CardContent>
           </Card>
         </div>
@@ -136,11 +170,14 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
   );
 }
 
-function Info({ label, value }: { label: string; value?: string | null }) {
+function Info({ label, value, action }: { label: string; value?: string | null; action?: React.ReactNode }) {
   return (
     <div>
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-sm text-foreground">{value || "—"}</p>
+      <p className="mt-0.5 flex items-center gap-2 text-sm text-foreground">
+        {value || "—"}
+        {action}
+      </p>
     </div>
   );
 }
