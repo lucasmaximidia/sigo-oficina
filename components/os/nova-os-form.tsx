@@ -16,27 +16,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClientePicker } from "./cliente-picker";
 import { HistoricoClientePanel } from "./historico-cliente";
 import { createOrdemServico, buscarHistoricoCliente, type HistoricoCliente } from "@/lib/actions";
+import {
+  TIPO_OUTRO,
+  paraSelecaoTipoEquipamento,
+  placeholderMarcaEquipamento,
+  rotuloTipoEquipamento,
+  tiposEquipamentoPorUnidade,
+} from "@/lib/equipamento-tipos";
 import type { Cliente } from "@/types";
-
-const tiposEquipamento = [
-  "Máquina de Lavar",
-  "Lava e Seca",
-  "Lava Louça",
-  "Geladeira / Refrigerador",
-  "Ar Condicionado",
-  "Forno",
-  "Bomba d'Água",
-];
-const TIPO_OUTRO = "outro";
-
-// Equipamentos de OS antigas podem ter um tipo que não está (mais) na lista
-// de presets — ex.: cadastrado antes por "Outro", ou de outra unidade
-// (VoltLab). Nesses casos o Select mostra "Outro (digitar)" já preenchido.
-function paraSelecaoTipo(tipo: string | null | undefined): { selecao: string | undefined; outro: string } {
-  if (!tipo) return { selecao: undefined, outro: "" };
-  if (tiposEquipamento.includes(tipo)) return { selecao: tipo, outro: "" };
-  return { selecao: TIPO_OUTRO, outro: tipo };
-}
+import type { Unidade } from "@/types/database";
 
 const novaOsSchema = z
   .object({
@@ -61,12 +49,19 @@ const novaOsSchema = z
 
 type NovaOsValues = z.infer<typeof novaOsSchema>;
 
-export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome" | "telefone">[] }) {
+export function NovaOsForm({
+  clientes,
+  unidade,
+}: {
+  clientes: Pick<Cliente, "id" | "nome" | "telefone">[];
+  unidade: Unidade;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [historico, setHistorico] = useState<HistoricoCliente | null>(null);
   const [carregandoHistorico, setCarregandoHistorico] = useState(false);
   const clienteIdAnteriorRef = useRef<string | null>(null);
+  const tiposEquipamento = tiposEquipamentoPorUnidade(unidade);
 
   const {
     register,
@@ -119,9 +114,9 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
       setValue("equipamentoSerie", "");
       return;
     }
-    const { selecao, outro } = paraSelecaoTipo(equipamento.tipo);
+    const { selecao, outro } = paraSelecaoTipoEquipamento(equipamento.tipo, tiposEquipamento);
     setValue("equipamentoId", equipamento.id);
-    setValue("equipamentoTipo", selecao);
+    setValue("equipamentoTipo", selecao || undefined);
     setValue("equipamentoTipoOutro", outro);
     setValue("equipamentoMarca", equipamento.marca ?? "");
     setValue("equipamentoModelo", equipamento.modelo ?? "");
@@ -199,7 +194,7 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <Label className="mb-1.5 block">Tipo de Máquina</Label>
+            <Label className="mb-1.5 block">{rotuloTipoEquipamento(unidade)}</Label>
             <Controller
               control={control}
               name="equipamentoTipo"
@@ -234,7 +229,7 @@ export function NovaOsForm({ clientes }: { clientes: Pick<Cliente, "id" | "nome"
             </Label>
             <Input
               id="equipamento_marca"
-              placeholder="Ex: Brastemp"
+              placeholder={placeholderMarcaEquipamento(unidade)}
               className="uppercase"
               disabled={Boolean(equipamentoIdSelecionado)}
               {...register("equipamentoMarca")}

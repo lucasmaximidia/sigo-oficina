@@ -16,31 +16,15 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createEquipamento, updateEquipamento } from "@/lib/actions";
+import { TIPO_OUTRO, paraSelecaoTipoEquipamento, tiposEquipamentoPorUnidade } from "@/lib/equipamento-tipos";
 import type { Equipamento } from "@/types";
-
-const tipos = [
-  "Máquina de Lavar",
-  "Lava e Seca",
-  "Lava Louça",
-  "Geladeira / Refrigerador",
-  "Ar Condicionado",
-  "Forno",
-  "Bomba d'Água",
-];
-const TIPO_OUTRO = "outro";
-
-// Equipamento cadastrado antes com um tipo fora da lista de presets (ex.: via
-// "Outro", ou de outra unidade) cai aqui — mostra "Outro (digitar)" já preenchido.
-function paraSelecaoTipo(tipo: string | null | undefined): { selecao: string; outro: string } {
-  if (!tipo) return { selecao: "", outro: "" };
-  if (tipos.includes(tipo)) return { selecao: tipo, outro: "" };
-  return { selecao: TIPO_OUTRO, outro: tipo };
-}
+import type { Unidade } from "@/types/database";
 
 export function EquipamentoDialog({
   clienteId,
   equipamento,
   osId,
+  unidade,
   open: openProp,
   onOpenChange: onOpenChangeProp,
   hideTrigger = false,
@@ -48,6 +32,7 @@ export function EquipamentoDialog({
   clienteId?: string;
   equipamento?: Pick<Equipamento, "id" | "tipo" | "marca" | "modelo" | "numero_serie">;
   osId?: string;
+  unidade: Unidade;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
@@ -57,7 +42,8 @@ export function EquipamentoDialog({
   const setOpen = onOpenChangeProp ?? setOpenState;
   const [isPending, startTransition] = useTransition();
   const isEdit = Boolean(equipamento);
-  const tipoInicial = paraSelecaoTipo(equipamento?.tipo);
+  const tipos = tiposEquipamentoPorUnidade(unidade);
+  const tipoInicial = paraSelecaoTipoEquipamento(equipamento?.tipo, tipos);
   const [tipoSelecionado, setTipoSelecionado] = useState(tipoInicial.selecao);
   const [tipoOutro, setTipoOutro] = useState(tipoInicial.outro);
 
