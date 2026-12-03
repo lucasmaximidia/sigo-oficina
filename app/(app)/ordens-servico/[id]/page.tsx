@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, User, Wrench, MessageSquareText, RotateCcw, Truck, Package, Zap, Wallet2, Building2, EyeOff } from "lucide-react";
+import { ArrowLeft, User, Wrench, MessageSquareText, RotateCcw, Truck, Package, Zap, Wallet2, Building2, EyeOff, FileCheck2, Plus, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OsStepIndicator } from "@/components/os/os-step-indicator";
@@ -22,7 +22,8 @@ import { WhatsappButton } from "@/components/ui/whatsapp-button";
 import { formatDateTime } from "@/lib/utils";
 import { urgenciaMap } from "@/lib/status";
 import { getUnidadeAtual } from "@/lib/unidade";
-import type { OrdemServico, OsStatus, OsUrgencia } from "@/types";
+import { Badge } from "@/components/ui/badge";
+import type { OrdemServico, OsStatus, OsUrgencia, VoltlabLaudoConclusao } from "@/types";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,19 @@ interface OsDetalheRow extends OrdemServico {
   clientes: { id: string; nome: string; telefone: string | null; email: string | null } | null;
   equipamentos: { id: string; tipo: string; marca: string | null; modelo: string | null; numero_serie: string | null } | null;
 }
+
+interface LaudoResumo {
+  id: string;
+  numero: number;
+  conclusao: VoltlabLaudoConclusao | null;
+}
+
+const CONCLUSAO_BADGE: Record<VoltlabLaudoConclusao, { label: string; variant: "success" | "warning" | "secondary" | "destructive" }> = {
+  aprovada: { label: "Aprovada", variant: "success" },
+  com_ressalvas: { label: "Com ressalvas", variant: "warning" },
+  reparo: { label: "Reparo", variant: "secondary" },
+  substituicao: { label: "Substituição", variant: "destructive" },
+};
 
 export default async function OrdemServicoDetalhePage({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
@@ -48,6 +62,7 @@ export default async function OrdemServicoDetalhePage({ params }: { params: Prom
     { data: maoObraItens },
     { data: notaFiscal },
     { data: configNfse },
+    { data: laudos },
   ] = await Promise.all([
     supabase
       .from("ordens_servico")
@@ -66,6 +81,11 @@ export default async function OrdemServicoDetalhePage({ params }: { params: Prom
     supabase.from("os_mao_obra_itens").select("*").eq("os_id", id).order("created_at", { ascending: true }),
     supabase.from("notas_fiscais").select("*").eq("os_id", id).neq("status", "cancelada").maybeSingle(),
     supabase.from("configuracoes").select("nfse_obrigatoria_cartao_pix").eq("id", 1).single(),
+    supabase
+      .from("voltlab_laudos")
+      .select<string, LaudoResumo>("id, numero, conclusao")
+      .eq("os_id", id)
+      .order("created_at", { ascending: false }),
   ]);
 
   if (!os) notFound();
@@ -166,6 +186,55 @@ export default async function OrdemServicoDetalhePage({ params }: { params: Prom
               <Info label="Número de série" value={equipamento?.numero_serie} />
             </CardContent>
           </Card>
+
+          {os.unidade === "voltlab" && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2">
+                    <FileCheck2 className="size-4.5 text-primary" />
+                    Laudo Técnico
+                  </CardTitle>
+                  <Link
+                    href={`/laudos/novo?os_id=${os.id}`}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  >
+                    <Plus className="size-4" />
+                    Novo Laudo
+                  </Link>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {(laudos ?? []).length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhum laudo técnico gerado para esta OS ainda.</p>
+                ) : (
+                  <div className="flex flex-col divide-y divide-border">
+                    {(laudos ?? []).map((laudo) => (
+                      <Link
+                        key={laudo.id}
+                        href={`/laudos/${laudo.id}`}
+                        className="flex items-center gap-3 py-3 first:pt-0 last:pb-0 hover:text-foreground"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-semibold text-foreground">
+                              Laudo #{String(laudo.numero).padStart(4, "0")}
+                            </p>
+                            {laudo.conclusao && (
+                              <Badge variant={CONCLUSAO_BADGE[laudo.conclusao].variant}>
+                                {CONCLUSAO_BADGE[laudo.conclusao].label}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
