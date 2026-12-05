@@ -37,7 +37,11 @@ export const metadata: Metadata = {
   description: "Gestão de ordens de serviço, estoque, agenda e financeiro para oficinas de eletrodomésticos.",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    // "default" pinta a barra de status de branco (opaco) — destoava muito
+    // da maioria das telas do app, que são escuras (VoltLab, Locação, tela
+    // de escolha de área). "black" mantém a mesma área reservada, só troca
+    // a cor da barra.
+    statusBarStyle: "black",
     title: "SIGO Oficina",
   },
 };

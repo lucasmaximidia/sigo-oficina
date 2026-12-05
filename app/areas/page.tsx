@@ -6,6 +6,7 @@ import { AREAS, infoDaArea } from "@/lib/area-nav";
 import { escolherArea } from "@/lib/area-actions";
 import { logout } from "@/lib/auth-actions";
 import { AreaShortcutForm } from "@/components/areas/area-shortcut-form";
+import { RefreshButton } from "@/components/areas/refresh-button";
 import { formatDate, hojeBR, inicioDiaBR } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -105,6 +106,7 @@ export default async function EscolherAreaPage() {
             <span className="hidden font-semibold sm:inline">Administrador</span>
             <div className="flex size-7 items-center justify-center rounded-full bg-secondary text-[11px] font-bold">A</div>
           </div>
+          <RefreshButton />
           <form action={logout}>
             <button
               type="submit"
