@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, ChevronRight, Lock, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { AREA_COOKIE, type Area } from "@/lib/area";
 import { AREAS, infoDaArea } from "@/lib/area-nav";
@@ -89,7 +89,7 @@ export default async function EscolherAreaPage() {
 
   return (
     <div className="areas-theme h-dvh overflow-y-auto overscroll-contain bg-background text-foreground">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-8">
+      <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-8">
         <div className="flex items-center gap-2.5">
           <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-foreground text-sm font-extrabold text-background">
             S
@@ -99,24 +99,26 @@ export default async function EscolherAreaPage() {
             <p className="text-[11px] text-muted-foreground">Sistema de gestão</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <span className="hidden text-xs text-muted-foreground sm:inline">{formatDate(hojeStr)}</span>
-          <div className="flex h-9.5 items-center gap-2.5 rounded-full border border-border pl-3.5 pr-1.5 text-xs">
-            <span className="font-semibold">Administrador</span>
+          <div className="flex h-9.5 items-center gap-2.5 rounded-full border border-border pl-3.5 pr-1.5 text-xs max-sm:border-0 max-sm:pl-0 max-sm:pr-0">
+            <span className="hidden font-semibold sm:inline">Administrador</span>
             <div className="flex size-7 items-center justify-center rounded-full bg-secondary text-[11px] font-bold">A</div>
           </div>
           <form action={logout}>
             <button
               type="submit"
-              className="flex h-9.5 items-center gap-1.5 rounded-lg border border-border px-3.5 text-xs font-medium text-secondary-foreground hover:bg-secondary"
+              aria-label="Sair"
+              className="flex h-9.5 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-secondary-foreground hover:bg-secondary sm:px-3.5"
             >
-              Sair
+              <LogOut className="size-3.5 sm:hidden" strokeWidth={2} />
+              <span className="hidden sm:inline">Sair</span>
             </button>
           </form>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-7 px-5 py-10 md:px-8 md:py-12">
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-5 py-6 md:px-8 md:py-12 md:gap-7">
         <div>
           <h1 className="font-display text-2xl font-extrabold md:text-3xl">{saudacao()}.</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
@@ -129,11 +131,11 @@ export default async function EscolherAreaPage() {
             <input type="hidden" name="area" value={areaContinuar.id} />
             <button
               type="submit"
-              className="flex w-full flex-wrap items-center gap-4 rounded-2xl border bg-background p-5 text-left"
+              className="flex w-full flex-wrap items-center gap-3.5 rounded-2xl border bg-background p-4 text-left md:gap-4 md:p-5"
               style={{ borderColor: ACCENT[areaContinuar.id] ?? "var(--border)" }}
             >
-              <div className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground">
-                <areaContinuar.icon className="size-6" strokeWidth={2} />
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground md:size-13">
+                <areaContinuar.icon className="size-5 md:size-6" strokeWidth={2} />
               </div>
               <div className="flex min-w-60 flex-1 flex-col gap-0.5">
                 <span className="text-[11px] font-bold tracking-widest" style={{ color: ACCENT[areaContinuar.id] }}>
@@ -155,9 +157,9 @@ export default async function EscolherAreaPage() {
         <section className="flex flex-col gap-3.5">
           <div className="flex items-baseline justify-between">
             <h2 className="text-xs font-bold tracking-widest text-muted-foreground">EMPRESAS</h2>
-            <span className="text-[11px] text-muted-foreground/70">Atalho: teclas 1, 2 e 3</span>
+            <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Atalho: teclas 1, 2 e 3</span>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {empresas.map((area, i) => {
               const accent = ACCENT[area.id];
               const [stat1, stat2] = STATS[area.id];
@@ -167,14 +169,15 @@ export default async function EscolherAreaPage() {
                   <input type="hidden" name="area" value={area.id} />
                   <button type="submit" className="flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-left">
                     <div className="h-1.5" style={{ background: accent }} />
-                    <div className="flex flex-1 flex-col gap-4 p-5">
+                    <div className="flex flex-1 flex-col gap-3.5 p-4 md:gap-4 md:p-5">
                       <div className="flex items-center justify-between">
                         <div className="flex size-11 items-center justify-center rounded-xl" style={{ background: accent }}>
                           <Icon className="size-5.5" strokeWidth={2} style={{ color: ACCENT_ICON_FG[area.id] }} />
                         </div>
-                        <span className="rounded-md border border-border px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground">
+                        <span className="hidden rounded-md border border-border px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground sm:inline-block">
                           {i + 1}
                         </span>
+                        <ChevronRight className="size-5 text-muted-foreground/70 sm:hidden" strokeWidth={2} />
                       </div>
                       <div className="flex flex-col gap-1">
                         <span className="text-[11px] font-bold tracking-widest" style={{ color: accent }}>
@@ -218,7 +221,10 @@ export default async function EscolherAreaPage() {
                 <Lock className="size-3" strokeWidth={2.5} />
                 Só você vê
               </span>
-              <span className="rounded-md border border-border px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground">4</span>
+              <span className="hidden rounded-md border border-border px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground sm:inline-block">
+                4
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground/70 sm:hidden" strokeWidth={2} />
             </button>
           </AreaShortcutForm>
         </section>
