@@ -285,29 +285,27 @@
 }
 
 /* Tela de escolha de área (/areas) — "lobby" de entrada do SIGO, antes de
-   entrar em qualquer negócio. Fixa escura (não segue claro/escuro do
-   aparelho), inspirada no mesmo mockup da VoltLab — ver
-   https://claude.ai/artifact/NHiwsgo57cX1fCvq7V4D3A#artboard-980fa2a5c071.
-   --areas-* são só as cores de destaque de cada empresa nos cards (faixa no
-   topo do card + textos), lidas direto pelo componente em vez de um token
-   genérico --primary, já que aqui várias marcas aparecem lado a lado na
-   mesma tela. */
+   entrar em qualquer negócio. Fixa clara (não segue claro/escuro do
+   aparelho) — pedido do usuário depois de testar a versão escura.
+   --areas-* são só as cores de destaque de cada empresa (fundo do círculo
+   do ícone), lidas direto pelo componente em vez de um token genérico
+   --primary, já que aqui várias marcas aparecem lado a lado na mesma tela. */
 .areas-theme {
-  --background: #171e24;
-  --foreground: #ffffff;
-  --card: #212a32;
-  --card-foreground: #ffffff;
-  --secondary: #2b3640;
-  --secondary-foreground: #ccd4d9;
-  --muted: #2b3640;
-  --muted-foreground: #a6b0b6;
-  --border: #38444e;
-  --input: #42505b;
+  --background: #ffffff;
+  --foreground: #14162a;
+  --card: #ffffff;
+  --card-foreground: #14162a;
+  --secondary: #f4f5fa;
+  --secondary-foreground: #4a4d68;
+  --muted: #f4f5fa;
+  --muted-foreground: #6b6e85;
+  --border: #e4e6f0;
+  --input: #d7dae8;
   --ring: #b6f23a;
   --areas-oficina: #5c8cff;
   --areas-voltlab: #b6f23a;
   --areas-locacao: #4ade80;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 @theme inline {
