@@ -17,10 +17,11 @@ const TIPOS: EtiquetaTipo[] = ["peca", "os", "autorizada"];
 
 export default async function ConfiguracoesEtiquetasPage() {
   const supabase = await createClient();
+  const unidade = await getUnidadeAtual();
   const { data: config } = await supabase
     .from("configuracoes_unidade")
-    .select("etiqueta_logo_url, etiqueta_peca_config, etiqueta_os_config, etiqueta_autorizada_config")
-    .eq("unidade", await getUnidadeAtual())
+    .select("etiqueta_logo_url, etiqueta_peca_config, etiqueta_os_config, etiqueta_autorizada_config, telefone")
+    .eq("unidade", unidade)
     .single();
 
   return (
@@ -62,8 +63,10 @@ export default async function ConfiguracoesEtiquetasPage() {
                 <TabsContent key={tipo} value={tipo} className="pt-4">
                   <EtiquetaConfigForm
                     tipo={tipo}
+                    unidade={unidade}
                     configInicial={normalizarEtiquetaConfig(tipo, config?.[`etiqueta_${tipo}_config`] ?? null)}
                     logoUrl={config?.etiqueta_logo_url ?? null}
+                    telefone={config?.telefone ?? null}
                   />
                 </TabsContent>
               ))}

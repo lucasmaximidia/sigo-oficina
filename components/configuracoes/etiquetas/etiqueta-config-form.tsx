@@ -21,6 +21,7 @@ import {
   LOGO_ALTURA_PX_MIN,
 } from "@/lib/etiqueta-config";
 import type { EtiquetaAlinhamento, EtiquetaCampoConfig, EtiquetaTamanhoFonte, EtiquetaTipo, EtiquetaTipoConfig } from "@/types";
+import type { Unidade } from "@/types/database";
 
 const ALINHAMENTO_LABEL: Record<EtiquetaAlinhamento, string> = {
   left: "Esquerda",
@@ -44,16 +45,24 @@ function clampEspacamento(valor: number) {
 
 export function EtiquetaConfigForm({
   tipo,
+  unidade,
   configInicial,
   logoUrl,
+  telefone,
 }: {
   tipo: EtiquetaTipo;
+  unidade: Unidade;
   configInicial: EtiquetaTipoConfig;
   logoUrl: string | null;
+  telefone: string | null;
 }) {
   const [config, setConfig] = useState(configInicial);
   const [isPending, startTransition] = useTransition();
   const catalogo = new Map(CAMPOS_POR_TIPO[tipo].map((c) => [c.id, c.label]));
+  // A etiqueta de O.S. da VoltLab tem layout próprio e fixo (veja
+  // EtiquetaOsImageVoltlab) — não usa o sistema de campos configuráveis nem
+  // o divisor de cabeçalho da Oficina, então essas seções somem aqui.
+  const layoutFixoVoltlab = tipo === "os" && unidade === "voltlab";
 
   function atualizarCampo(id: string, patch: Partial<EtiquetaCampoConfig>) {
     setConfig((prev) => ({
@@ -113,16 +122,18 @@ export function EtiquetaConfigForm({
             </div>
           )}
 
-          <div className="flex items-center gap-2.5">
-            <Switch
-              id={`divisor-cabecalho-${tipo}`}
-              checked={config.mostrarDivisorCabecalho}
-              onCheckedChange={(checked) => setConfig((prev) => ({ ...prev, mostrarDivisorCabecalho: checked }))}
-            />
-            <Label htmlFor={`divisor-cabecalho-${tipo}`} className="text-sm text-muted-foreground">
-              Linha após o cabeçalho
-            </Label>
-          </div>
+          {!layoutFixoVoltlab && (
+            <div className="flex items-center gap-2.5">
+              <Switch
+                id={`divisor-cabecalho-${tipo}`}
+                checked={config.mostrarDivisorCabecalho}
+                onCheckedChange={(checked) => setConfig((prev) => ({ ...prev, mostrarDivisorCabecalho: checked }))}
+              />
+              <Label htmlFor={`divisor-cabecalho-${tipo}`} className="text-sm text-muted-foreground">
+                Linha após o cabeçalho
+              </Label>
+            </div>
+          )}
         </div>
 
         <div className="max-w-xs">
@@ -147,6 +158,14 @@ export function EtiquetaConfigForm({
           </p>
         </div>
 
+        {layoutFixoVoltlab && (
+          <p className="rounded-xl border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+            A etiqueta de O.S. da VoltLab tem layout próprio e fixo (canhoto da O.S., equipamento em destaque, cliente
+            e rodapé com o contato da VoltLab) — só a logo e o tamanho da etiqueta são configuráveis aqui.
+          </p>
+        )}
+
+        {!layoutFixoVoltlab && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <Label className="block">Campos da etiqueta</Label>
@@ -295,6 +314,7 @@ export function EtiquetaConfigForm({
             </div>
           ))}
         </div>
+        )}
 
         <Button type="button" onClick={handleSalvar} disabled={isPending} className="mt-1 w-fit">
           <Save className="size-4" />
@@ -340,7 +360,7 @@ export function EtiquetaConfigForm({
                 filter: "drop-shadow(0 14px 22px rgba(20, 23, 42, 0.4))",
               }}
             >
-              <EtiquetaPreview tipo={tipo} config={config} logoUrl={logoUrl} />
+              <EtiquetaPreview tipo={tipo} unidade={unidade} config={config} logoUrl={logoUrl} telefone={telefone} />
             </div>
           </div>
         </div>
