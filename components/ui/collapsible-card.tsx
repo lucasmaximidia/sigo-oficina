@@ -32,12 +32,12 @@ export function CollapsibleCard({
 
   return (
     <Card className={className}>
-      <CardHeader className="flex flex-row items-center justify-between gap-3">
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
           onClick={alternar}
           aria-expanded={aberto}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left"
+          className="flex min-w-0 items-center gap-2 rounded-lg text-left sm:flex-1"
         >
           <ChevronDown
             className={cn(
@@ -51,7 +51,10 @@ export function CollapsibleCard({
             {meta && <div className="mt-1">{meta}</div>}
           </div>
         </button>
-        {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+        {/* Várias ações (ex: cartões, com lançar/fechar/pagar/excluir) não
+            cabem ao lado do título numa tela de celular — empilhar embaixo
+            evita sobrepor o título em vez de só estourar a largura. */}
+        {actions && <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
       </CardHeader>
       {aberto && <CardContent className="flex flex-col gap-2">{children}</CardContent>}
     </Card>
