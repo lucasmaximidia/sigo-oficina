@@ -117,7 +117,7 @@ export function EtiquetaOsImageVoltlab({
       <div style={{ display: "flex", flexDirection: "column", gap: 3, flexShrink: 0 }}>
         <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: 1.5 }}>EQUIPAMENTO</span>
         <span style={{ fontSize: 27, fontWeight: 700, lineHeight: 1.15 }}>{equipamentoTipo}</span>
-        {equipamentoMarcaModelo && <span style={{ fontSize: 21, fontWeight: 400 }}>{equipamentoMarcaModelo}</span>}
+        {equipamentoMarcaModelo && <span style={{ fontSize: 23, fontWeight: 700 }}>{equipamentoMarcaModelo}</span>}
       </div>
 
       <div style={{ display: "flex", height: 2, background: "#000000", flexShrink: 0 }} />
@@ -126,7 +126,7 @@ export function EtiquetaOsImageVoltlab({
       <div style={{ display: "flex", flexDirection: "column", gap: 3, flexShrink: 0 }}>
         <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: 1.5 }}>CLIENTE</span>
         <span style={{ fontSize: 27, fontWeight: 700, lineHeight: 1.15 }}>{clienteNome}</span>
-        {clienteTelefone && <span style={{ fontSize: 22, fontWeight: 400 }}>{clienteTelefone}</span>}
+        {clienteTelefone && <span style={{ fontSize: 24, fontWeight: 700 }}>{clienteTelefone}</span>}
       </div>
 
       {/* Defeito relatado: única caixa com borda, estica até o fim da etiqueta */}
@@ -159,10 +159,10 @@ export function EtiquetaOsImageVoltlab({
         }}
       >
         {config.telefone && (
-          <span style={{ fontSize: 24, fontWeight: 400, lineHeight: 1.1 }}>{formatPhoneBR(config.telefone)}</span>
+          <span style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>{formatPhoneBR(config.telefone)}</span>
         )}
-        {config.telefone && <span style={{ fontSize: 24, fontWeight: 400, lineHeight: 1.1 }}>·</span>}
-        <span style={{ fontSize: 24, fontWeight: 400, lineHeight: 1.1 }}>@voltlabbrasil</span>
+        {config.telefone && <span style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>·</span>}
+        <span style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>@voltlabbrasil</span>
       </div>
     </div>
   );
