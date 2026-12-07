@@ -2326,18 +2326,21 @@ export interface Database {
           id: string;
           nome: string;
           ativo: boolean;
+          excluido_a_partir_mes: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           nome: string;
           ativo?: boolean;
+          excluido_a_partir_mes?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           nome?: string;
           ativo?: boolean;
+          excluido_a_partir_mes?: string | null;
           created_at?: string;
         };
         Relationships: [];

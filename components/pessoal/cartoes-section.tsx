@@ -9,6 +9,7 @@ import { MarcarFaturaPagaButton } from "@/components/pessoal/marcar-fatura-paga-
 import { ConfirmarValorInline } from "@/components/pessoal/confirmar-valor-inline";
 import { EditarLancamentoCartaoDialog } from "@/components/pessoal/editar-lancamento-cartao-dialog";
 import { ExcluirLancamentoCartaoButton } from "@/components/pessoal/pessoal-excluir-buttons";
+import { ExcluirCartaoDialog } from "@/components/pessoal/excluir-cartao-dialog";
 import { confirmarLancamentoCartao } from "@/lib/pessoal-actions";
 import { PESSOAL_CARTAO_CATEGORIA_LABEL } from "@/lib/pessoal-status";
 import { formatCurrency } from "@/lib/utils";
@@ -41,11 +42,16 @@ export function CartoesSection({
         const totalReal = lancamentosDoCartao.reduce((acc, l) => acc + (l.valor_real ?? 0), 0);
         const temPendente = lancamentosDoCartao.some((l) => l.valor_real == null);
         const fatura = faturas.find((f) => f.cartao_id === cartao.id);
+        const faturaPaga = Boolean(fatura?.pago_em);
 
         return (
           <CollapsibleCard
             key={cartao.id}
             id={`cartao-${cartao.id}`}
+            // Fatura já paga = assunto encerrado no mês — tom cinza (ícones,
+            // badges e botões inclusos, já que o filtro atinge tudo dentro
+            // do card) pra não confundir com os cartões ainda em aberto.
+            className={faturaPaga ? "grayscale opacity-75" : undefined}
             icon={<CreditCard className="size-4.5 text-primary" />}
             title={
               <>
@@ -58,6 +64,7 @@ export function CartoesSection({
             actions={
               <>
                 <CartaoDialog cartao={cartao} />
+                <ExcluirCartaoDialog cartaoId={cartao.id} cartaoNome={cartao.nome} mes={mes} />
                 {cartao.ativo && <LancarCompraCartaoDialog cartoes={cartoesAtivos} mes={mes} cartaoIdPadrao={cartao.id} />}
                 {temPendente && <FecharFaturaButton cartaoId={cartao.id} mes={mes} />}
                 <MarcarFaturaPagaButton cartaoId={cartao.id} mes={mes} pagoEm={fatura?.pago_em ?? null} />
