@@ -314,6 +314,18 @@ export async function setCartaoAtivo(id: string, ativo: boolean) {
   revalidarPessoal();
 }
 
+// "Exclui" o cartão a partir de um mês (inclusive) — não apaga a linha nem
+// os lançamentos/fatura já lançados, só o mês de corte: meses anteriores ao
+// corte continuam mostrando o cartão normalmente (histórico intacto), a
+// confirmação de intenção (texto digitado) é feita no diálogo, aqui já
+// chega como certa.
+export async function excluirCartaoAPartir(id: string, mes: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("pessoal_cartoes").update({ excluido_a_partir_mes: mes }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidarPessoal();
+}
+
 // ---------- Lançamentos de cartão ----------
 
 // Registra uma compra no cartão. Se for parcelada (parcela_total > 1), gera

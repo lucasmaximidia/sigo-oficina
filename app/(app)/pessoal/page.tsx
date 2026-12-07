@@ -34,7 +34,11 @@ export default async function PessoalPage({ searchParams }: { searchParams: Prom
   const [{ data: renda }, { data: itensMes }, { data: cartoes }, { data: lancamentos }, { data: faturas }] = await Promise.all([
     supabase.from("pessoal_renda").select("*").eq("mes", mes).is("deletado_em", null).order("created_at"),
     supabase.from("pessoal_itens_mes").select("*").eq("mes", mes).is("deletado_em", null).order("created_at"),
-    supabase.from("pessoal_cartoes").select("*").order("nome"),
+    supabase
+      .from("pessoal_cartoes")
+      .select("*")
+      .or(`excluido_a_partir_mes.is.null,excluido_a_partir_mes.gt.${mes}`)
+      .order("nome"),
     supabase.from("pessoal_cartao_lancamentos").select("*").eq("mes", mes).is("deletado_em", null).order("created_at"),
     supabase.from("pessoal_cartao_faturas").select("*").eq("mes", mes),
   ]);
