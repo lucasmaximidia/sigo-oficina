@@ -1,4 +1,5 @@
 import { ETIQUETA_LARGURA } from "./etiqueta-image";
+import { formatPhoneBR } from "@/lib/utils";
 import type { ConfiguracaoUnidade, EtiquetaTipoConfig } from "@/types";
 
 // Logo em silhueta (raio + "VOLTLAB BRASIL"), usada só como fallback quando a
@@ -149,16 +150,19 @@ export function EtiquetaOsImageVoltlab({
       <div
         style={{
           display: "flex",
-          flexDirection: "column",
           alignItems: "center",
-          gap: 2,
+          justifyContent: "center",
+          gap: 12,
           borderTop: "3px solid #000000",
           paddingTop: 8,
           flexShrink: 0,
         }}
       >
-        {config.telefone && <span style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>{config.telefone}</span>}
-        <span style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1 }}>@voltlabbrasil</span>
+        {config.telefone && (
+          <span style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.1 }}>{formatPhoneBR(config.telefone)}</span>
+        )}
+        {config.telefone && <span style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.1 }}>·</span>}
+        <span style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.1 }}>@voltlabbrasil</span>
       </div>
     </div>
   );
