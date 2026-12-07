@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { EtiquetaOsImage, ETIQUETA_LARGURA } from "@/components/ordens-servico/etiqueta-image";
+import { EtiquetaOsImageVoltlab } from "@/components/ordens-servico/etiqueta-image-voltlab";
 import { normalizarEtiquetaConfig, ETIQUETA_PX_POR_MM } from "@/lib/etiqueta-config";
 import { formatDate, hojeBR, slugify } from "@/lib/utils";
 import type { Unidade } from "@/types/database";
@@ -56,7 +57,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const { data: config } = await supabase
     .from("configuracoes_unidade")
-    .select("etiqueta_logo_url, etiqueta_os_config")
+    .select("etiqueta_logo_url, etiqueta_os_config, telefone")
     .eq("unidade", os.unidade)
     .single();
 
@@ -65,42 +66,55 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
 
   const campoConfig = normalizarEtiquetaConfig("os", config.etiqueta_os_config);
+  const isVoltlab = os.unidade === "voltlab";
 
   const equipamento = os.equipamentos;
   const equipamentoDescricao = equipamento
     ? [equipamento.marca, equipamento.modelo].filter(Boolean).join(" ") || equipamento.tipo
     : "Equipamento não informado";
+  const equipamentoTipo = equipamento?.tipo ?? "Equipamento não informado";
+  const equipamentoMarcaModelo = equipamento ? [equipamento.marca, equipamento.modelo].filter(Boolean).join(" · ") || null : null;
 
-  const [montserratRegular, montserratBold] = await Promise.all([
-    loadGoogleFont("Montserrat", 400),
-    loadGoogleFont("Montserrat", 700),
-  ]);
+  // A VoltLab usa a tipografia de marca (Sora); a Oficina mantém Montserrat.
+  const fontFamily = isVoltlab ? "Sora" : "Montserrat";
+  const [fontRegular, fontBold] = await Promise.all([loadGoogleFont(fontFamily, 400), loadGoogleFont(fontFamily, 700)]);
 
   const dataHoje = hojeBR();
   const clienteSlug = slugify(os.clientes?.nome ?? "cliente") || "cliente";
   const nomeArquivo = `etiqueta-${dataHoje}-${clienteSlug}.png`;
 
-  return new ImageResponse(
-    EtiquetaOsImage({
-      config,
-      campoConfig,
-      numero: os.numero,
-      clienteNome: os.clientes?.nome ?? "Cliente não informado",
-      clienteTelefone: os.clientes?.telefone ?? null,
-      problema: os.problema_relatado || "Sem descrição do problema",
-      equipamentoDescricao,
-      dataEntrada: formatDate(os.data_entrada),
-    }),
-    {
-      width: ETIQUETA_LARGURA,
-      height: campoConfig.alturaMm * ETIQUETA_PX_POR_MM,
-      fonts: [
-        { name: "Montserrat", data: montserratRegular, weight: 400, style: "normal" },
-        { name: "Montserrat", data: montserratBold, weight: 700, style: "normal" },
-      ],
-      headers: {
-        "Content-Disposition": `attachment; filename="${nomeArquivo}"`,
-      },
-    }
-  );
+  const elemento = isVoltlab
+    ? EtiquetaOsImageVoltlab({
+        config,
+        campoConfig,
+        numero: os.numero,
+        clienteNome: os.clientes?.nome ?? "Cliente não informado",
+        clienteTelefone: os.clientes?.telefone ?? null,
+        problema: os.problema_relatado || "Sem descrição do problema",
+        equipamentoTipo,
+        equipamentoMarcaModelo,
+        dataEntrada: formatDate(os.data_entrada),
+      })
+    : EtiquetaOsImage({
+        config,
+        campoConfig,
+        numero: os.numero,
+        clienteNome: os.clientes?.nome ?? "Cliente não informado",
+        clienteTelefone: os.clientes?.telefone ?? null,
+        problema: os.problema_relatado || "Sem descrição do problema",
+        equipamentoDescricao,
+        dataEntrada: formatDate(os.data_entrada),
+      });
+
+  return new ImageResponse(elemento, {
+    width: ETIQUETA_LARGURA,
+    height: campoConfig.alturaMm * ETIQUETA_PX_POR_MM,
+    fonts: [
+      { name: fontFamily, data: fontRegular, weight: 400, style: "normal" },
+      { name: fontFamily, data: fontBold, weight: 700, style: "normal" },
+    ],
+    headers: {
+      "Content-Disposition": `attachment; filename="${nomeArquivo}"`,
+    },
+  });
 }
