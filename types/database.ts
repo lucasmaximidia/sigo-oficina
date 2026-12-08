@@ -1828,6 +1828,7 @@ export interface Database {
           id: string;
           veiculo_id: string | null;
           numero_carrinho: number;
+          nome: string | null;
           device_token: string;
           firmware_versao: string | null;
           ultima_conexao: string | null;
@@ -1855,6 +1856,7 @@ export interface Database {
           id?: string;
           veiculo_id?: string | null;
           numero_carrinho: number;
+          nome?: string | null;
           device_token?: string;
           firmware_versao?: string | null;
           ultima_conexao?: string | null;
@@ -1882,6 +1884,7 @@ export interface Database {
           id?: string;
           veiculo_id?: string | null;
           numero_carrinho?: number;
+          nome?: string | null;
           device_token?: string;
           firmware_versao?: string | null;
           ultima_conexao?: string | null;

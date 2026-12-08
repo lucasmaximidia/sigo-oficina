@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { cadastrarCarrinho } from "@/lib/locacao-dispositivos-actions";
 import type { LocacaoVeiculo } from "@/types";
@@ -71,6 +72,13 @@ export function CadastrarCarrinhoDialog({ veiculos }: { veiculos: Pick<LocacaoVe
                 Número do carrinho
               </Label>
               <NumericInput id="numero_carrinho" name="numero_carrinho" decimal={false} required />
+              <p className="mt-1 text-xs text-muted-foreground">Só números — é o identificador usado no ESP32.</p>
+            </div>
+            <div>
+              <Label htmlFor="nome" className="mb-1.5 block">
+                Nome do carrinho (opcional)
+              </Label>
+              <Input id="nome" name="nome" placeholder="Ex: Carrinho Azul" />
             </div>
             <div>
               <Label className="mb-1.5 block">Veículo (opcional)</Label>
