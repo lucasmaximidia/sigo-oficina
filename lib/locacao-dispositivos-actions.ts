@@ -48,11 +48,13 @@ export async function cadastrarCarrinho(formData: FormData) {
   const numeroCarrinho = intOuNull(formData, "numero_carrinho");
   if (!numeroCarrinho || numeroCarrinho <= 0) throw new Error("Informe o número do carrinho");
   const veiculoId = str(formData, "veiculo_id");
+  const nome = str(formData, "nome");
 
   const { data, error } = await supabase
     .from("locacao_dispositivos")
     .insert({
       numero_carrinho: numeroCarrinho,
+      nome,
       veiculo_id: veiculoId && veiculoId !== "nenhum" ? veiculoId : null,
       device_token: novoToken(),
     })
@@ -67,6 +69,18 @@ export async function cadastrarCarrinho(formData: FormData) {
   }
   revalidarCarrinhos();
   return { numeroCarrinho: data.numero_carrinho, deviceToken: data.device_token };
+}
+
+// Só o nome/apelido — nunca mexe no device_token (diferente de
+// regenerarTokenCarrinho), então não derruba a conexão do ESP32.
+export async function renomearCarrinho(dispositivoId: string, nome: string | null) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("locacao_dispositivos")
+    .update({ nome: nome?.trim() || null, updated_at: new Date().toISOString() })
+    .eq("id", dispositivoId);
+  if (error) throw new Error(error.message);
+  revalidarCarrinhos();
 }
 
 // Pro carrinho perdido/clonado: o token antigo para de funcionar na hora

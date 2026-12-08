@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RegenerarTokenDialog } from "@/components/locacao/regenerar-token-dialog";
+import { RenomearCarrinhoDialog } from "@/components/locacao/renomear-carrinho-dialog";
 import { ZerarCarrinhoControls } from "@/components/locacao/zerar-carrinho-controls";
 import { ApagarHistoricoTesteDialog } from "@/components/locacao/apagar-historico-teste-dialog";
 import { ManutencaoCarrinho } from "@/components/locacao/manutencao-carrinho";
@@ -63,9 +64,14 @@ export function CarrinhoCard({
   return (
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Cpu className="size-4 text-muted-foreground" />
-          <CardTitle>Carrinho #{dispositivo.numero_carrinho}</CardTitle>
+        <div className="flex min-w-0 items-center gap-2">
+          <Cpu className="size-4 shrink-0 text-muted-foreground" />
+          <CardTitle className="min-w-0 truncate">
+            {dispositivo.nome ? dispositivo.nome : `Carrinho #${dispositivo.numero_carrinho}`}
+            {dispositivo.nome && (
+              <span className="ml-1.5 font-normal text-muted-foreground">#{dispositivo.numero_carrinho}</span>
+            )}
+          </CardTitle>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           {dispositivo.em_uso && online && <Badge variant="info">Em uso</Badge>}
@@ -182,6 +188,11 @@ export function CarrinhoCard({
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
+          <RenomearCarrinhoDialog
+            dispositivoId={dispositivo.id}
+            numeroCarrinho={dispositivo.numero_carrinho}
+            nomeAtual={dispositivo.nome}
+          />
           <RegenerarTokenDialog dispositivoId={dispositivo.id} numeroCarrinho={dispositivo.numero_carrinho} />
           <BateriaCarrinhoDialog
             dispositivoId={dispositivo.id}
