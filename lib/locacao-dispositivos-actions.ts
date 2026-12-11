@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createDespesa } from "@/lib/locacao-actions";
 import { dataBR, formatDate } from "@/lib/utils";
-import type { LocacaoComandoDispositivo, LocacaoFormaPagamento, LocacaoTipoBateria } from "@/types";
+import type { LocacaoCargaTela, LocacaoComandoDispositivo, LocacaoFormaPagamento, LocacaoTipoBateria } from "@/types";
 
 function str(fd: FormData, key: string) {
   const v = fd.get(key);
@@ -138,6 +138,36 @@ export async function salvarBateriaCarrinho(dispositivoId: string, formData: For
       tipo_bateria: tipoBateria,
       bateria_minima: bateriaMinima !== null ? clamp(bateriaMinima, 0, 40) : null,
       bateria_aviso: bateriaAviso !== null ? clamp(bateriaAviso, 0, 40) : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", dispositivoId);
+  if (error) throw new Error(error.message);
+  revalidarCarrinhos();
+}
+
+// ---------- Cartão CARGA (firmware 2.5) ----------
+
+const TELAS_CARGA: LocacaoCargaTela[] = ["barras", "tensao", "porcentagem", "tempo"];
+
+export async function salvarConfigCarga(dispositivoId: string, formData: FormData) {
+  const supabase = await createClient();
+  const habilitada = str(formData, "carga_habilitada") === "true";
+  const tela = str(formData, "carga_tela") as LocacaoCargaTela | null;
+  if (!tela || !TELAS_CARGA.includes(tela)) throw new Error("Tela da carga inválida");
+  const quedaV = numOuNull(formData, "carga_queda_v") ?? 1.5;
+  const quedaS = intOuNull(formData, "carga_queda_s") ?? 20;
+  const retomar = str(formData, "carga_retomar") === "true";
+  const cheiaV = numOuNull(formData, "carga_cheia_v") ?? 0;
+
+  const { error } = await supabase
+    .from("locacao_dispositivos")
+    .update({
+      carga_habilitada: habilitada,
+      carga_tela: tela,
+      carga_queda_v: clamp(quedaV, 0, 10),
+      carga_queda_s: clamp(quedaS, 5, 600),
+      carga_retomar: retomar,
+      carga_cheia_v: clamp(cheiaV, 0, 60),
       updated_at: new Date().toISOString(),
     })
     .eq("id", dispositivoId);
