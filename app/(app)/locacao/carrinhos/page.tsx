@@ -11,7 +11,7 @@ import { FinanceiroCarrinhos } from "@/components/locacao/financeiro-carrinhos";
 import { RedesWifiCarrinhos } from "@/components/locacao/redes-wifi-carrinhos";
 import { LimparDadosTeste } from "@/components/locacao/limpar-dados-teste";
 import { hojeBR, agoraBR } from "@/lib/utils";
-import type { LocacaoDispositivoComando, LocacaoVeiculo } from "@/types";
+import type { CarrinhoCarga, LocacaoDispositivoComando, LocacaoVeiculo } from "@/types";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +39,7 @@ export default async function LocacaoCarrinhosPage() {
     { data: saidas },
     { data: comandosRaw },
     { data: redes },
+    { data: cargasRaw },
   ] = await Promise.all([
     supabase
       .from("locacao_dispositivos")
@@ -72,6 +73,7 @@ export default async function LocacaoCarrinhosPage() {
       .order("criado_em", { ascending: false })
       .limit(500),
     supabase.from("locacao_dispositivo_redes").select("*").order("ordem", { ascending: true }),
+    supabase.from("carrinho_cargas").select("*").order("recebido_em", { ascending: false }).limit(1000),
   ]);
 
   const veiculos = (veiculosQuadriciclo ?? []) as Pick<LocacaoVeiculo, "id" | "marca" | "modelo">[];
@@ -104,6 +106,13 @@ export default async function LocacaoCarrinhosPage() {
     const lista = comandosPorDispositivo.get(c.dispositivo_id) ?? [];
     lista.push(c);
     comandosPorDispositivo.set(c.dispositivo_id, lista);
+  }
+
+  const cargasPorDispositivo = new Map<string, CarrinhoCarga[]>();
+  for (const c of cargasRaw ?? []) {
+    const lista = cargasPorDispositivo.get(c.carrinho_id) ?? [];
+    lista.push(c);
+    cargasPorDispositivo.set(c.carrinho_id, lista);
   }
 
   const ultimaAtualizacaoRedes = (redes ?? []).reduce<string | null>(
@@ -163,6 +172,7 @@ export default async function LocacaoCarrinhosPage() {
                   frotaBateriaMinima={config?.bateria_minima ?? 22}
                   frotaBateriaAviso={config?.bateria_aviso ?? 23}
                   comandos={comandosPorDispositivo.get(d.id) ?? []}
+                  cargas={cargasPorDispositivo.get(d.id) ?? []}
                   ultimaAtualizacaoRedes={ultimaAtualizacaoRedes}
                 />
               ))}

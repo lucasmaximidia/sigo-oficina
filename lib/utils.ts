@@ -160,6 +160,15 @@ export function formatDateTime(value: string | Date) {
   }).format(date);
 }
 
+export function formatHora(value: string | Date) {
+  const date = typeof value === "string" ? new Date(value) : value;
+  return new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: FUSO_BRASIL,
+  }).format(date);
+}
+
 // Identificação amigável de um dispositivo a partir do seu user-agent, pra
 // listar assinaturas de notificação push sem mostrar nada técnico — é uma
 // leitura aproximada (suficiente pra diferenciar "o celular" do

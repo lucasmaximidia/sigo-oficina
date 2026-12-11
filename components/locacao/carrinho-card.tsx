@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { toast } from "sonner";
-import { Wifi, WifiOff, BatteryWarning, Gauge, Cpu } from "lucide-react";
+import { Wifi, WifiOff, BatteryWarning, BatteryCharging, Gauge, Cpu } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -13,7 +13,9 @@ import { ZerarCarrinhoControls } from "@/components/locacao/zerar-carrinho-contr
 import { ApagarHistoricoTesteDialog } from "@/components/locacao/apagar-historico-teste-dialog";
 import { ManutencaoCarrinho } from "@/components/locacao/manutencao-carrinho";
 import { HistoricoComandosDialog } from "@/components/locacao/historico-comandos-dialog";
+import { HistoricoCargasDialog } from "@/components/locacao/historico-cargas-dialog";
 import { BateriaCarrinhoDialog } from "@/components/locacao/bateria-carrinho-dialog";
+import { CargaCarrinhoDialog } from "@/components/locacao/carga-carrinho-dialog";
 import { vincularVeiculoCarrinho } from "@/lib/locacao-dispositivos-actions";
 import {
   dispositivoEstaOnline,
@@ -22,8 +24,8 @@ import {
   redesWifiAtualizadas,
   TIPO_BATERIA_LABEL,
 } from "@/lib/locacao-dispositivos-status";
-import { formatDateTime } from "@/lib/utils";
-import type { LocacaoDispositivo, LocacaoDispositivoComando, LocacaoVeiculo } from "@/types";
+import { formatDateTime, formatHora } from "@/lib/utils";
+import type { CarrinhoCarga, LocacaoDispositivo, LocacaoDispositivoComando, LocacaoVeiculo } from "@/types";
 
 export function CarrinhoCard({
   dispositivo,
@@ -33,6 +35,7 @@ export function CarrinhoCard({
   frotaBateriaMinima,
   frotaBateriaAviso,
   comandos,
+  cargas,
   ultimaAtualizacaoRedes,
 }: {
   dispositivo: LocacaoDispositivo;
@@ -42,6 +45,7 @@ export function CarrinhoCard({
   frotaBateriaMinima: number;
   frotaBateriaAviso: number;
   comandos: LocacaoDispositivoComando[];
+  cargas: CarrinhoCarga[];
   ultimaAtualizacaoRedes: string | null;
 }) {
   const [isPending, startTransition] = useTransition();
@@ -75,6 +79,12 @@ export function CarrinhoCard({
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           {dispositivo.em_uso && online && <Badge variant="info">Em uso</Badge>}
+          {dispositivo.carregando && online && (
+            <Badge variant="warning" className="gap-1">
+              <BatteryCharging className="size-3" />
+              Carregando{dispositivo.carregando_desde ? ` desde ${formatHora(dispositivo.carregando_desde)}` : ""}
+            </Badge>
+          )}
           <Badge variant={online ? "success" : "secondary"} className="gap-1">
             {online ? <Wifi className="size-3" /> : <WifiOff className="size-3" />}
             {online ? "Online" : "Offline"}
@@ -203,7 +213,19 @@ export function CarrinhoCard({
             frotaMinima={frotaBateriaMinima}
             frotaAviso={frotaBateriaAviso}
           />
+          <CargaCarrinhoDialog
+            dispositivoId={dispositivo.id}
+            numeroCarrinho={dispositivo.numero_carrinho}
+            tipoBateriaAtual={dispositivo.tipo_bateria}
+            habilitadaAtual={dispositivo.carga_habilitada}
+            telaAtual={dispositivo.carga_tela}
+            quedaVAtual={dispositivo.carga_queda_v}
+            quedaSAtual={dispositivo.carga_queda_s}
+            retomarAtual={dispositivo.carga_retomar}
+            cheiaVAtual={dispositivo.carga_cheia_v}
+          />
           <HistoricoComandosDialog numeroCarrinho={dispositivo.numero_carrinho} comandos={comandos} />
+          <HistoricoCargasDialog numeroCarrinho={dispositivo.numero_carrinho} cargas={cargas} />
           <ApagarHistoricoTesteDialog dispositivoId={dispositivo.id} numeroCarrinho={dispositivo.numero_carrinho} />
         </div>
       </CardContent>
