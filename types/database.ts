@@ -1214,6 +1214,7 @@ export interface Database {
           descricao: string | null;
           concluida: boolean;
           data: string;
+          unidade: Unidade;
           created_at: string;
         };
         Insert: {
@@ -1222,6 +1223,7 @@ export interface Database {
           descricao?: string | null;
           concluida?: boolean;
           data?: string;
+          unidade?: Unidade;
           created_at?: string;
         };
         Update: {
@@ -1230,6 +1232,7 @@ export interface Database {
           descricao?: string | null;
           concluida?: boolean;
           data?: string;
+          unidade?: Unidade;
           created_at?: string;
         };
         Relationships: [];
