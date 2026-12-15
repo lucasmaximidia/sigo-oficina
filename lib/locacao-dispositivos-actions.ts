@@ -447,6 +447,22 @@ export async function registrarPrestacaoContasCarrinhos(formData: FormData) {
   return { valorRecebido: lancamento?.valor ?? 0, diariaValor };
 }
 
+// Apaga só os aluguéis daquele dia específico que ainda não foram lançados
+// no caixa (de qualquer carrinho) — pra limpar um dia de teste sem precisar
+// zerar o histórico inteiro da frota. Não mexe em diária nem em saída já
+// registradas nesse dia (são despesas separadas, apagadas à parte).
+export async function apagarPrestacaoContasPendente(dia: string) {
+  const supabase = await createClient();
+  const sessoes = await buscarSessoesSemLancamento(supabase, null);
+  const idsDoDia = sessoes.filter((s) => diaDaSessao(s) === dia).map((s) => s.id);
+  if (idsDoDia.length === 0) throw new Error("Nenhum aluguel pendente encontrado nesse dia");
+
+  const { error } = await supabase.from("locacao_dispositivo_sessoes").delete().in("id", idsDoDia);
+  if (error) throw new Error(error.message);
+  revalidarCarrinhos();
+  revalidatePath("/locacao/financeiro");
+}
+
 // Saída avulsa (manutenção, peça, etc.) — mesma despesa da locação (categoria
 // "CARRINHOS"), só com um atalho dedicado nessa aba.
 export async function registrarSaidaCarrinho(formData: FormData) {
