@@ -1,5 +1,5 @@
 import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
-import { formatDate as formatDatePdf } from "@/lib/utils";
+import { formatDate as formatDatePdf, numeroOrcamento } from "@/lib/utils";
 import type { Orcamento, OrcamentoItem, ConfiguracaoUnidade } from "@/types";
 
 const cores = {
@@ -126,7 +126,7 @@ export function OrcamentoPdf({
   const total = Math.max(0, totalItens - orcamento.desconto);
 
   return (
-    <Document title={`Orcamento-${orcamento.numero}`}>
+    <Document title={`Orcamento-${numeroOrcamento(orcamento)}`}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View style={styles.empresaBloco}>
@@ -141,7 +141,7 @@ export function OrcamentoPdf({
           </View>
           <View style={styles.tituloBloco}>
             <Text style={styles.titulo}>ORÇAMENTO</Text>
-            <Text style={styles.numero}>#ORC-{String(orcamento.numero).padStart(4, "0")}</Text>
+            <Text style={styles.numero}>#ORC-{numeroOrcamento(orcamento)}</Text>
             <Text style={styles.numero}>Emitido em {formatDatePdf(orcamento.created_at)}</Text>
           </View>
         </View>

@@ -1,5 +1,5 @@
 import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
-import { formatDate as formatDatePdf } from "@/lib/utils";
+import { formatDate as formatDatePdf, numeroOrcamento } from "@/lib/utils";
 import type { Orcamento, OrcamentoItem, ConfiguracaoUnidade } from "@/types";
 
 const cores = {
@@ -164,7 +164,7 @@ export function OrcamentoVoltlabPdf({
   const mostrarComparacao = orcamento.valor_bateria_nova != null;
 
   return (
-    <Document title={`Orcamento-VoltLab-${orcamento.numero}`}>
+    <Document title={`Orcamento-VoltLab-${numeroOrcamento(orcamento)}`}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View style={styles.marcaBloco}>
@@ -194,7 +194,7 @@ export function OrcamentoVoltlabPdf({
           <View style={styles.infoBarra}>
             <View style={styles.infoCol}>
               <Text style={styles.infoLabel}>Nº do orçamento</Text>
-              <Text style={styles.infoValor}>#{String(orcamento.numero).padStart(4, "0")}</Text>
+              <Text style={styles.infoValor}>#{numeroOrcamento(orcamento)}</Text>
             </View>
             <View style={styles.infoCol}>
               <Text style={styles.infoLabel}>Data</Text>

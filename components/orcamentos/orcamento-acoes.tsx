@@ -13,18 +13,20 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, numeroOrcamento } from "@/lib/utils";
 import { deleteOrcamento } from "@/lib/actions";
 
 export function OrcamentoAcoes({
   orcamentoId,
   numero,
+  revisao,
   clienteNome,
   clienteTelefone,
   total,
 }: {
   orcamentoId: string;
   numero: number;
+  revisao?: number | null;
   clienteNome: string;
   clienteTelefone: string | null;
   total: number;
@@ -36,7 +38,7 @@ export function OrcamentoAcoes({
   function handleWhatsapp() {
     const telefone = clienteTelefone?.replace(/\D/g, "");
     const mensagem = encodeURIComponent(
-      `Olá ${clienteNome}, segue o orçamento #ORC-${String(numero).padStart(4, "0")} no valor de ${formatCurrency(total)}. Qualquer dúvida estamos à disposição!`
+      `Olá ${clienteNome}, segue o orçamento #ORC-${numeroOrcamento({ numero, revisao })} no valor de ${formatCurrency(total)}. Qualquer dúvida estamos à disposição!`
     );
     const url = telefone ? `https://wa.me/55${telefone}?text=${mensagem}` : `https://wa.me/?text=${mensagem}`;
     window.open(url, "_blank");
@@ -79,7 +81,7 @@ export function OrcamentoAcoes({
             <DialogTitle>Excluir orçamento?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Essa ação não pode ser desfeita. O orçamento #ORC-{String(numero).padStart(4, "0")} e seus itens serão
+            Essa ação não pode ser desfeita. O orçamento #ORC-{numeroOrcamento({ numero, revisao })} e seus itens serão
             apagados.
           </p>
           <DialogFooter>

@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { LaudoForm } from "@/components/voltlab/laudo-form";
-import { ExcluirLaudoButton } from "@/components/voltlab/excluir-laudo-button";
 import type { VoltlabLaudo } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +44,6 @@ export default async function LaudoDetalhePage({ params }: { params: Promise<{ i
                 Gerar Orçamento
               </Link>
             </Button>
-            <ExcluirLaudoButton id={laudo.id} />
           </>
         }
       />

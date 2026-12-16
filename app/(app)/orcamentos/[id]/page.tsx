@@ -8,7 +8,7 @@ import { OrcamentoItensList } from "@/components/orcamentos/orcamento-itens-list
 import { OrcamentoResumoForm } from "@/components/orcamentos/orcamento-resumo-form";
 import { OrcamentoVoltlabForm } from "@/components/orcamentos/orcamento-voltlab-form";
 import { OrcamentoAcoes } from "@/components/orcamentos/orcamento-acoes";
-import { formatDate } from "@/lib/utils";
+import { formatDate, numeroOrcamento } from "@/lib/utils";
 import { getUnidadeAtual } from "@/lib/unidade";
 import type { Orcamento, OrcamentoStatus } from "@/types";
 
@@ -53,7 +53,7 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-foreground md:text-2xl">
-          Orçamento #ORC-{String(orcamento.numero).padStart(4, "0")}
+          Orçamento #ORC-{numeroOrcamento(orcamento)}
         </h1>
         <OrcamentoStatusMenu orcamentoId={orcamento.id} status={orcamento.status as OrcamentoStatus} />
       </div>
@@ -142,6 +142,7 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
               <OrcamentoAcoes
                 orcamentoId={orcamento.id}
                 numero={orcamento.numero}
+                revisao={orcamento.revisao}
                 clienteNome={orcamento.clientes?.nome ?? "cliente"}
                 clienteTelefone={orcamento.clientes?.telefone ?? null}
                 total={total}
