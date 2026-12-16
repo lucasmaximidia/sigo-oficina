@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { createServiceClient } from "@/lib/supabase/service";
+import { extrairNumeroNfse } from "@/lib/notaas";
 
 export const dynamic = "force-dynamic";
 
@@ -43,51 +44,57 @@ function campo(obj: any, ...caminhos: string[]): string | null {
 // nota poderia fazer o nosso servidor buscar um endereço arbitrário
 // (SSRF) e guardar o resultado no nosso Storage público. Só aceita
 // domínios conhecidos da Notaas.
-const HOSTS_PDF_PERMITIDOS = ["storage.notaas.com.br", "platform.notaas.com.br"];
+// documents.notaas.com.br é o CDN confirmado na documentação (pdfUrl/xmlUrl);
+// os outros dois ficam como fallback caso a Notaas sirva de um host diferente.
+const HOSTS_PDF_PERMITIDOS = ["documents.notaas.com.br", "storage.notaas.com.br", "platform.notaas.com.br"];
 const TAMANHO_MAXIMO_PDF = 15 * 1024 * 1024; // 15MB — generoso pra um DANFSe, barra abuso
+const TAMANHO_MAXIMO_XML = 5 * 1024 * 1024; // XML da NFS-e é bem menor que o PDF
 
-// Baixa o PDF da Notaas e guarda uma cópia permanente no nosso Storage —
-// não depender do link deles ficar no ar pra sempre. Se qualquer passo
-// falhar (rede, formato inesperado), cai pro link original da Notaas em
-// vez de deixar a nota sem PDF nenhum.
-async function salvarPdfPermanente(
+// Baixa um arquivo (PDF ou XML) da Notaas e guarda uma cópia permanente no
+// nosso Storage — não depender do link deles ficar no ar pra sempre. Se
+// qualquer passo falhar (rede, formato inesperado), cai pro link original
+// da Notaas em vez de deixar a nota sem arquivo nenhum.
+async function salvarArquivoPermanente(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any,
   notaId: string,
-  urlPdfOriginal: string | null
+  urlOriginal: string | null,
+  extensao: "pdf" | "xml",
+  contentType: string,
+  tamanhoMaximo: number
 ): Promise<string | null> {
-  if (!urlPdfOriginal) return null;
+  if (!urlOriginal) return null;
   try {
-    const url = new URL(urlPdfOriginal);
+    const url = new URL(urlOriginal);
     if (url.protocol !== "https:" || !HOSTS_PDF_PERMITIDOS.includes(url.hostname)) {
-      console.warn("Webhook Notaas: urlPdf fora dos domínios permitidos, ignorando", urlPdfOriginal);
+      console.warn(`Webhook Notaas: url${extensao} fora dos domínios permitidos, ignorando`, urlOriginal);
       return null;
     }
     const res = await fetch(url);
-    if (!res.ok) return urlPdfOriginal;
+    if (!res.ok) return urlOriginal;
     const tamanho = Number(res.headers.get("content-length") ?? "0");
-    if (tamanho > TAMANHO_MAXIMO_PDF) {
-      console.warn("Webhook Notaas: PDF maior que o limite, ignorando", { notaId, tamanho });
-      return urlPdfOriginal;
+    if (tamanho > tamanhoMaximo) {
+      console.warn(`Webhook Notaas: ${extensao} maior que o limite, ignorando`, { notaId, tamanho });
+      return urlOriginal;
     }
     const bytes = await res.arrayBuffer();
-    if (bytes.byteLength > TAMANHO_MAXIMO_PDF) {
-      console.warn("Webhook Notaas: PDF maior que o limite (sem content-length), ignorando", { notaId });
-      return urlPdfOriginal;
+    if (bytes.byteLength > tamanhoMaximo) {
+      console.warn(`Webhook Notaas: ${extensao} maior que o limite (sem content-length), ignorando`, { notaId });
+      return urlOriginal;
     }
-    const caminho = `${notaId}.pdf`;
+    const caminho = `${notaId}.${extensao}`;
     const { error } = await supabase.storage
       .from("notas-fiscais")
-      .upload(caminho, bytes, { contentType: "application/pdf", upsert: true });
+      .upload(caminho, bytes, { contentType, upsert: true });
     if (error) {
-      console.warn("Webhook Notaas: falhou ao salvar PDF no Storage, mantendo link original", error);
-      return urlPdfOriginal;
+      console.warn(`Webhook Notaas: falhou ao salvar ${extensao} no Storage, mantendo link original`, error);
+      return urlOriginal;
     }
     const { data } = supabase.storage.from("notas-fiscais").getPublicUrl(caminho);
-    return data?.publicUrl || urlPdfOriginal;
+    return data?.publicUrl || urlOriginal;
   } catch (error) {
-    console.warn("Webhook Notaas: erro ao baixar/salvar PDF, mantendo link original", error);
-    return urlPdfOriginal;
+    console.warn(`Webhook Notaas: erro ao baixar/salvar ${extensao}, mantendo link original`, error);
+    return urlOriginal;
   }
 }
 
@@ -127,17 +134,26 @@ export async function POST(request: Request) {
   }
 
   if (evento === "nfse.issued" || evento === "nfse.documents_ready") {
-    const urlPdfNotaas = campo(body, "urlPdf", "data.urlPdf", "nfse.urlPdf", "url_pdf", "data.url_pdf");
-    const urlPdf = await salvarPdfPermanente(supabase, notaId, urlPdfNotaas);
+    // Nomes confirmados contra docs.notaas.com.br/docs/endpoints — chNFSe é
+    // a chave de acesso de 50 posições, e numeroNfe no motor snnfse traz o
+    // identificador da DPS, não o número curto (ver extrairNumeroNfse).
+    const urlPdfNotaas = campo(body, "pdfUrl", "data.pdfUrl", "nfse.urlPdf", "url_pdf", "data.url_pdf");
+    const urlXmlNotaas = campo(body, "xmlUrl", "data.xmlUrl", "nfse.urlXml", "url_xml", "data.url_xml");
+    const chNfse = campo(body, "chNFSe", "data.chNFSe", "chaveAcesso", "data.chaveAcesso", "nfse.codigoVerificacao");
+    const numeroNfe = campo(body, "numeroNfe", "data.numeroNfe", "numeroNfse", "data.numeroNfse", "nfse.numero");
+    const [urlPdf, urlXml] = await Promise.all([
+      salvarArquivoPermanente(supabase, notaId, urlPdfNotaas, "pdf", "application/pdf", TAMANHO_MAXIMO_PDF),
+      salvarArquivoPermanente(supabase, notaId, urlXmlNotaas, "xml", "application/xml", TAMANHO_MAXIMO_XML),
+    ]);
     await supabase
       .from("notas_fiscais")
       .update({
         status: "emitida",
         provider_id: providerId,
-        numero_nfse: campo(body, "numeroNfse", "data.numeroNfse", "numero", "data.numero", "nfse.numero"),
-        codigo_verificacao: campo(body, "chaveAcesso", "data.chaveAcesso", "chNFSe", "data.chNFSe", "codigoVerificacao", "data.codigoVerificacao", "nfse.codigoVerificacao"),
+        numero_nfse: extrairNumeroNfse(numeroNfe, chNfse),
+        codigo_verificacao: chNfse,
         url_pdf: urlPdf,
-        url_xml: campo(body, "urlXml", "data.urlXml", "nfse.urlXml", "url_xml", "data.url_xml"),
+        url_xml: urlXml,
         erro_mensagem: null,
         emitida_em: new Date().toISOString(),
         webhook_bruto: body,

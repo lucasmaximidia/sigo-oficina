@@ -3,8 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getOsTotais } from "@/lib/actions";
-import { criarNotaFiscalComDecisao, criarNotaFiscal, tentarEmitir, getClienteEndereco } from "@/lib/notas-fiscais-core";
+import {
+  criarNotaFiscalComDecisao,
+  criarNotaFiscal,
+  criarNotaFiscalAutorizada,
+  tentarEmitir,
+  getClienteEndereco,
+} from "@/lib/notas-fiscais-core";
 import { cancelarNfse } from "@/lib/notaas";
+import { cpfCnpjValido } from "@/lib/cpf";
 import type { FormaPagamento } from "@/types";
 
 interface OsClienteRow {
@@ -80,7 +87,9 @@ export async function reemitirNotaFiscal(notaId: string) {
   const supabase = await createClient();
   const { data: nota, error } = await supabase
     .from("notas_fiscais")
-    .select("cliente_id, cliente_nome, cliente_documento, descricao_servico, valor, observacoes")
+    .select(
+      "origem, cliente_id, cliente_nome, cliente_documento, descricao_servico, valor, observacoes, tomador_inscricao_municipal, tomador_telefone, tomador_email, tomador_logradouro, tomador_numero, tomador_complemento, tomador_bairro, tomador_cidade, tomador_uf, tomador_cep, competencia, codigo_tributacao_nacional, nbs, local_prestacao_codigo_ibge"
+    )
     .eq("id", notaId)
     .single();
   if (error || !nota) throw new Error("Nota fiscal não encontrada");
@@ -90,22 +99,75 @@ export async function reemitirNotaFiscal(notaId: string) {
     nota.cliente_id ? getClienteEndereco(nota.cliente_id) : Promise.resolve(null),
   ]);
 
+  // Nota de autorizada guarda o endereço/fiscal própria do tomador nas
+  // colunas tomador_*; as demais origens continuam buscando do cadastro do
+  // cliente, igual sempre fizeram.
+  const ehAutorizada = nota.origem === "autorizada";
+
   await supabase.from("notas_fiscais").update({ status: "pendente", erro_mensagem: null }).eq("id", notaId);
   await tentarEmitir(notaId, {
     clienteNome: nota.cliente_nome,
     clienteDocumento: nota.cliente_documento,
-    clienteEndereco: endereco?.endereco ?? null,
-    clienteBairro: endereco?.bairro ?? null,
-    clienteCidade: endereco?.cidade ?? null,
-    clienteEstado: endereco?.estado ?? null,
+    clienteEndereco: ehAutorizada ? nota.tomador_logradouro : (endereco?.endereco ?? null),
+    clienteNumero: ehAutorizada ? nota.tomador_numero : null,
+    clienteComplemento: ehAutorizada ? nota.tomador_complemento : null,
+    clienteBairro: ehAutorizada ? nota.tomador_bairro : (endereco?.bairro ?? null),
+    clienteCidade: ehAutorizada ? nota.tomador_cidade : (endereco?.cidade ?? null),
+    clienteEstado: ehAutorizada ? nota.tomador_uf : (endereco?.estado ?? null),
+    clienteCep: ehAutorizada ? nota.tomador_cep : null,
+    clientePais: ehAutorizada ? "BR" : null,
+    tomadorInscricaoMunicipal: ehAutorizada ? nota.tomador_inscricao_municipal : null,
+    tomadorTelefone: ehAutorizada ? nota.tomador_telefone : null,
+    tomadorEmail: ehAutorizada ? nota.tomador_email : null,
     descricaoServico: nota.descricao_servico,
     valor: nota.valor,
-    codigoServico: config?.nfse_codigo_servico ?? null,
+    codigoServico: ehAutorizada ? nota.codigo_tributacao_nacional : (config?.nfse_codigo_servico ?? null),
     aliquotaIss: config?.nfse_aliquota_iss ?? null,
     observacoes: nota.observacoes,
+    nbs: ehAutorizada ? nota.nbs : null,
+    localPrestacaoCodigoIbge: ehAutorizada ? nota.local_prestacao_codigo_ibge : null,
+    issRetido: ehAutorizada ? false : undefined,
+    destacarTributosAproximados: ehAutorizada ? false : undefined,
+    competencia: ehAutorizada ? nota.competencia : null,
   });
 
   revalidatePath("/notas-fiscais");
+}
+
+// Nota pra autorizada: CNPJ digitado na hora (nunca ligado ao cadastro de
+// clientes), com os campos fiscais da Reforma Tributária que o fluxo
+// avulsa/OS não precisa. Regras fixas (Brasil, sem IBS/CBS, local de
+// prestação, etc.) ficam em criarNotaFiscalAutorizada — aqui só valida o
+// que vem do formulário.
+export async function criarNotaFiscalAutorizadaAction(input: {
+  cnpj: string;
+  nome: string | null;
+  descricaoServico: string;
+  valor: number;
+  observacoes?: string | null;
+  competencia?: string | null;
+  codigoTributacaoNacional: string;
+  nbs: string;
+  localPrestacaoCodigoIbge: string;
+  tomadorInscricaoMunicipal?: string | null;
+  tomadorTelefone?: string | null;
+  tomadorEmail?: string | null;
+  tomadorLogradouro?: string | null;
+  tomadorNumero?: string | null;
+  tomadorComplemento?: string | null;
+  tomadorBairro?: string | null;
+  tomadorCidade?: string | null;
+  tomadorUf?: string | null;
+  tomadorCep?: string | null;
+}) {
+  const digitos = input.cnpj.replace(/\D/g, "");
+  if (digitos.length !== 14 || !cpfCnpjValido(digitos)) throw new Error("Informe um CNPJ válido");
+  if (!input.descricaoServico.trim()) throw new Error("Informe a descrição do serviço");
+  if (input.valor <= 0) throw new Error("Informe um valor válido");
+
+  const notaId = await criarNotaFiscalAutorizada({ ...input, cnpj: digitos });
+  revalidatePath("/notas-fiscais");
+  return notaId;
 }
 
 // Edição pontual de uma nota específica — mantém o texto padrão pra todas as
