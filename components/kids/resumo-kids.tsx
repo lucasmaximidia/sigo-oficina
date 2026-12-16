@@ -7,7 +7,7 @@ import type { ItemPedidoKids, KidsFormaPagamento } from "@/types";
 const FORMA_LABEL: Record<KidsFormaPagamento, string> = {
   pix: "Pix",
   dinheiro: "Dinheiro",
-  maquininha: "Maquininha",
+  maquininha: "Cartão",
 };
 
 export interface PagamentoResumo {

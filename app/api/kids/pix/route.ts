@@ -29,9 +29,6 @@ export async function POST(request: Request) {
   }
 
   const carrinhoId = typeof body.carrinho_id === "string" ? body.carrinho_id : null;
-  if (!carrinhoId) {
-    return NextResponse.json({ erro: "Escolha o carrinho" }, { status: 400 });
-  }
 
   let pedido;
   try {
@@ -40,14 +37,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ erro: error instanceof Error ? error.message : "Escolha pelo menos um tempo" }, { status: 400 });
   }
 
-  const { data: carrinho, error: carrinhoError } = await supabase
-    .from("kids_carrinhos")
-    .select("id")
-    .eq("id", carrinhoId)
-    .eq("ativo", true)
-    .single();
-  if (carrinhoError || !carrinho) {
-    return NextResponse.json({ erro: "Esse carrinho não está mais disponível" }, { status: 400 });
+  if (carrinhoId) {
+    const { data: carrinho, error: carrinhoError } = await supabase
+      .from("kids_carrinhos")
+      .select("id")
+      .eq("id", carrinhoId)
+      .eq("ativo", true)
+      .single();
+    if (carrinhoError || !carrinho) {
+      return NextResponse.json({ erro: "Esse carrinho não está mais disponível" }, { status: 400 });
+    }
   }
 
   // O operador só tem policy de INSERT em kids_pagamentos (sem UPDATE — a

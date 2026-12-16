@@ -228,7 +228,6 @@ export async function criarPagamentoManualKids(formData: FormData) {
   const temposRaw = str(formData, "tempos");
   const formaPagamento = str(formData, "forma_pagamento");
   const carrinhoId = str(formData, "carrinho_id");
-  if (!carrinhoId) throw new Error("Escolha o carrinho");
   if (formaPagamento !== "dinheiro" && formaPagamento !== "maquininha") {
     throw new Error("Forma de pagamento inválida");
   }
@@ -241,13 +240,15 @@ export async function criarPagamentoManualKids(formData: FormData) {
   }
   const pedido = await montarPedidoKids(supabase, tempos);
 
-  const { data: carrinho, error: carrinhoError } = await supabase
-    .from("kids_carrinhos")
-    .select("id")
-    .eq("id", carrinhoId)
-    .eq("ativo", true)
-    .single();
-  if (carrinhoError || !carrinho) throw new Error("Esse carrinho não está mais disponível");
+  if (carrinhoId) {
+    const { data: carrinho, error: carrinhoError } = await supabase
+      .from("kids_carrinhos")
+      .select("id")
+      .eq("id", carrinhoId)
+      .eq("ativo", true)
+      .single();
+    if (carrinhoError || !carrinho) throw new Error("Esse carrinho não está mais disponível");
+  }
 
   const { error } = await supabase.from("kids_pagamentos").insert({
     operador_id: user.id,
