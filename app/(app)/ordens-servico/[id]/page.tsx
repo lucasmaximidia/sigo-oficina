@@ -195,13 +195,15 @@ export default async function OrdemServicoDetalhePage({ params }: { params: Prom
                     <FileCheck2 className="size-4.5 text-primary" />
                     Laudo Técnico
                   </CardTitle>
-                  <Link
-                    href={`/laudos/novo?os_id=${os.id}`}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                  >
-                    <Plus className="size-4" />
-                    Novo Laudo
-                  </Link>
+                  {(laudos ?? []).length === 0 && (
+                    <Link
+                      href={`/laudos/novo?os_id=${os.id}`}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    >
+                      <Plus className="size-4" />
+                      Abrir Laudo
+                    </Link>
+                  )}
                 </div>
               </CardHeader>
               <CardContent>
@@ -220,12 +222,17 @@ export default async function OrdemServicoDetalhePage({ params }: { params: Prom
                             <p className="text-sm font-semibold text-foreground">
                               Laudo #{String(laudo.numero).padStart(4, "0")}
                             </p>
-                            {laudo.conclusao && (
+                            {laudo.conclusao ? (
                               <Badge variant={CONCLUSAO_BADGE[laudo.conclusao].variant}>
                                 {CONCLUSAO_BADGE[laudo.conclusao].label}
                               </Badge>
+                            ) : (
+                              <Badge variant="warning">Pendente</Badge>
                             )}
                           </div>
+                          {!laudo.conclusao && (
+                            <p className="text-xs text-muted-foreground">Toque para preencher o laudo desta OS.</p>
+                          )}
                         </div>
                         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                       </Link>
