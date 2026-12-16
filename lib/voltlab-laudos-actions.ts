@@ -122,6 +122,14 @@ function camposComuns(formData: FormData) {
 
 export async function criarLaudo(osId: string, formData: FormData) {
   const supabase = await createClient();
+
+  // Um laudo por OS: o banco já cria o laudo pendente junto com a OS, então
+  // normalmente ele existe — nesse caso só preenche.
+  const { data: existente } = await supabase.from("voltlab_laudos").select("id").eq("os_id", osId).maybeSingle();
+  if (existente) {
+    await atualizarLaudo(existente.id, formData);
+    return existente.id as string;
+  }
   const { data: laudo, error } = await supabase
     .from("voltlab_laudos")
     .insert({ os_id: osId, ...camposComuns(formData) })

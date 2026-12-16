@@ -28,14 +28,17 @@ const CONCLUSAO_BADGE: Record<VoltlabLaudoConclusao, { label: string; variant: "
 
 export default async function LaudosPage() {
   const supabase = await createClient();
-  const { data: laudos } = await supabase
+  const { data: laudosBrutos } = await supabase
     .from("voltlab_laudos")
     .select<string, LaudoLista>("id, numero, data_teste, conclusao, equipamento_tipo, ordens_servico(numero, clientes(nome))")
     .order("created_at", { ascending: false });
 
+  // Pendentes (sem conclusão) primeiro: é o que ainda precisa ir pra bancada.
+  const laudos = [...(laudosBrutos ?? [])].sort((a, b) => Number(Boolean(a.conclusao)) - Number(Boolean(b.conclusao)));
+
   return (
     <div>
-      <PageHeader title="Laudos Técnicos" description="Laudos de teste de capacidade de bateria, por OS." />
+      <PageHeader title="Laudos Técnicos" description="Cada OS da VoltLab já tem o seu laudo. Pendentes aparecem primeiro." />
 
       <Card className="p-0">
         <div className="flex flex-col divide-y divide-border">
@@ -48,15 +51,17 @@ export default async function LaudosPage() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold text-foreground">Laudo #{String(laudo.numero).padStart(4, "0")}</p>
-                  {laudo.conclusao && (
+                  {laudo.conclusao ? (
                     <Badge variant={CONCLUSAO_BADGE[laudo.conclusao].variant}>{CONCLUSAO_BADGE[laudo.conclusao].label}</Badge>
+                  ) : (
+                    <Badge variant="warning">Pendente</Badge>
                   )}
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
                   {laudo.ordens_servico?.clientes?.nome ?? "Cliente"}
                   {laudo.ordens_servico ? ` · OS #${String(laudo.ordens_servico.numero).padStart(4, "0")}` : ""}
                   {laudo.equipamento_tipo ? ` · ${laudo.equipamento_tipo}` : ""}
-                  {` · ${formatDate(laudo.data_teste)}`}
+                  {laudo.conclusao ? ` · ${formatDate(laudo.data_teste)}` : " · aguardando teste"}
                 </p>
               </div>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -67,7 +72,7 @@ export default async function LaudosPage() {
           <EmptyState
             icon={<FileCheck2 className="size-5" />}
             title="Nenhum laudo ainda"
-            description="Os laudos técnicos são criados a partir de uma Ordem de Serviço."
+            description="O laudo é criado sozinho ao abrir uma OS da VoltLab."
             className="py-10"
           />
         )}

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { LaudoForm } from "@/components/voltlab/laudo-form";
@@ -24,6 +24,10 @@ export default async function NovoLaudoPage({ searchParams }: { searchParams: Pr
     .maybeSingle();
 
   if (!os || os.unidade !== "voltlab") notFound();
+
+  // Cada OS tem um único laudo (criado junto com a OS) — se já existe, abre ele.
+  const { data: existente } = await supabase.from("voltlab_laudos").select("id").eq("os_id", osId).maybeSingle();
+  if (existente) redirect(`/laudos/${existente.id}`);
 
   return (
     <div className="mx-auto max-w-3xl">
