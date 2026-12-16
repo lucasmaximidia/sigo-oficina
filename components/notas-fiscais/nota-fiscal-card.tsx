@@ -105,18 +105,26 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
         {nota.url_pdf && (
-          <Button asChild type="button" variant="outline" size="sm">
-            <a href={nota.url_pdf} target="_blank" rel="noopener noreferrer">
-              <FileText className="size-3.5" />
-              Ver PDF
-            </a>
-          </Button>
+          <>
+            <Button asChild type="button" variant="outline" size="sm">
+              <a href={nota.url_pdf} target="_blank" rel="noopener noreferrer">
+                <FileText className="size-3.5" />
+                Ver PDF
+              </a>
+            </Button>
+            <Button asChild type="button" variant="outline" size="sm">
+              <a href={`/api/notas-fiscais/${nota.id}/download?tipo=pdf`}>
+                <FileText className="size-3.5" />
+                Salvar PDF
+              </a>
+            </Button>
+          </>
         )}
         {nota.url_xml && (
           <Button asChild type="button" variant="outline" size="sm">
-            <a href={nota.url_xml} target="_blank" rel="noopener noreferrer">
+            <a href={`/api/notas-fiscais/${nota.id}/download?tipo=xml`}>
               <FileCode className="size-3.5" />
-              Baixar XML
+              Salvar XML
             </a>
           </Button>
         )}
