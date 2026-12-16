@@ -80,7 +80,12 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground">{nota.cliente_nome}</p>
+          <div className="flex flex-wrap items-center gap-x-2">
+            <p className="truncate text-sm font-semibold text-foreground">{nota.cliente_nome}</p>
+            {/^\d+$/.test(nota.numero_nfse ?? "") && (
+              <span className="text-sm font-bold text-destructive">Nota nº {nota.numero_nfse}</span>
+            )}
+          </div>
           <p className="text-xs text-muted-foreground">{formatDateTime(nota.created_at)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -117,7 +122,6 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
         </p>
       )}
 
-      {nota.numero_nfse && <p className="text-xs text-muted-foreground">Nota nº {nota.numero_nfse}</p>}
       {nota.status === "emitida" && nota.provider_id && !/^\d+$/.test(nota.numero_nfse ?? "") && (
         <Button type="button" variant="ghost" size="sm" className="h-auto w-fit gap-1.5 p-0 text-xs text-muted-foreground" onClick={sincronizarNumero} disabled={isPending}>
           <Hash className="size-3.5" />
