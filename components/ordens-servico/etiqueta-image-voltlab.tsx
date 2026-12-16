@@ -1,4 +1,5 @@
 import { ETIQUETA_LARGURA } from "./etiqueta-image";
+import { formatPhoneBR } from "@/lib/utils";
 import type { ConfiguracaoUnidade, EtiquetaTipoConfig } from "@/types";
 
 // Logo em silhueta (raio + "VOLTLAB BRASIL"), usada só como fallback quando a
@@ -116,7 +117,7 @@ export function EtiquetaOsImageVoltlab({
       <div style={{ display: "flex", flexDirection: "column", gap: 3, flexShrink: 0 }}>
         <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: 1.5 }}>EQUIPAMENTO</span>
         <span style={{ fontSize: 27, fontWeight: 700, lineHeight: 1.15 }}>{equipamentoTipo}</span>
-        {equipamentoMarcaModelo && <span style={{ fontSize: 19, fontWeight: 700 }}>{equipamentoMarcaModelo}</span>}
+        {equipamentoMarcaModelo && <span style={{ fontSize: 23, fontWeight: 700 }}>{equipamentoMarcaModelo}</span>}
       </div>
 
       <div style={{ display: "flex", height: 2, background: "#000000", flexShrink: 0 }} />
@@ -125,7 +126,7 @@ export function EtiquetaOsImageVoltlab({
       <div style={{ display: "flex", flexDirection: "column", gap: 3, flexShrink: 0 }}>
         <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: 1.5 }}>CLIENTE</span>
         <span style={{ fontSize: 27, fontWeight: 700, lineHeight: 1.15 }}>{clienteNome}</span>
-        {clienteTelefone && <span style={{ fontSize: 20, fontWeight: 700 }}>{clienteTelefone}</span>}
+        {clienteTelefone && <span style={{ fontSize: 24, fontWeight: 700 }}>{clienteTelefone}</span>}
       </div>
 
       {/* Defeito relatado: única caixa com borda, estica até o fim da etiqueta */}
@@ -149,16 +150,19 @@ export function EtiquetaOsImageVoltlab({
       <div
         style={{
           display: "flex",
-          flexDirection: "column",
           alignItems: "center",
-          gap: 2,
+          justifyContent: "center",
+          gap: 12,
           borderTop: "3px solid #000000",
           paddingTop: 8,
           flexShrink: 0,
         }}
       >
-        {config.telefone && <span style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>{config.telefone}</span>}
-        <span style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1 }}>@voltlabbrasil</span>
+        {config.telefone && (
+          <span style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>{formatPhoneBR(config.telefone)}</span>
+        )}
+        {config.telefone && <span style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>·</span>}
+        <span style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>@voltlabbrasil</span>
       </div>
     </div>
   );

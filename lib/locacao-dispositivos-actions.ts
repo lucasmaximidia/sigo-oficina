@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createDespesa } from "@/lib/locacao-actions";
 import { dataBR, formatDate } from "@/lib/utils";
-import type { LocacaoComandoDispositivo, LocacaoFormaPagamento, LocacaoTipoBateria } from "@/types";
+import type { LocacaoCargaTela, LocacaoComandoDispositivo, LocacaoFormaPagamento, LocacaoTipoBateria } from "@/types";
 
 function str(fd: FormData, key: string) {
   const v = fd.get(key);
@@ -48,11 +48,13 @@ export async function cadastrarCarrinho(formData: FormData) {
   const numeroCarrinho = intOuNull(formData, "numero_carrinho");
   if (!numeroCarrinho || numeroCarrinho <= 0) throw new Error("Informe o número do carrinho");
   const veiculoId = str(formData, "veiculo_id");
+  const nome = str(formData, "nome");
 
   const { data, error } = await supabase
     .from("locacao_dispositivos")
     .insert({
       numero_carrinho: numeroCarrinho,
+      nome,
       veiculo_id: veiculoId && veiculoId !== "nenhum" ? veiculoId : null,
       device_token: novoToken(),
     })
@@ -67,6 +69,18 @@ export async function cadastrarCarrinho(formData: FormData) {
   }
   revalidarCarrinhos();
   return { numeroCarrinho: data.numero_carrinho, deviceToken: data.device_token };
+}
+
+// Só o nome/apelido — nunca mexe no device_token (diferente de
+// regenerarTokenCarrinho), então não derruba a conexão do ESP32.
+export async function renomearCarrinho(dispositivoId: string, nome: string | null) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("locacao_dispositivos")
+    .update({ nome: nome?.trim() || null, updated_at: new Date().toISOString() })
+    .eq("id", dispositivoId);
+  if (error) throw new Error(error.message);
+  revalidarCarrinhos();
 }
 
 // Pro carrinho perdido/clonado: o token antigo para de funcionar na hora
@@ -124,6 +138,36 @@ export async function salvarBateriaCarrinho(dispositivoId: string, formData: For
       tipo_bateria: tipoBateria,
       bateria_minima: bateriaMinima !== null ? clamp(bateriaMinima, 0, 40) : null,
       bateria_aviso: bateriaAviso !== null ? clamp(bateriaAviso, 0, 40) : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", dispositivoId);
+  if (error) throw new Error(error.message);
+  revalidarCarrinhos();
+}
+
+// ---------- Cartão CARGA (firmware 2.5) ----------
+
+const TELAS_CARGA: LocacaoCargaTela[] = ["barras", "tensao", "porcentagem", "tempo"];
+
+export async function salvarConfigCarga(dispositivoId: string, formData: FormData) {
+  const supabase = await createClient();
+  const habilitada = str(formData, "carga_habilitada") === "true";
+  const tela = str(formData, "carga_tela") as LocacaoCargaTela | null;
+  if (!tela || !TELAS_CARGA.includes(tela)) throw new Error("Tela da carga inválida");
+  const quedaV = numOuNull(formData, "carga_queda_v") ?? 1.5;
+  const quedaS = intOuNull(formData, "carga_queda_s") ?? 20;
+  const retomar = str(formData, "carga_retomar") === "true";
+  const cheiaV = numOuNull(formData, "carga_cheia_v") ?? 0;
+
+  const { error } = await supabase
+    .from("locacao_dispositivos")
+    .update({
+      carga_habilitada: habilitada,
+      carga_tela: tela,
+      carga_queda_v: clamp(quedaV, 0, 10),
+      carga_queda_s: clamp(quedaS, 5, 600),
+      carga_retomar: retomar,
+      carga_cheia_v: clamp(cheiaV, 0, 60),
       updated_at: new Date().toISOString(),
     })
     .eq("id", dispositivoId);
@@ -401,6 +445,22 @@ export async function registrarPrestacaoContasCarrinhos(formData: FormData) {
   revalidarCarrinhos();
   revalidatePath("/locacao/financeiro");
   return { valorRecebido: lancamento?.valor ?? 0, diariaValor };
+}
+
+// Apaga só os aluguéis daquele dia específico que ainda não foram lançados
+// no caixa (de qualquer carrinho) — pra limpar um dia de teste sem precisar
+// zerar o histórico inteiro da frota. Não mexe em diária nem em saída já
+// registradas nesse dia (são despesas separadas, apagadas à parte).
+export async function apagarPrestacaoContasPendente(dia: string) {
+  const supabase = await createClient();
+  const sessoes = await buscarSessoesSemLancamento(supabase, null);
+  const idsDoDia = sessoes.filter((s) => diaDaSessao(s) === dia).map((s) => s.id);
+  if (idsDoDia.length === 0) throw new Error("Nenhum aluguel pendente encontrado nesse dia");
+
+  const { error } = await supabase.from("locacao_dispositivo_sessoes").delete().in("id", idsDoDia);
+  if (error) throw new Error(error.message);
+  revalidarCarrinhos();
+  revalidatePath("/locacao/financeiro");
 }
 
 // Saída avulsa (manutenção, peça, etc.) — mesma despesa da locação (categoria

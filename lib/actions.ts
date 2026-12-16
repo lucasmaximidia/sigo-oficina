@@ -1728,7 +1728,7 @@ export async function createTarefa(formData: FormData) {
   const supabase = await createClient();
   const titulo = strUp(formData, "titulo");
   if (!titulo) throw new Error("Título é obrigatório");
-  const { error } = await supabase.from("tarefas").insert({ titulo });
+  const { error } = await supabase.from("tarefas").insert({ titulo, unidade: await getUnidadeAtual() });
   if (error) throw new Error(error.message);
   revalidatePath("/dashboard");
 }

@@ -45,6 +45,7 @@ export type LocacaoDispositivoSessao = Database["public"]["Tables"]["locacao_dis
 export type LocacaoDispositivoConfig = Database["public"]["Tables"]["locacao_dispositivo_config"]["Row"];
 export type LocacaoDispositivoComando = Database["public"]["Tables"]["locacao_dispositivo_comandos"]["Row"];
 export type LocacaoDispositivoRede = Database["public"]["Tables"]["locacao_dispositivo_redes"]["Row"];
+export type CarrinhoCarga = Database["public"]["Tables"]["carrinho_cargas"]["Row"];
 export type LocacaoCarrinhoFaturamentoDiario = Database["public"]["Views"]["locacao_carrinhos_faturamento_diario"]["Row"];
 
 export type VoltlabCompraPeca = Database["public"]["Tables"]["voltlab_compras_pecas"]["Row"];

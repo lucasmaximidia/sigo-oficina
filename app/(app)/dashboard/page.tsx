@@ -68,14 +68,21 @@ export default async function DashboardPage() {
   const boletosDias = config?.dashboard_boletos_dias ?? 3;
   const emBoletosDiasStr = diasAPartirDe(hojeStr, Math.max(boletosDias, 2));
 
+  // Agenda, Boletos (financeiro_contas) e Fretes são conceitos só da
+  // Oficina: a VoltLab nem tem Agenda no menu, e tem seu próprio Financeiro
+  // (sem contas a pagar) — ver VOLTLAB_NAV_ITEMS (lib/nav.ts) e
+  // FinanceiroVoltlab. Sem esse corte, esses 3 cards mostravam dado da
+  // Oficina inteira (sem filtro de unidade) também no dashboard da VoltLab.
+  const temOficinaSo = unidade !== "voltlab";
+
   const mostrarStats = config?.dashboard_mostrar_stats ?? true;
-  const mostrarAgenda = config?.dashboard_mostrar_agenda ?? true;
+  const mostrarAgenda = temOficinaSo && (config?.dashboard_mostrar_agenda ?? true);
   const mostrarOsParadas = config?.dashboard_mostrar_os_paradas ?? true;
-  const mostrarBoletosPendentes = config?.dashboard_mostrar_boletos_pendentes ?? true;
+  const mostrarBoletosPendentes = temOficinaSo && (config?.dashboard_mostrar_boletos_pendentes ?? true);
   const mostrarTarefas = config?.dashboard_mostrar_tarefas ?? true;
   const paradaDias = config?.dashboard_os_parada_dias ?? 3;
   const mostrarPdvHoje = config?.dashboard_mostrar_pdv_hoje ?? true;
-  const mostrarFretesPendentes = config?.dashboard_mostrar_fretes_pendentes ?? true;
+  const mostrarFretesPendentes = temOficinaSo && (config?.dashboard_mostrar_fretes_pendentes ?? true);
   const mostrarGarantiasVencendo = config?.dashboard_mostrar_garantias_vencendo ?? true;
   const mostrarOrcamentosPendentes = config?.dashboard_mostrar_orcamentos_pendentes ?? true;
   const mostrarExtras = mostrarPdvHoje || mostrarFretesPendentes || mostrarGarantiasVencendo || mostrarOrcamentosPendentes;
@@ -98,13 +105,15 @@ export default async function DashboardPage() {
     supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("unidade", unidade).eq("status", "aguardando_pecas"),
     supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("unidade", unidade).eq("status", "em_execucao"),
     supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("unidade", unidade).eq("status", "aguardando_pagamento"),
-    supabase
-      .from("financeiro_contas")
-      .select("id, descricao, numero_documento, valor, vencimento, status, parcela_atual, parcela_total")
-      .is("deletado_em", null)
-      .neq("status", "pago")
-      .lte("vencimento", emBoletosDiasStr)
-      .order("vencimento", { ascending: true }),
+    mostrarBoletosPendentes
+      ? supabase
+          .from("financeiro_contas")
+          .select("id, descricao, numero_documento, valor, vencimento, status, parcela_atual, parcela_total")
+          .is("deletado_em", null)
+          .neq("status", "pago")
+          .lte("vencimento", emBoletosDiasStr)
+          .order("vencimento", { ascending: true })
+      : Promise.resolve({ data: null }),
     supabase
       .from("ordens_servico")
       .select<string, OsParadaRow>("id, numero, problema_relatado, parada_motivo, updated_at, clientes(nome)")
@@ -113,19 +122,23 @@ export default async function DashboardPage() {
       .not("status", "in", "(finalizado,cancelado)")
       .order("updated_at", { ascending: true })
       .limit(5),
-    supabase
-      .from("agenda_eventos")
-      .select<string, AgendaResumoRow>("id, titulo, tipo, status, data_hora_inicio, endereco, tecnico, clientes(nome)")
-      .gte("data_hora_inicio", inicioDiaBR(hojeStr))
-      .lt("data_hora_inicio", inicioDiaBR(amanhaStr))
-      .order("data_hora_inicio", { ascending: true }),
-    supabase
-      .from("agenda_eventos")
-      .select<string, AgendaResumoRow>("id, titulo, tipo, status, data_hora_inicio, endereco, tecnico, clientes(nome)")
-      .gte("data_hora_inicio", inicioDiaBR(amanhaStr))
-      .lt("data_hora_inicio", inicioDiaBR(diasAPartirDe(amanhaStr, 1)))
-      .order("data_hora_inicio", { ascending: true }),
-    supabase.from("tarefas").select("*").eq("data", hojeStr).order("created_at", { ascending: true }),
+    mostrarAgenda
+      ? supabase
+          .from("agenda_eventos")
+          .select<string, AgendaResumoRow>("id, titulo, tipo, status, data_hora_inicio, endereco, tecnico, clientes(nome)")
+          .gte("data_hora_inicio", inicioDiaBR(hojeStr))
+          .lt("data_hora_inicio", inicioDiaBR(amanhaStr))
+          .order("data_hora_inicio", { ascending: true })
+      : Promise.resolve({ data: null }),
+    mostrarAgenda
+      ? supabase
+          .from("agenda_eventos")
+          .select<string, AgendaResumoRow>("id, titulo, tipo, status, data_hora_inicio, endereco, tecnico, clientes(nome)")
+          .gte("data_hora_inicio", inicioDiaBR(amanhaStr))
+          .lt("data_hora_inicio", inicioDiaBR(diasAPartirDe(amanhaStr, 1)))
+          .order("data_hora_inicio", { ascending: true })
+      : Promise.resolve({ data: null }),
+    supabase.from("tarefas").select("*").eq("data", hojeStr).eq("unidade", unidade).order("created_at", { ascending: true }),
   ]);
 
   const [{ data: vendasHoje }, { data: fretesPendentes }, { data: garantiasCriticas }, { count: orcamentosPendentes }] =
@@ -418,7 +431,6 @@ export default async function DashboardPage() {
                 label="Fretes Pendentes"
                 value={formatCurrency(totalFretesPendentes)}
                 hint={`${fretesPendentes?.length ?? 0} a pagar`}
-                flat={unidade === "voltlab"}
               />
             </Link>
           )}

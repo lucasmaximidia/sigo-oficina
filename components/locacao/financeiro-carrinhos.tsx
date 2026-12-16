@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PrestacaoContasDialog } from "@/components/locacao/prestacao-contas-dialog";
+import { ApagarPrestacaoContasDialog } from "@/components/locacao/apagar-prestacao-contas-dialog";
 import { SaidaCarrinhoDialog } from "@/components/locacao/saida-carrinho-dialog";
 import { DespesaDeleteButton } from "@/components/locacao/despesa-delete-button";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -88,7 +89,10 @@ export function FinanceiroCarrinhos({
                         )}
                       </p>
                     </div>
-                    <PrestacaoContasDialog dia={dia} valorPendente={valorPendente} diariasExistentes={diariasDoDia} />
+                    <div className="flex items-center gap-3">
+                      {!recebido && <ApagarPrestacaoContasDialog dia={dia} valorPendente={valorPendente} />}
+                      <PrestacaoContasDialog dia={dia} valorPendente={valorPendente} diariasExistentes={diariasDoDia} />
+                    </div>
                   </CardContent>
                 </Card>
               );

@@ -56,6 +56,8 @@ export type LocacaoCartaoTipo = "15MIN" | "5MIN" | "LIVRE";
 export type LocacaoMotivoTerminoSessao = "tempo" | "fim" | "pausa";
 export type LocacaoComandoDispositivo = "zerar_contadores" | "zerar_tudo";
 export type LocacaoTipoBateria = "chumbo" | "litio" | "lifepo4";
+export type LocacaoCargaTela = "barras" | "tensao" | "porcentagem" | "tempo";
+export type LocacaoCargaMotivo = "fim" | "queda_tensao" | "energia";
 export type NotaFiscalStatus = "pendente" | "emitida" | "erro" | "cancelada" | "nao_emitir";
 
 export type KidsRole = "admin" | "operador_kids";
@@ -1212,6 +1214,7 @@ export interface Database {
           descricao: string | null;
           concluida: boolean;
           data: string;
+          unidade: Unidade;
           created_at: string;
         };
         Insert: {
@@ -1220,6 +1223,7 @@ export interface Database {
           descricao?: string | null;
           concluida?: boolean;
           data?: string;
+          unidade?: Unidade;
           created_at?: string;
         };
         Update: {
@@ -1228,6 +1232,7 @@ export interface Database {
           descricao?: string | null;
           concluida?: boolean;
           data?: string;
+          unidade?: Unidade;
           created_at?: string;
         };
         Relationships: [];
@@ -1828,6 +1833,7 @@ export interface Database {
           id: string;
           veiculo_id: string | null;
           numero_carrinho: number;
+          nome: string | null;
           device_token: string;
           firmware_versao: string | null;
           ultima_conexao: string | null;
@@ -1848,6 +1854,14 @@ export interface Database {
           tipo_bateria: LocacaoTipoBateria;
           bateria_minima: number | null;
           bateria_aviso: number | null;
+          carga_habilitada: boolean;
+          carga_tela: LocacaoCargaTela;
+          carga_queda_v: number;
+          carga_queda_s: number;
+          carga_retomar: boolean;
+          carga_cheia_v: number;
+          carregando: boolean;
+          carregando_desde: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1855,6 +1869,7 @@ export interface Database {
           id?: string;
           veiculo_id?: string | null;
           numero_carrinho: number;
+          nome?: string | null;
           device_token?: string;
           firmware_versao?: string | null;
           ultima_conexao?: string | null;
@@ -1875,6 +1890,14 @@ export interface Database {
           tipo_bateria?: LocacaoTipoBateria;
           bateria_minima?: number | null;
           bateria_aviso?: number | null;
+          carga_habilitada?: boolean;
+          carga_tela?: LocacaoCargaTela;
+          carga_queda_v?: number;
+          carga_queda_s?: number;
+          carga_retomar?: boolean;
+          carga_cheia_v?: number;
+          carregando?: boolean;
+          carregando_desde?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1882,6 +1905,7 @@ export interface Database {
           id?: string;
           veiculo_id?: string | null;
           numero_carrinho?: number;
+          nome?: string | null;
           device_token?: string;
           firmware_versao?: string | null;
           ultima_conexao?: string | null;
@@ -1902,8 +1926,55 @@ export interface Database {
           tipo_bateria?: LocacaoTipoBateria;
           bateria_minima?: number | null;
           bateria_aviso?: number | null;
+          carga_habilitada?: boolean;
+          carga_tela?: LocacaoCargaTela;
+          carga_queda_v?: number;
+          carga_queda_s?: number;
+          carga_retomar?: boolean;
+          carga_cheia_v?: number;
+          carregando?: boolean;
+          carregando_desde?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      carrinho_cargas: {
+        Row: {
+          id: string;
+          carrinho_id: string;
+          uid: string;
+          iniciado_em: string | null;
+          finalizado_em: string | null;
+          minutos: number;
+          tensao_inicio: number | null;
+          tensao_fim: number | null;
+          motivo: LocacaoCargaMotivo;
+          recebido_em: string;
+        };
+        Insert: {
+          id?: string;
+          carrinho_id: string;
+          uid: string;
+          iniciado_em?: string | null;
+          finalizado_em?: string | null;
+          minutos: number;
+          tensao_inicio?: number | null;
+          tensao_fim?: number | null;
+          motivo: LocacaoCargaMotivo;
+          recebido_em?: string;
+        };
+        Update: {
+          id?: string;
+          carrinho_id?: string;
+          uid?: string;
+          iniciado_em?: string | null;
+          finalizado_em?: string | null;
+          minutos?: number;
+          tensao_inicio?: number | null;
+          tensao_fim?: number | null;
+          motivo?: LocacaoCargaMotivo;
+          recebido_em?: string;
         };
         Relationships: [];
       };

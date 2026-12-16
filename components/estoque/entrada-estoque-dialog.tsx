@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { FileUp, PackagePlus, Plus, Search, Trash2, X } from "lucide-react";
+import { Check, FileUp, PackagePlus, Plus, Search, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -31,6 +31,24 @@ interface ItemLinha {
   valorUnitario: number;
 }
 
+// Item lido do XML, ainda não confirmado — fica em espera até o usuário
+// revisar (e opcionalmente vincular a uma peça já cadastrada) e confirmar.
+interface ItemRevisao {
+  key: string;
+  codigo: string | null;
+  descricao: string;
+  quantidade: number;
+  valorUnitario: number;
+}
+
+function encontrarPecaCorrespondente(pecas: Peca[], codigo: string | null, descricao: string): Peca | null {
+  return (
+    (codigo && pecas.find((p) => p.codigo?.toUpperCase() === codigo)) ||
+    pecas.find((p) => p.nome.toUpperCase() === descricao) ||
+    null
+  );
+}
+
 function hoje() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -51,6 +69,164 @@ function gerarParcelas(dataNf: string, valorTotal: number, quantidade: number): 
   const resto = Math.round((valorTotal - base * quantidade) * 100) / 100;
   if (parcelas.length > 0) parcelas[parcelas.length - 1].valor = Math.round((base + resto) * 100) / 100;
   return parcelas;
+}
+
+// Card de um item importado do XML, aguardando revisão: mostra o que foi
+// lido, sugere uma peça já cadastrada quando encontra por código/nome
+// (editável) e só entra na entrada de verdade quando o usuário confirma.
+function ItemRevisaoXmlCard({
+  item,
+  pecas,
+  onConfirmar,
+  onDescartar,
+}: {
+  item: ItemRevisao;
+  pecas: Peca[];
+  onConfirmar: (linha: ItemLinha) => void;
+  onDescartar: () => void;
+}) {
+  const sugestao = useMemo(
+    () => encontrarPecaCorrespondente(pecas, item.codigo, item.descricao),
+    [pecas, item.codigo, item.descricao]
+  );
+  const [pecaSelecionada, setPecaSelecionada] = useState<Peca | null>(sugestao);
+  const [buscaQuery, setBuscaQuery] = useState("");
+  const [nome, setNome] = useState(item.descricao);
+  const [codigo, setCodigo] = useState(item.codigo ?? "");
+  const [categoria, setCategoria] = useState("");
+  const [quantidade, setQuantidade] = useState(item.quantidade);
+  const [valorUnitario, setValorUnitario] = useState(item.valorUnitario);
+
+  const resultados = useMemo(() => {
+    if (!buscaQuery.trim()) return [];
+    const q = buscaQuery.trim().toLowerCase();
+    return pecas.filter((p) => p.nome.toLowerCase().includes(q) || p.codigo?.toLowerCase().includes(q)).slice(0, 6);
+  }, [pecas, buscaQuery]);
+
+  function confirmar() {
+    if (pecaSelecionada) {
+      onConfirmar({
+        key: `xml-${pecaSelecionada.id}-${item.key}`,
+        pecaId: pecaSelecionada.id,
+        nomeExibicao: pecaSelecionada.nome,
+        quantidade,
+        valorUnitario,
+      });
+      return;
+    }
+    if (!nome.trim()) {
+      toast.error("Informe o nome da peça ou vincule a uma peça já cadastrada");
+      return;
+    }
+    onConfirmar({
+      key: `xml-nova-${item.key}`,
+      pecaId: null,
+      nomeExibicao: nome.trim().toUpperCase(),
+      novaPeca: {
+        nome: nome.trim().toUpperCase(),
+        codigo: codigo.trim() ? codigo.trim().toUpperCase() : null,
+        categoria: categoria.trim() ? categoria.trim().toUpperCase() : null,
+      },
+      quantidade,
+      valorUnitario,
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5 rounded-lg border border-dashed border-primary/40 bg-primary/[0.03] p-3">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 whitespace-normal break-words text-sm font-medium text-foreground">
+          {item.descricao}
+          {item.codigo && <span className="ml-1.5 font-mono text-xs text-muted-foreground">({item.codigo})</span>}
+        </p>
+        <button
+          type="button"
+          onClick={onDescartar}
+          className="shrink-0 text-muted-foreground hover:text-destructive"
+          aria-label="Descartar item"
+          title="Descartar item (não adiciona à entrada)"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+
+      {pecaSelecionada ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-success/10 px-2.5 py-1.5">
+          <p className="min-w-0 flex-1 truncate text-xs font-medium text-success">Vinculado a: {pecaSelecionada.nome}</p>
+          <button
+            type="button"
+            onClick={() => setPecaSelecionada(null)}
+            className="shrink-0 text-xs font-medium text-primary hover:underline"
+          >
+            Trocar
+          </button>
+        </div>
+      ) : (
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="h-9 pl-9"
+            placeholder="Vincular a uma peça já cadastrada (opcional)..."
+            value={buscaQuery}
+            onChange={(e) => setBuscaQuery(e.target.value)}
+            autoComplete="off"
+          />
+          {resultados.length > 0 && (
+            <div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+              {resultados.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setPecaSelecionada(p);
+                    setBuscaQuery("");
+                  }}
+                  className="flex w-full items-center justify-between px-3.5 py-2 text-left text-sm hover:bg-secondary"
+                >
+                  <span className="font-medium text-foreground">{p.nome}</span>
+                  <span className="text-xs text-muted-foreground">{formatCurrency(p.preco_custo)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {!pecaSelecionada && (
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            placeholder="Nome da peça"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            className="col-span-2 uppercase"
+          />
+          <Input placeholder="Código (opcional)" value={codigo} onChange={(e) => setCodigo(e.target.value)} className="uppercase" />
+          <Input
+            placeholder="Categoria (opcional)"
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value)}
+            className="uppercase"
+          />
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Label className="mb-1 block text-xs">Quantidade</Label>
+          <NumericInput decimal={false} value={quantidade} onValueChange={setQuantidade} className="h-9" />
+        </div>
+        <div>
+          <Label className="mb-1 block text-xs">Custo unitário (R$)</Label>
+          <NumericInput value={valorUnitario} onValueChange={setValorUnitario} className="h-9" />
+        </div>
+      </div>
+
+      <Button type="button" size="sm" onClick={confirmar}>
+        <Check className="size-3.5" />
+        Confirmar item
+      </Button>
+    </div>
+  );
 }
 
 const estadoInicial = {
@@ -74,6 +250,7 @@ export function EntradaEstoqueDialog({ lojas, pecas }: { lojas: LojaParceira[]; 
   const [observacoes, setObservacoes] = useState(estadoInicial.observacoes);
 
   const [itens, setItens] = useState<ItemLinha[]>([]);
+  const [itensRevisao, setItensRevisao] = useState<ItemRevisao[]>([]);
   const [pecaQuery, setPecaQuery] = useState("");
   const [novaPecaMode, setNovaPecaMode] = useState(false);
   const [novoNome, setNovoNome] = useState("");
@@ -102,6 +279,7 @@ export function EntradaEstoqueDialog({ lojas, pecas }: { lojas: LojaParceira[]; 
     setDataChegada(estadoInicial.dataChegada);
     setObservacoes(estadoInicial.observacoes);
     setItens([]);
+    setItensRevisao([]);
     setPecaQuery("");
     setNovaPecaMode(false);
     setNovoNome("");
@@ -134,31 +312,18 @@ export function EntradaEstoqueDialog({ lojas, pecas }: { lojas: LojaParceira[]; 
     handleValorTotal(subtotalItens);
   }
 
+  // Não adiciona direto na entrada — fica em espera até o usuário revisar
+  // cada item (nome do XML costuma vir ilegível/concatenado com referências
+  // do fornecedor) e confirmar, um por um.
   function importarItensXml(itensXml: NfeItemExtraido[]) {
-    const novosItens: ItemLinha[] = itensXml.map((item, idx) => {
-      const pecaEncontrada =
-        (item.codigo && pecas.find((p) => p.codigo?.toUpperCase() === item.codigo)) ||
-        pecas.find((p) => p.nome.toUpperCase() === item.descricao);
-
-      if (pecaEncontrada) {
-        return {
-          key: `xml-${pecaEncontrada.id}-${idx}`,
-          pecaId: pecaEncontrada.id,
-          nomeExibicao: pecaEncontrada.nome,
-          quantidade: item.quantidade,
-          valorUnitario: item.valorUnitario,
-        };
-      }
-      return {
-        key: `xml-nova-${idx}-${Date.now()}`,
-        pecaId: null,
-        nomeExibicao: item.descricao,
-        novaPeca: { nome: item.descricao, codigo: item.codigo, categoria: null },
-        quantidade: item.quantidade,
-        valorUnitario: item.valorUnitario,
-      };
-    });
-    setItens((prev) => [...prev, ...novosItens]);
+    const novosPendentes: ItemRevisao[] = itensXml.map((item, idx) => ({
+      key: `xml-${idx}-${Date.now()}`,
+      codigo: item.codigo,
+      descricao: item.descricao,
+      quantidade: item.quantidade,
+      valorUnitario: item.valorUnitario,
+    }));
+    setItensRevisao((prev) => [...prev, ...novosPendentes]);
   }
 
   async function handleXmlSelecionado(e: React.ChangeEvent<HTMLInputElement>) {
@@ -330,6 +495,30 @@ export function EntradaEstoqueDialog({ lojas, pecas }: { lojas: LojaParceira[]; 
             />
           </div>
 
+          {itensRevisao.length > 0 && (
+            <div className="rounded-xl border border-primary/30 bg-primary/[0.02] p-3">
+              <p className="text-sm font-semibold text-foreground">Itens da NF para revisar</p>
+              <p className="mb-2 text-xs text-muted-foreground">
+                Confira cada item lido do XML, vincule a uma peça já cadastrada se já existir no estoque e confirme pra
+                adicionar à entrada.
+              </p>
+              <div className="flex flex-col gap-2">
+                {itensRevisao.map((item) => (
+                  <ItemRevisaoXmlCard
+                    key={item.key}
+                    item={item}
+                    pecas={pecas}
+                    onConfirmar={(linha) => {
+                      setItens((prev) => [...prev, linha]);
+                      setItensRevisao((prev) => prev.filter((i) => i.key !== item.key));
+                    }}
+                    onDescartar={() => setItensRevisao((prev) => prev.filter((i) => i.key !== item.key))}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label className="mb-1.5 block">Loja parceira</Label>
@@ -482,7 +671,9 @@ export function EntradaEstoqueDialog({ lojas, pecas }: { lojas: LojaParceira[]; 
                   {/* No mobile, nome + subtotal + remover ficam numa linha própria —
                       junto com os dois campos numéricos não cabe sem cortar o nome. */}
                   <div className="flex items-center gap-2 sm:hidden">
-                    <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{item.nomeExibicao}</p>
+                    <p className="min-w-0 flex-1 whitespace-normal break-words text-sm font-medium text-foreground">
+                      {item.nomeExibicao}
+                    </p>
                     <p className="w-20 shrink-0 text-right text-sm font-semibold text-foreground">
                       {formatCurrency(item.quantidade * item.valorUnitario)}
                     </p>
@@ -497,7 +688,7 @@ export function EntradaEstoqueDialog({ lojas, pecas }: { lojas: LojaParceira[]; 
                   </div>
 
                   <div className="flex items-center gap-2 sm:flex-1">
-                    <p className="hidden min-w-0 flex-1 truncate text-sm font-medium text-foreground sm:block">
+                    <p className="hidden min-w-0 flex-1 whitespace-normal break-words text-sm font-medium text-foreground sm:block">
                       {item.nomeExibicao}
                     </p>
                     <NumericInput
