@@ -29,7 +29,7 @@ export default async function LocacaoKidsPage({ searchParams }: { searchParams: 
     supabase.from("kids_carrinhos").select("*").order("ordem", { ascending: true }),
     supabase
       .from("kids_pagamentos")
-      .select("id, tempo_min, valor, forma_pagamento, status, created_at, operador_id, carrinho_id, itens")
+      .select("id, tempo_min, valor, forma_pagamento, valor_pix, valor_outro, forma_outro, status, created_at, operador_id, carrinho_id, itens")
       .gte("created_at", inicioDoDia)
       .lt("created_at", fimDoDia)
       .order("created_at", { ascending: false }),
@@ -46,6 +46,9 @@ export default async function LocacaoKidsPage({ searchParams }: { searchParams: 
     tempo_min: p.tempo_min,
     valor: p.valor,
     forma_pagamento: p.forma_pagamento,
+    valor_pix: p.valor_pix,
+    valor_outro: p.valor_outro,
+    forma_outro: p.forma_outro,
     status: p.status,
     operador_nome: nomePorOperadorId.get(p.operador_id) ?? null,
     carrinho_nome: p.carrinho_id ? (nomePorCarrinhoId.get(p.carrinho_id) ?? null) : null,

@@ -287,7 +287,7 @@ export async function verificarPagamentoPix(pagamentoId: string): Promise<{ stat
   const service = createServiceClient();
   const { data: pagamento, error } = await service
     .from("kids_pagamentos")
-    .select("id, operador_id, status, valor, provedor_pagamento_id, pix_expira_em")
+    .select("id, operador_id, status, valor, valor_pix, provedor_pagamento_id, pix_expira_em")
     .eq("id", pagamentoId)
     .single();
   if (error || !pagamento) throw new Error("Pagamento não encontrado");
@@ -303,8 +303,11 @@ export async function verificarPagamentoPix(pagamentoId: string): Promise<{ stat
     return { status: "expirado" };
   }
 
+  // Num pagamento misto, a cobrança Pix é só da parte restante (valor_pix),
+  // não do total — o resto já foi confirmado em dinheiro/cartão na hora.
+  const valorEsperado = pagamento.valor_pix ?? pagamento.valor;
   const statusMp = await consultarPagamentoMercadoPago(pagamento.provedor_pagamento_id);
-  const valorBate = Math.abs(statusMp.transactionAmount - pagamento.valor) < TOLERANCIA_VALOR_PIX;
+  const valorBate = Math.abs(statusMp.transactionAmount - valorEsperado) < TOLERANCIA_VALOR_PIX;
   if (statusMp.status === "approved" && valorBate) {
     await service
       .from("kids_pagamentos")
