@@ -159,15 +159,15 @@ export async function criarNotaFiscalAutorizadaAction(input: {
   tomadorCidade?: string | null;
   tomadorUf?: string | null;
   tomadorCep?: string | null;
-}) {
+}): Promise<{ ok: true; notaId: string } | { ok: false; erro: string }> {
   const digitos = input.cnpj.replace(/\D/g, "");
-  if (digitos.length !== 14 || !cpfCnpjValido(digitos)) throw new Error("Informe um CNPJ válido");
-  if (!input.descricaoServico.trim()) throw new Error("Informe a descrição do serviço");
-  if (input.valor <= 0) throw new Error("Informe um valor válido");
+  if (digitos.length !== 14 || !cpfCnpjValido(digitos)) return { ok: false, erro: "Informe um CNPJ válido" };
+  if (!input.descricaoServico.trim()) return { ok: false, erro: "Informe a descrição do serviço" };
+  if (input.valor <= 0) return { ok: false, erro: "Informe um valor válido" };
 
-  const notaId = await criarNotaFiscalAutorizada({ ...input, cnpj: digitos });
-  revalidatePath("/notas-fiscais");
-  return notaId;
+  const resultado = await criarNotaFiscalAutorizada({ ...input, cnpj: digitos });
+  if (resultado.ok) revalidatePath("/notas-fiscais");
+  return resultado;
 }
 
 // Edição pontual de uma nota específica — mantém o texto padrão pra todas as

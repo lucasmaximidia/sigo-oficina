@@ -64,7 +64,12 @@ export function NotaFiscalAutorizadaForm() {
     }
     setBuscandoCnpj(true);
     buscarDadosCnpj(digitos)
-      .then((dados) => {
+      .then((resultado) => {
+        if (!resultado.ok) {
+          toast.error(resultado.erro);
+          return;
+        }
+        const dados = resultado.data;
         if (!dados) {
           toast.info("CNPJ não encontrado — preencha os dados manualmente");
           return;
@@ -81,7 +86,7 @@ export function NotaFiscalAutorizadaForm() {
         if (dados.email) setEmail(dados.email);
         toast.success("Dados do CNPJ preenchidos");
       })
-      .catch((error) => toast.error(error instanceof Error ? error.message : "Erro ao consultar CNPJ"))
+      .catch(() => toast.error("Erro ao consultar CNPJ"))
       .finally(() => setBuscandoCnpj(false));
   }
 
@@ -93,7 +98,12 @@ export function NotaFiscalAutorizadaForm() {
     }
     setBuscandoCep(true);
     buscarEnderecoCep(digitos)
-      .then((dados) => {
+      .then((resultado) => {
+        if (!resultado.ok) {
+          toast.error(resultado.erro);
+          return;
+        }
+        const dados = resultado.data;
         if (!dados) {
           toast.info("CEP não encontrado — preencha o endereço manualmente");
           return;
@@ -104,7 +114,7 @@ export function NotaFiscalAutorizadaForm() {
         if (dados.uf) setUf(dados.uf);
         toast.success("Endereço preenchido");
       })
-      .catch((error) => toast.error(error instanceof Error ? error.message : "Erro ao consultar CEP"))
+      .catch(() => toast.error("Erro ao consultar CEP"))
       .finally(() => setBuscandoCep(false));
   }
 
@@ -122,33 +132,34 @@ export function NotaFiscalAutorizadaForm() {
       return;
     }
     startTransition(async () => {
-      try {
-        await criarNotaFiscalAutorizadaAction({
-          cnpj,
-          nome: nome || null,
-          descricaoServico,
-          valor,
-          observacoes: observacoes || null,
-          competencia,
-          codigoTributacaoNacional: codigoTributacao.replace(/\D/g, "") || CODIGO_TRIBUTACAO_PADRAO,
-          nbs: NBS_PADRAO,
-          localPrestacaoCodigoIbge: LOCAL_PRESTACAO_CODIGO_IBGE,
-          tomadorInscricaoMunicipal: inscricaoMunicipal || null,
-          tomadorTelefone: telefone || null,
-          tomadorEmail: email || null,
-          tomadorLogradouro: logradouro || null,
-          tomadorNumero: numero || null,
-          tomadorComplemento: complemento || null,
-          tomadorBairro: bairro || null,
-          tomadorCidade: cidade || null,
-          tomadorUf: uf || null,
-          tomadorCep: cep || null,
-        });
-        toast.success("Nota fiscal lançada");
-        router.push("/notas-fiscais");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Erro ao lançar nota fiscal");
+      const resultado = await criarNotaFiscalAutorizadaAction({
+        cnpj,
+        nome: nome || null,
+        descricaoServico,
+        valor,
+        observacoes: observacoes || null,
+        competencia,
+        codigoTributacaoNacional: codigoTributacao.replace(/\D/g, "") || CODIGO_TRIBUTACAO_PADRAO,
+        nbs: NBS_PADRAO,
+        localPrestacaoCodigoIbge: LOCAL_PRESTACAO_CODIGO_IBGE,
+        tomadorInscricaoMunicipal: inscricaoMunicipal || null,
+        tomadorTelefone: telefone || null,
+        tomadorEmail: email || null,
+        tomadorLogradouro: logradouro || null,
+        tomadorNumero: numero || null,
+        tomadorComplemento: complemento || null,
+        tomadorBairro: bairro || null,
+        tomadorCidade: cidade || null,
+        tomadorUf: uf || null,
+        tomadorCep: cep || null,
+      }).catch(() => ({ ok: false as const, erro: "Erro ao lançar nota fiscal" }));
+
+      if (!resultado.ok) {
+        toast.error(resultado.erro);
+        return;
       }
+      toast.success("Nota fiscal lançada");
+      router.push("/notas-fiscais");
     });
   }
 

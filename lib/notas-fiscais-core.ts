@@ -115,8 +115,8 @@ export async function criarNotaFiscalAutorizada(input: {
   tomadorCidade?: string | null;
   tomadorUf?: string | null;
   tomadorCep?: string | null;
-}) {
-  if (input.valor <= 0) throw new Error("Informe um valor válido");
+}): Promise<{ ok: true; notaId: string } | { ok: false; erro: string }> {
+  if (input.valor <= 0) return { ok: false, erro: "Informe um valor válido" };
 
   const supabase = await createClient();
   const config = await getConfigNfse();
@@ -149,7 +149,7 @@ export async function criarNotaFiscalAutorizada(input: {
     })
     .select("id")
     .single();
-  if (error) throw new Error(error.message);
+  if (error) return { ok: false, erro: error.message };
 
   await tentarEmitir(nota.id, {
     clienteNome: input.nome?.trim() || input.cnpj,
@@ -177,7 +177,7 @@ export async function criarNotaFiscalAutorizada(input: {
     competencia: input.competencia,
   });
 
-  return nota.id as string;
+  return { ok: true, notaId: nota.id as string };
 }
 
 // Endereço do tomador não é obrigatório pra Notaas, mas sem ele a nota sai
