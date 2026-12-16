@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Clock, CheckCircle2, AlertTriangle, Receipt } from "lucide-react";
+import { Clock, CheckCircle2, AlertTriangle, Receipt, Building2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NotaFiscalCard } from "@/components/notas-fiscais/nota-fiscal-card";
@@ -45,7 +46,17 @@ export default async function NotasFiscaisPage({
       <PageHeader
         title="Notas Fiscais"
         description="Acompanhe a emissão de NFS-e das OS, vendas do PDV e notas avulsas."
-        actions={<NotaFiscalAvulsaDialog clientes={clientes ?? []} />}
+        actions={
+          <div className="flex gap-2">
+            <Button asChild type="button" variant="outline">
+              <Link href="/notas-fiscais/autorizada">
+                <Building2 className="size-4" />
+                Nota pra Autorizada
+              </Link>
+            </Button>
+            <NotaFiscalAvulsaDialog clientes={clientes ?? []} />
+          </div>
+        }
       />
 
       {!notaasConfigurada() && (

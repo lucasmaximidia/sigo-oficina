@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { FileText, FileCode, RefreshCw, Ban, Receipt, Wrench, ShoppingCart, FileSignature } from "lucide-react";
+import { FileText, FileCode, RefreshCw, Ban, Receipt, Wrench, ShoppingCart, FileSignature, Building2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ const origemInfo: Record<NotaFiscal["origem"], { label: string; icon: typeof Wre
   os: { label: "Ordem de Serviço", icon: Wrench },
   venda_pdv: { label: "Venda PDV", icon: ShoppingCart },
   avulsa: { label: "Nota Avulsa", icon: FileSignature },
+  autorizada: { label: "Autorizada", icon: Building2 },
 };
 
 export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {

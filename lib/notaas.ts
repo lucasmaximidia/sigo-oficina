@@ -28,14 +28,30 @@ export interface NotaasEmissaoInput {
   clienteNome: string;
   clienteDocumento: string | null;
   clienteEndereco?: string | null;
+  clienteNumero?: string | null;
+  clienteComplemento?: string | null;
   clienteBairro?: string | null;
   clienteCidade?: string | null;
   clienteEstado?: string | null;
+  clienteCep?: string | null;
+  clientePais?: string | null;
+  tomadorInscricaoMunicipal?: string | null;
+  tomadorTelefone?: string | null;
+  tomadorEmail?: string | null;
   descricaoServico: string;
   valor: number;
   codigoServico: string | null;
   aliquotaIss: number | null;
   observacoes?: string | null;
+  // Campos opcionais da Reforma Tributária/NT-009 usados pela emissão pra
+  // autorizadas (ver components/notas-fiscais/nota-fiscal-autorizada-form) —
+  // os demais fluxos (OS/PDV/avulsa) nunca os preenchem, então o payload
+  // deles fica idêntico ao de antes.
+  nbs?: string | null;
+  localPrestacaoCodigoIbge?: string | null;
+  issRetido?: boolean;
+  destacarTributosAproximados?: boolean;
+  competencia?: string | null;
 }
 
 export interface NotaasNota {
@@ -108,15 +124,31 @@ function normalizarStatus(status: unknown): NotaasNota["status"] {
   return "processando";
 }
 
+// No motor snnfse (Padrão Nacional), o campo numeroNfe traz o identificador
+// da DPS ("NFS" + 50 dígitos), não o número curto da NFS-e — o número de
+// verdade (13 dígitos) tem que ser extraído das posições 24-36 da chave de
+// acesso (chNFSe, 50 posições). Nos demais motores, numeroNfe já vem certo.
+// Ver docs.notaas.com.br/docs/endpoints, seção "Número da NFS-e no Padrão
+// Nacional (snnfse)".
+export function extrairNumeroNfse(numeroNfe: string | null, chNfse: string | null): string | null {
+  if (numeroNfe && /^NFS\d{50}$/.test(numeroNfe) && chNfse && chNfse.length === 50) {
+    const numeroCurto = chNfse.substring(23, 36);
+    return String(Number(numeroCurto));
+  }
+  return numeroNfe;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function parseNota(data: any): NotaasNota {
+  const chaveAcesso = data?.chNFSe ?? data?.chaveAcesso ?? data?.codigo_verificacao ?? null;
+  const numeroNfe = data?.numeroNfe ?? data?.numeroNfse ?? data?.numero ?? data?.numero_nfse ?? null;
   return {
     providerId: String(data?.invoiceId ?? data?.id ?? ""),
     status: normalizarStatus(data?.status),
-    numeroNfse: data?.numeroNfse ?? data?.numero ?? data?.numero_nfse ?? null,
-    codigoVerificacao: data?.chaveAcesso ?? data?.chNFSe ?? data?.codigo_verificacao ?? null,
-    urlPdf: data?.url_pdf ?? data?.pdf_url ?? null,
-    urlXml: data?.url_xml ?? data?.xml_url ?? null,
+    numeroNfse: extrairNumeroNfse(numeroNfe, chaveAcesso),
+    codigoVerificacao: chaveAcesso,
+    urlPdf: data?.pdfUrl ?? data?.url_pdf ?? data?.pdf_url ?? null,
+    urlXml: data?.xmlUrl ?? data?.url_xml ?? data?.xml_url ?? null,
     erro: data?.erro ?? data?.motivo_erro ?? data?.message ?? null,
   };
 }
@@ -134,25 +166,37 @@ function tomadorPayload(nome: string, documento: string | null, endereco?: Notaa
   if (digitos.length !== 11 && digitos.length !== 14) return undefined;
 
   const enderecoPayload =
-    endereco?.clienteEndereco || endereco?.clienteBairro || endereco?.clienteCidade || endereco?.clienteEstado
+    endereco?.clienteEndereco ||
+    endereco?.clienteBairro ||
+    endereco?.clienteCidade ||
+    endereco?.clienteEstado ||
+    endereco?.clienteCep ||
+    endereco?.clientePais
       ? {
           logradouro: endereco?.clienteEndereco || undefined,
+          numero: endereco?.clienteNumero || undefined,
+          complemento: endereco?.clienteComplemento || undefined,
           bairro: endereco?.clienteBairro || undefined,
           cidade: endereco?.clienteCidade || undefined,
           uf: endereco?.clienteEstado || undefined,
+          cep: endereco?.clienteCep || undefined,
+          pais: endereco?.clientePais || undefined,
         }
       : undefined;
 
   return {
     ...(digitos.length === 11 ? { cpf: digitos } : { cnpj: digitos }),
     nome,
+    inscricaoMunicipal: endereco?.tomadorInscricaoMunicipal || undefined,
+    telefone: endereco?.tomadorTelefone || undefined,
+    email: endereco?.tomadorEmail || undefined,
     ...(enderecoPayload ? { endereco: enderecoPayload } : {}),
   };
 }
 
 export async function emitirNfse(input: NotaasEmissaoInput): Promise<NotaasResultado<NotaasNota>> {
   const descricao = input.observacoes ? `${input.descricaoServico}\n\n${input.observacoes}` : input.descricaoServico;
-  const competencia = new Date().toISOString().slice(0, 7); // YYYY-MM
+  const competencia = input.competencia || new Date().toISOString().slice(0, 7); // YYYY-MM
 
   const resultado = await notaasFetch<unknown>("/emitir", {
     method: "POST",
@@ -162,10 +206,16 @@ export async function emitirNfse(input: NotaasEmissaoInput): Promise<NotaasResul
       servico: {
         codigo: input.codigoServico || undefined,
         descricao,
+        nbs: input.nbs || undefined,
+        localPrestacao: input.localPrestacaoCodigoIbge || undefined,
       },
       valores: {
         total: input.valor,
         aliquotaIss: input.aliquotaIss ?? 0,
+        ...(input.issRetido !== undefined ? { issRetido: input.issRetido } : {}),
+        ...(input.destacarTributosAproximados !== undefined
+          ? { destacarTributosAproximados: input.destacarTributosAproximados }
+          : {}),
       },
       competencia,
     }),

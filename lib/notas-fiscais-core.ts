@@ -91,6 +91,95 @@ export async function criarNotaFiscal(input: {
   return nota.id as string;
 }
 
+// Nota fiscal emitida direto pra uma autorizada (CNPJ digitado na hora, sem
+// vínculo com clientes) — regras fixas do negócio (sempre Brasil, sempre
+// sem IBS/CBS, sem retenção de ISSQN, sem destacar tributos aproximados,
+// local de prestação sempre o mesmo) ficam hardcoded aqui, não na tela.
+export async function criarNotaFiscalAutorizada(input: {
+  cnpj: string;
+  nome: string | null;
+  descricaoServico: string;
+  valor: number;
+  observacoes?: string | null;
+  competencia?: string | null;
+  codigoTributacaoNacional: string;
+  nbs: string;
+  localPrestacaoCodigoIbge: string;
+  tomadorInscricaoMunicipal?: string | null;
+  tomadorTelefone?: string | null;
+  tomadorEmail?: string | null;
+  tomadorLogradouro?: string | null;
+  tomadorNumero?: string | null;
+  tomadorComplemento?: string | null;
+  tomadorBairro?: string | null;
+  tomadorCidade?: string | null;
+  tomadorUf?: string | null;
+  tomadorCep?: string | null;
+}) {
+  if (input.valor <= 0) throw new Error("Informe um valor válido");
+
+  const supabase = await createClient();
+  const config = await getConfigNfse();
+  const { data: nota, error } = await supabase
+    .from("notas_fiscais")
+    .insert({
+      origem: "autorizada",
+      cliente_id: null,
+      cliente_nome: input.nome?.trim() || input.cnpj,
+      cliente_documento: input.cnpj,
+      descricao_servico: input.descricaoServico,
+      valor: input.valor,
+      motivo: "opcional_cliente_sim",
+      observacoes: input.observacoes?.trim() || null,
+      status: "pendente",
+      tomador_inscricao_municipal: input.tomadorInscricaoMunicipal?.trim() || null,
+      tomador_telefone: input.tomadorTelefone?.replace(/\D/g, "") || null,
+      tomador_email: input.tomadorEmail?.trim() || null,
+      tomador_logradouro: input.tomadorLogradouro?.trim() || null,
+      tomador_numero: input.tomadorNumero?.trim() || null,
+      tomador_complemento: input.tomadorComplemento?.trim() || null,
+      tomador_bairro: input.tomadorBairro?.trim() || null,
+      tomador_cidade: input.tomadorCidade?.trim() || null,
+      tomador_uf: input.tomadorUf?.trim() || null,
+      tomador_cep: input.tomadorCep?.replace(/\D/g, "") || null,
+      competencia: input.competencia || null,
+      codigo_tributacao_nacional: input.codigoTributacaoNacional,
+      nbs: input.nbs,
+      local_prestacao_codigo_ibge: input.localPrestacaoCodigoIbge,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+
+  await tentarEmitir(nota.id, {
+    clienteNome: input.nome?.trim() || input.cnpj,
+    clienteDocumento: input.cnpj,
+    clienteEndereco: input.tomadorLogradouro,
+    clienteNumero: input.tomadorNumero,
+    clienteComplemento: input.tomadorComplemento,
+    clienteBairro: input.tomadorBairro,
+    clienteCidade: input.tomadorCidade,
+    clienteEstado: input.tomadorUf,
+    clienteCep: input.tomadorCep,
+    clientePais: "BR",
+    tomadorInscricaoMunicipal: input.tomadorInscricaoMunicipal,
+    tomadorTelefone: input.tomadorTelefone,
+    tomadorEmail: input.tomadorEmail,
+    descricaoServico: input.descricaoServico,
+    valor: input.valor,
+    codigoServico: input.codigoTributacaoNacional,
+    aliquotaIss: config.aliquotaIss,
+    observacoes: input.observacoes,
+    nbs: input.nbs,
+    localPrestacaoCodigoIbge: input.localPrestacaoCodigoIbge,
+    issRetido: false,
+    destacarTributosAproximados: false,
+    competencia: input.competencia,
+  });
+
+  return nota.id as string;
+}
+
 // Endereço do tomador não é obrigatório pra Notaas, mas sem ele a nota sai
 // sem cidade/UF — busca do cadastro do cliente quando existe, pra não
 // precisar perguntar de novo numa tela separada.
@@ -137,14 +226,26 @@ export async function tentarEmitir(
     clienteNome: string;
     clienteDocumento: string | null;
     clienteEndereco?: string | null;
+    clienteNumero?: string | null;
+    clienteComplemento?: string | null;
     clienteBairro?: string | null;
     clienteCidade?: string | null;
     clienteEstado?: string | null;
+    clienteCep?: string | null;
+    clientePais?: string | null;
+    tomadorInscricaoMunicipal?: string | null;
+    tomadorTelefone?: string | null;
+    tomadorEmail?: string | null;
     descricaoServico: string;
     valor: number;
     codigoServico: string | null;
     aliquotaIss: number | null;
     observacoes?: string | null;
+    nbs?: string | null;
+    localPrestacaoCodigoIbge?: string | null;
+    issRetido?: boolean;
+    destacarTributosAproximados?: boolean;
+    competencia?: string | null;
   }
 ) {
   const supabase = await createClient();
@@ -169,14 +270,26 @@ export async function tentarEmitir(
     clienteNome: dados.clienteNome,
     clienteDocumento: dados.clienteDocumento,
     clienteEndereco: dados.clienteEndereco,
+    clienteNumero: dados.clienteNumero,
+    clienteComplemento: dados.clienteComplemento,
     clienteBairro: dados.clienteBairro,
     clienteCidade: dados.clienteCidade,
     clienteEstado: dados.clienteEstado,
+    clienteCep: dados.clienteCep,
+    clientePais: dados.clientePais,
+    tomadorInscricaoMunicipal: dados.tomadorInscricaoMunicipal,
+    tomadorTelefone: dados.tomadorTelefone,
+    tomadorEmail: dados.tomadorEmail,
     descricaoServico: dados.descricaoServico,
     valor: dados.valor,
     codigoServico: dados.codigoServico,
     aliquotaIss: dados.aliquotaIss,
     observacoes: dados.observacoes,
+    nbs: dados.nbs,
+    localPrestacaoCodigoIbge: dados.localPrestacaoCodigoIbge,
+    issRetido: dados.issRetido,
+    destacarTributosAproximados: dados.destacarTributosAproximados,
+    competencia: dados.competencia,
   });
 
   if (!resultado.ok) {

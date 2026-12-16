@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { createServiceClient } from "@/lib/supabase/service";
+import { extrairNumeroNfse } from "@/lib/notaas";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,9 @@ function campo(obj: any, ...caminhos: string[]): string | null {
 // nota poderia fazer o nosso servidor buscar um endereço arbitrário
 // (SSRF) e guardar o resultado no nosso Storage público. Só aceita
 // domínios conhecidos da Notaas.
-const HOSTS_PDF_PERMITIDOS = ["storage.notaas.com.br", "platform.notaas.com.br"];
+// documents.notaas.com.br é o CDN confirmado na documentação (pdfUrl/xmlUrl);
+// os outros dois ficam como fallback caso a Notaas sirva de um host diferente.
+const HOSTS_PDF_PERMITIDOS = ["documents.notaas.com.br", "storage.notaas.com.br", "platform.notaas.com.br"];
 const TAMANHO_MAXIMO_PDF = 15 * 1024 * 1024; // 15MB — generoso pra um DANFSe, barra abuso
 const TAMANHO_MAXIMO_XML = 5 * 1024 * 1024; // XML da NFS-e é bem menor que o PDF
 
@@ -131,8 +134,13 @@ export async function POST(request: Request) {
   }
 
   if (evento === "nfse.issued" || evento === "nfse.documents_ready") {
-    const urlPdfNotaas = campo(body, "urlPdf", "data.urlPdf", "nfse.urlPdf", "url_pdf", "data.url_pdf");
-    const urlXmlNotaas = campo(body, "urlXml", "data.urlXml", "nfse.urlXml", "url_xml", "data.url_xml");
+    // Nomes confirmados contra docs.notaas.com.br/docs/endpoints — chNFSe é
+    // a chave de acesso de 50 posições, e numeroNfe no motor snnfse traz o
+    // identificador da DPS, não o número curto (ver extrairNumeroNfse).
+    const urlPdfNotaas = campo(body, "pdfUrl", "data.pdfUrl", "nfse.urlPdf", "url_pdf", "data.url_pdf");
+    const urlXmlNotaas = campo(body, "xmlUrl", "data.xmlUrl", "nfse.urlXml", "url_xml", "data.url_xml");
+    const chNfse = campo(body, "chNFSe", "data.chNFSe", "chaveAcesso", "data.chaveAcesso", "nfse.codigoVerificacao");
+    const numeroNfe = campo(body, "numeroNfe", "data.numeroNfe", "numeroNfse", "data.numeroNfse", "nfse.numero");
     const [urlPdf, urlXml] = await Promise.all([
       salvarArquivoPermanente(supabase, notaId, urlPdfNotaas, "pdf", "application/pdf", TAMANHO_MAXIMO_PDF),
       salvarArquivoPermanente(supabase, notaId, urlXmlNotaas, "xml", "application/xml", TAMANHO_MAXIMO_XML),
@@ -142,8 +150,8 @@ export async function POST(request: Request) {
       .update({
         status: "emitida",
         provider_id: providerId,
-        numero_nfse: campo(body, "numeroNfse", "data.numeroNfse", "numero", "data.numero", "nfse.numero"),
-        codigo_verificacao: campo(body, "chaveAcesso", "data.chaveAcesso", "chNFSe", "data.chNFSe", "codigoVerificacao", "data.codigoVerificacao", "nfse.codigoVerificacao"),
+        numero_nfse: extrairNumeroNfse(numeroNfe, chNfse),
+        codigo_verificacao: chNfse,
         url_pdf: urlPdf,
         url_xml: urlXml,
         erro_mensagem: null,
