@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { createServiceClient } from "@/lib/supabase/service";
-import { extrairNumeroNfse } from "@/lib/notaas";
+import { extrairNumeroNfse, consultarNfse } from "@/lib/notaas";
 
 export const dynamic = "force-dynamic";
 
@@ -139,8 +139,20 @@ export async function POST(request: Request) {
     // identificador da DPS, não o número curto (ver extrairNumeroNfse).
     const urlPdfNotaas = campo(body, "pdfUrl", "data.pdfUrl", "nfse.urlPdf", "url_pdf", "data.url_pdf");
     const urlXmlNotaas = campo(body, "xmlUrl", "data.xmlUrl", "nfse.urlXml", "url_xml", "data.url_xml");
-    const chNfse = campo(body, "chNFSe", "data.chNFSe", "chaveAcesso", "data.chaveAcesso", "nfse.codigoVerificacao");
-    const numeroNfe = campo(body, "numeroNfe", "data.numeroNfe", "numeroNfse", "data.numeroNfse", "nfse.numero");
+    let chNfse = campo(body, "chNFSe", "data.chNFSe", "chaveAcesso", "data.chaveAcesso", "nfse.codigoVerificacao");
+    let numeroNfe = campo(body, "numeroNfe", "data.numeroNfe", "numeroNfse", "data.numeroNfse", "nfse.numero");
+    // Na prática, o corpo do evento (ao menos nfse.documents_ready) às vezes só
+    // traz pdfUrl/xmlUrl, sem chNFSe/numeroNfe — mesmo documentados. Quando
+    // falta, consulta o status direto, que sempre traz os dois.
+    if ((!chNfse || !numeroNfe) && providerId) {
+      const consulta = await consultarNfse(providerId);
+      if (consulta.ok) {
+        numeroNfe = consulta.data.numeroNfse ?? numeroNfe;
+        chNfse = consulta.data.codigoVerificacao ?? chNfse;
+      } else {
+        console.warn("Webhook Notaas: falha ao consultar status pra completar número/chave", consulta.erro);
+      }
+    }
     const [urlPdf, urlXml] = await Promise.all([
       salvarArquivoPermanente(supabase, notaId, urlPdfNotaas, "pdf", "application/pdf", TAMANHO_MAXIMO_PDF),
       salvarArquivoPermanente(supabase, notaId, urlXmlNotaas, "xml", "application/xml", TAMANHO_MAXIMO_XML),

@@ -10,7 +10,7 @@ import {
   tentarEmitir,
   getClienteEndereco,
 } from "@/lib/notas-fiscais-core";
-import { cancelarNfse } from "@/lib/notaas";
+import { cancelarNfse, consultarNfse } from "@/lib/notaas";
 import { cpfCnpjValido } from "@/lib/cpf";
 import type { FormaPagamento } from "@/types";
 
@@ -211,6 +211,30 @@ export async function cancelarNotaFiscalAction(notaId: string, motivo: string) {
   }
 
   await supabase.from("notas_fiscais").update({ status: "cancelada" }).eq("id", notaId);
+  revalidatePath("/notas-fiscais");
+}
+
+// O webhook da Notaas às vezes só manda pdfUrl/xmlUrl no corpo do evento,
+// sem chNFSe/numeroNfe (apesar de documentados) — fica sem número pra
+// mostrar no card. Esse botão consulta /invoices/:id/status direto, que
+// sempre traz os dois campos.
+export async function sincronizarNumeroNotaFiscal(notaId: string) {
+  const supabase = await createClient();
+  const { data: nota, error } = await supabase
+    .from("notas_fiscais")
+    .select("provider_id")
+    .eq("id", notaId)
+    .single();
+  if (error || !nota?.provider_id) throw new Error("Nota fiscal sem identificador da Notaas");
+
+  const resultado = await consultarNfse(nota.provider_id);
+  if (!resultado.ok) throw new Error(resultado.erro);
+  if (!resultado.data.numeroNfse) throw new Error("A Notaas ainda não processou o número dessa nota");
+
+  await supabase
+    .from("notas_fiscais")
+    .update({ numero_nfse: resultado.data.numeroNfse, codigo_verificacao: resultado.data.codigoVerificacao })
+    .eq("id", notaId);
   revalidatePath("/notas-fiscais");
 }
 

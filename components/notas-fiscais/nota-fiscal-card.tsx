@@ -3,13 +3,18 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { FileText, FileCode, RefreshCw, Ban, Receipt, Wrench, ShoppingCart, FileSignature, Building2 } from "lucide-react";
+import { FileText, FileCode, RefreshCw, Ban, Receipt, Wrench, ShoppingCart, FileSignature, Building2, Hash } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { notaFiscalStatusMap, notaFiscalMotivoLabel } from "@/lib/notas-fiscais";
-import { reemitirNotaFiscal, cancelarNotaFiscalAction, marcarNotaFiscalComoDesejada } from "@/lib/notas-fiscais-actions";
+import {
+  reemitirNotaFiscal,
+  cancelarNotaFiscalAction,
+  marcarNotaFiscalComoDesejada,
+  sincronizarNumeroNotaFiscal,
+} from "@/lib/notas-fiscais-actions";
 import { EditarNotaFiscalDialog } from "@/components/notas-fiscais/editar-nota-fiscal-dialog";
 import type { NotaFiscal } from "@/types";
 
@@ -60,6 +65,17 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
     });
   }
 
+  function sincronizarNumero() {
+    startTransition(async () => {
+      try {
+        await sincronizarNumeroNotaFiscal(nota.id);
+        toast.success("Número da nota atualizado");
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Erro ao buscar número da nota");
+      }
+    });
+  }
+
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -102,6 +118,12 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
       )}
 
       {nota.numero_nfse && <p className="text-xs text-muted-foreground">Nota nº {nota.numero_nfse}</p>}
+      {nota.status === "emitida" && !nota.numero_nfse && nota.provider_id && (
+        <Button type="button" variant="ghost" size="sm" className="h-auto w-fit gap-1.5 p-0 text-xs text-muted-foreground" onClick={sincronizarNumero} disabled={isPending}>
+          <Hash className="size-3.5" />
+          {isPending ? "Buscando número..." : "Buscar número da nota"}
+        </Button>
+      )}
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
         {nota.url_pdf && (
