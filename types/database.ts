@@ -1409,6 +1409,7 @@ export interface Database {
         Row: {
           id: string;
           numero: number;
+          revisao: number;
           cliente_id: string;
           descricao: string | null;
           observacoes: string | null;
@@ -1432,6 +1433,7 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          revisao?: number;
           id?: string;
           numero?: number;
           cliente_id: string;
@@ -1455,6 +1457,7 @@ export interface Database {
           updated_at?: string;
         };
         Update: {
+          revisao?: number;
           id?: string;
           numero?: number;
           cliente_id?: string;

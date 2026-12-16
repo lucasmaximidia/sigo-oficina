@@ -193,3 +193,10 @@ export function descreverDispositivo(userAgent: string | null): string {
 
   return navegador ? `${sistema} · ${navegador}` : sistema;
 }
+
+// Número do orçamento como aparece para o cliente: "0068" ou, quando a
+// mesma OS já tem orçamento anterior, "0068-2", "0068-3"...
+export function numeroOrcamento(o: { numero: number; revisao?: number | null }): string {
+  const base = String(o.numero).padStart(4, "0");
+  return o.revisao && o.revisao > 1 ? `${base}-${o.revisao}` : base;
+}

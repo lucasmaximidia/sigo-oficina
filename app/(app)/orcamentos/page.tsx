@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 interface OrcamentoListRow {
   id: string;
   numero: number;
+  revisao: number;
   status: OrcamentoStatus;
   data_validade: string;
   desconto: number;
@@ -35,7 +36,7 @@ export default async function OrcamentosPage({
   const { data: orcamentos } = await supabase
     .from("orcamentos")
     .select<string, OrcamentoListRow>(
-      "id, numero, status, data_validade, desconto, created_at, clientes(nome), orcamento_itens(quantidade, valor_unitario)"
+      "id, numero, revisao, status, data_validade, desconto, created_at, clientes(nome), orcamento_itens(quantidade, valor_unitario)"
     )
     .eq("unidade", unidade)
     .order("created_at", { ascending: false });
@@ -49,6 +50,7 @@ export default async function OrcamentosPage({
     return {
       id: orc.id,
       numero: orc.numero,
+      revisao: orc.revisao,
       clienteNome: orc.clientes?.nome ?? "—",
       total,
       dataValidade: orc.data_validade,
