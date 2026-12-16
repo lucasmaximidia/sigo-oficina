@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ erro: "Não autenticado" }, { status: 401 });
   }
 
-  let body: { tempos?: unknown; carrinho_id?: string };
+  let body: { tempos?: unknown; carrinho_id?: string; valor_outro?: unknown; forma_outro?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -29,9 +29,6 @@ export async function POST(request: Request) {
   }
 
   const carrinhoId = typeof body.carrinho_id === "string" ? body.carrinho_id : null;
-  if (!carrinhoId) {
-    return NextResponse.json({ erro: "Escolha o carrinho" }, { status: 400 });
-  }
 
   let pedido;
   try {
@@ -40,14 +37,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ erro: error instanceof Error ? error.message : "Escolha pelo menos um tempo" }, { status: 400 });
   }
 
-  const { data: carrinho, error: carrinhoError } = await supabase
-    .from("kids_carrinhos")
-    .select("id")
-    .eq("id", carrinhoId)
-    .eq("ativo", true)
-    .single();
-  if (carrinhoError || !carrinho) {
-    return NextResponse.json({ erro: "Esse carrinho não está mais disponível" }, { status: 400 });
+  // Pagamento misto: parte em dinheiro/cartão (já confirmada pelo operador
+  // antes de chamar essa rota) e o restante em Pix — o valor cobrado aqui é
+  // só o restante, nunca o total do pedido.
+  let valorOutro: number | null = null;
+  let formaOutro: "dinheiro" | "maquininha" | null = null;
+  if (body.valor_outro !== undefined || body.forma_outro !== undefined) {
+    if (body.forma_outro !== "dinheiro" && body.forma_outro !== "maquininha") {
+      return NextResponse.json({ erro: "Forma de pagamento inválida" }, { status: 400 });
+    }
+    if (typeof body.valor_outro !== "number" || !Number.isFinite(body.valor_outro) || body.valor_outro <= 0 || body.valor_outro >= pedido.valorTotal) {
+      return NextResponse.json({ erro: "Valor inválido pro pagamento misto" }, { status: 400 });
+    }
+    valorOutro = Math.round(body.valor_outro * 100) / 100;
+    formaOutro = body.forma_outro;
+  }
+  const valorPix = valorOutro !== null ? Math.round((pedido.valorTotal - valorOutro) * 100) / 100 : pedido.valorTotal;
+
+  if (carrinhoId) {
+    const { data: carrinho, error: carrinhoError } = await supabase
+      .from("kids_carrinhos")
+      .select("id")
+      .eq("id", carrinhoId)
+      .eq("ativo", true)
+      .single();
+    if (carrinhoError || !carrinho) {
+      return NextResponse.json({ erro: "Esse carrinho não está mais disponível" }, { status: 400 });
+    }
   }
 
   // O operador só tem policy de INSERT em kids_pagamentos (sem UPDATE — a
@@ -64,9 +80,12 @@ export async function POST(request: Request) {
       tempo_min: pedido.tempoTotal,
       valor: pedido.valorTotal,
       itens: pedido.itens,
-      forma_pagamento: "pix",
+      forma_pagamento: valorOutro !== null ? "misto" : "pix",
       carrinho_id: carrinhoId,
       status: "aguardando",
+      valor_pix: valorOutro !== null ? valorPix : null,
+      valor_outro: valorOutro,
+      forma_outro: formaOutro,
     })
     .select("id")
     .single();
@@ -78,7 +97,7 @@ export async function POST(request: Request) {
     const descricaoItens = pedido.itens.map((i) => `${i.tempo_min}min`).join("+");
     const cobranca = await criarCobrancaPix({
       pagamentoId: pagamento.id,
-      valor: pedido.valorTotal,
+      valor: valorPix,
       descricao: `VoltCity KIDS – ${descricaoItens}`,
       expiraEmMinutos: QR_EXPIRA_MINUTOS,
     });

@@ -7,7 +7,8 @@ import type { ItemPedidoKids, KidsFormaPagamento } from "@/types";
 const FORMA_LABEL: Record<KidsFormaPagamento, string> = {
   pix: "Pix",
   dinheiro: "Dinheiro",
-  maquininha: "Maquininha",
+  maquininha: "Cartão",
+  misto: "Misto",
 };
 
 export interface PagamentoResumo {
@@ -15,6 +16,9 @@ export interface PagamentoResumo {
   tempo_min: number;
   valor: number;
   forma_pagamento: string;
+  valor_pix: number | null;
+  valor_outro: number | null;
+  forma_outro: "dinheiro" | "maquininha" | null;
   status: string;
   operador_nome: string | null;
   carrinho_nome: string | null;
@@ -30,16 +34,32 @@ export function ResumoKids({ pagamentosHoje, tituloDia }: { pagamentosHoje: Paga
   const pagos = pagamentosHoje.filter((p) => p.status === "pago");
   const totalGeral = pagos.reduce((soma, p) => soma + p.valor, 0);
   // O Mercado Pago desconta 0,49% de cada Pix recebido — "líquido" é o que
-  // cai de verdade na conta, pra bater com o extrato na conferência.
-  const valorLiquido = (p: Pick<PagamentoResumo, "forma_pagamento" | "valor">) =>
-    p.forma_pagamento === "pix" ? calcularValorLiquidoPix(p.valor) : p.valor;
+  // cai de verdade na conta, pra bater com o extrato na conferência. Num
+  // pagamento misto, só a parte que foi via Pix (valor_pix) sofre o desconto.
+  const valorLiquido = (p: Pick<PagamentoResumo, "forma_pagamento" | "valor" | "valor_pix" | "valor_outro">) => {
+    if (p.forma_pagamento === "pix") return calcularValorLiquidoPix(p.valor);
+    if (p.forma_pagamento === "misto") return calcularValorLiquidoPix(p.valor_pix ?? 0) + (p.valor_outro ?? 0);
+    return p.valor;
+  };
   const totalLiquido = pagos.reduce((soma, p) => soma + valorLiquido(p), 0);
-  const temPix = pagos.some((p) => p.forma_pagamento === "pix");
+  const temPix = pagos.some((p) => p.forma_pagamento === "pix" || p.forma_pagamento === "misto");
 
+  // Um pagamento misto entra na quebra "por forma" como duas partes (Pix +
+  // dinheiro/cartão), pra bater com o que realmente chegou em cada meio.
+  const somarForma = (mapa: Map<string, { qtd: number; total: number; totalLiquido: number }>, forma: string, total: number, totalLiq: number) => {
+    const atual = mapa.get(forma) ?? { qtd: 0, total: 0, totalLiquido: 0 };
+    mapa.set(forma, { qtd: atual.qtd + 1, total: atual.total + total, totalLiquido: atual.totalLiquido + totalLiq });
+  };
   const porForma = new Map<string, { qtd: number; total: number; totalLiquido: number }>();
   for (const p of pagos) {
-    const atual = porForma.get(p.forma_pagamento) ?? { qtd: 0, total: 0, totalLiquido: 0 };
-    porForma.set(p.forma_pagamento, { qtd: atual.qtd + 1, total: atual.total + p.valor, totalLiquido: atual.totalLiquido + valorLiquido(p) });
+    if (p.forma_pagamento === "misto") {
+      const valorPix = p.valor_pix ?? 0;
+      const valorOutro = p.valor_outro ?? 0;
+      somarForma(porForma, "pix", valorPix, calcularValorLiquidoPix(valorPix));
+      somarForma(porForma, p.forma_outro ?? "dinheiro", valorOutro, valorOutro);
+    } else {
+      somarForma(porForma, p.forma_pagamento, p.valor, valorLiquido(p));
+    }
   }
 
   const porOperador = new Map<string, { qtd: number; total: number }>();
@@ -127,6 +147,12 @@ export function ResumoKids({ pagamentosHoje, tituloDia }: { pagamentosHoje: Paga
                   {labelTempo(p)} · {formatCurrency(p.valor)}
                   {p.forma_pagamento === "pix" && (
                     <span className="font-normal text-muted-foreground"> (líquido {formatCurrency(calcularValorLiquidoPix(p.valor))})</span>
+                  )}
+                  {p.forma_pagamento === "misto" && (
+                    <span className="font-normal text-muted-foreground">
+                      {" "}
+                      ({formatCurrency(p.valor_pix ?? 0)} Pix + {formatCurrency(p.valor_outro ?? 0)} {FORMA_LABEL[p.forma_outro ?? "dinheiro"]})
+                    </span>
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">

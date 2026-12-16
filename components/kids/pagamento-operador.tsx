@@ -2,21 +2,25 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Banknote, CreditCard, QrCode, CheckCircle2, Copy, LogOut, X, RefreshCw, Minus, Plus } from "lucide-react";
+import { Banknote, CreditCard, QrCode, CheckCircle2, Copy, LogOut, X, RefreshCw, Minus, Plus, Split } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { criarPagamentoManualKids, verificarPagamentoPix } from "@/lib/kids-actions";
 import { logout } from "@/lib/auth-actions";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/utils";
-import type { ItemPedidoKids, KidsCarrinho, KidsFormaPagamento, KidsPreco } from "@/types";
+import type { ItemPedidoKids, KidsFormaPagamento, KidsPreco } from "@/types";
 
 const FORMA_LABEL: Record<KidsFormaPagamento, string> = {
   pix: "Pix",
   dinheiro: "Dinheiro",
-  maquininha: "Maquininha",
+  maquininha: "Cartão",
+  misto: "Misto",
 };
+
+type FormaOutroMisto = "dinheiro" | "maquininha";
 
 const STATUS_LABEL: Record<string, { label: string; variant: "success" | "warning" | "secondary" }> = {
   pago: { label: "Pago", variant: "success" },
@@ -49,7 +53,7 @@ interface PixDados {
   expiraEm: string;
 }
 
-type Etapa = "tempo" | "carrinho" | "forma" | "confirmar" | "sucesso" | "pix";
+type Etapa = "tempo" | "forma" | "confirmar" | "sucesso" | "misto" | "misto_confirmar" | "pix";
 type PixStatus = "gerando" | "aguardando" | "liberado" | "expirado" | "erro";
 
 const formatarHora = (iso: string) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -79,19 +83,20 @@ function resumoPedido(pedido: ItemPedidoKids[]) {
 
 export function PagamentoOperador({
   precos,
-  carrinhos,
   pagamentosHoje,
 }: {
   precos: KidsPreco[];
-  carrinhos: KidsCarrinho[];
   pagamentosHoje: PagamentoHoje[];
 }) {
   const [etapa, setEtapa] = useState<Etapa>("tempo");
   const [quantidades, setQuantidades] = useState<Record<string, number>>({});
   const [pedido, setPedido] = useState<ItemPedidoKids[] | null>(null);
-  const [carrinhoEscolhido, setCarrinhoEscolhido] = useState<KidsCarrinho | null>(null);
-  const [formaEscolhida, setFormaEscolhida] = useState<Exclude<KidsFormaPagamento, "pix"> | null>(null);
+  const [formaEscolhida, setFormaEscolhida] = useState<Exclude<KidsFormaPagamento, "pix" | "misto"> | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const [mistoValorOutroTexto, setMistoValorOutroTexto] = useState("");
+  const [mistoFormaOutro, setMistoFormaOutro] = useState<FormaOutroMisto | null>(null);
+  const [misto, setMisto] = useState<{ valorOutro: number; formaOutro: FormaOutroMisto } | null>(null);
 
   const [pixDados, setPixDados] = useState<PixDados | null>(null);
   const [pixStatus, setPixStatus] = useState<PixStatus>("gerando");
@@ -119,8 +124,10 @@ export function PagamentoOperador({
     setEtapa("tempo");
     setQuantidades({});
     setPedido(null);
-    setCarrinhoEscolhido(null);
     setFormaEscolhida(null);
+    setMistoValorOutroTexto("");
+    setMistoFormaOutro(null);
+    setMisto(null);
     setPixDados(null);
     pixDadosRef.current = null;
     setPixStatus("gerando");
@@ -130,16 +137,15 @@ export function PagamentoOperador({
     if (itensSelecionados.length === 0) return;
     const itens: ItemPedidoKids[] = itensSelecionados.flatMap((i) => Array(i.qtd).fill({ tempo_min: i.preco.tempo_min, valor: i.preco.valor }));
     setPedido(itens);
-    setEtapa("carrinho");
+    setEtapa("forma");
   }
 
   function confirmarRecebimento() {
-    if (!pedido || !carrinhoEscolhido || !formaEscolhida) return;
+    if (!pedido || !formaEscolhida) return;
     startTransition(async () => {
       try {
         const formData = new FormData();
         formData.set("tempos", JSON.stringify(pedido.map((i) => i.tempo_min)));
-        formData.set("carrinho_id", carrinhoEscolhido.id);
         formData.set("forma_pagamento", formaEscolhida);
         await criarPagamentoManualKids(formData);
         setEtapa("sucesso");
@@ -150,8 +156,7 @@ export function PagamentoOperador({
     });
   }
 
-  function gerarPix(pedidoAtual: ItemPedidoKids[]) {
-    if (!carrinhoEscolhido) return;
+  function gerarPix(pedidoAtual: ItemPedidoKids[], opcoesMisto?: { valorOutro: number; formaOutro: FormaOutroMisto }) {
     setEtapa("pix");
     setPixStatus("gerando");
     setPixDados(null);
@@ -162,7 +167,10 @@ export function PagamentoOperador({
         const resposta = await fetch("/api/kids/pix", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tempos: pedidoAtual.map((i) => i.tempo_min), carrinho_id: carrinhoEscolhido.id }),
+          body: JSON.stringify({
+            tempos: pedidoAtual.map((i) => i.tempo_min),
+            ...(opcoesMisto ? { valor_outro: opcoesMisto.valorOutro, forma_outro: opcoesMisto.formaOutro } : {}),
+          }),
         });
         const dados = await resposta.json();
         if (!resposta.ok) throw new Error(dados.erro ?? "Erro ao gerar cobrança Pix");
@@ -176,6 +184,18 @@ export function PagamentoOperador({
         toast.error(error instanceof Error ? error.message : "Erro ao gerar cobrança Pix");
       }
     })();
+  }
+
+  function continuarMisto() {
+    const valorOutro = Math.round(parseFloat(mistoValorOutroTexto.replace(",", ".")) * 100) / 100;
+    if (!pedidoResumido || !mistoFormaOutro || !Number.isFinite(valorOutro) || valorOutro <= 0 || valorOutro >= pedidoResumido.valorTotal) return;
+    setMisto({ valorOutro, formaOutro: mistoFormaOutro });
+    setEtapa("misto_confirmar");
+  }
+
+  function confirmarMisto() {
+    if (!pedido || !misto) return;
+    gerarPix(pedido, misto);
   }
 
   // Acompanha "aguardando -> pago" em tempo real, sem precisar recarregar a
@@ -347,7 +367,7 @@ export function PagamentoOperador({
             </div>
           )}
 
-          {etapa === "carrinho" && pedidoResumido && (
+          {etapa === "forma" && pedido && pedidoResumido && (
             <div className="flex flex-col gap-3">
               <button
                 type="button"
@@ -359,41 +379,6 @@ export function PagamentoOperador({
               </button>
               <p className="text-center text-sm text-muted-foreground">
                 {pedidoResumido.label} min · {formatCurrency(pedidoResumido.valorTotal)}
-              </p>
-              <p className="text-center text-sm font-medium">Qual carrinho?</p>
-              {carrinhos.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground">Nenhum carrinho cadastrado ainda.</p>
-              )}
-              {carrinhos.map((c) => (
-                <Button
-                  key={c.id}
-                  type="button"
-                  size="lg"
-                  variant="outline"
-                  className="h-16 text-lg"
-                  onClick={() => {
-                    setCarrinhoEscolhido(c);
-                    setEtapa("forma");
-                  }}
-                >
-                  {c.nome}
-                </Button>
-              ))}
-            </div>
-          )}
-
-          {etapa === "forma" && pedido && pedidoResumido && carrinhoEscolhido && (
-            <div className="flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={reiniciar}
-                className="mb-1 flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-4" />
-                Cancelar
-              </button>
-              <p className="text-center text-sm text-muted-foreground">
-                {pedidoResumido.label} min · {formatCurrency(pedidoResumido.valorTotal)} · {carrinhoEscolhido.nome}
               </p>
               <p className="text-center text-sm font-medium">Forma de pagamento</p>
               <Button type="button" size="lg" className="h-16 gap-2 text-lg" onClick={() => gerarPix(pedido)}>
@@ -413,10 +398,120 @@ export function PagamentoOperador({
                 <Banknote className="size-5" />
                 Dinheiro
               </Button>
-              <Button type="button" size="lg" variant="outline" className="h-16 gap-2 text-lg" disabled title="Indisponível no momento">
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                className="h-16 gap-2 text-lg"
+                onClick={() => {
+                  setFormaEscolhida("maquininha");
+                  setEtapa("confirmar");
+                }}
+              >
                 <CreditCard className="size-5" />
-                Maquininha
+                Cartão
               </Button>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                className="h-16 gap-2 text-lg"
+                onClick={() => {
+                  setMistoValorOutroTexto("");
+                  setMistoFormaOutro(null);
+                  setEtapa("misto");
+                }}
+              >
+                <Split className="size-5" />
+                Pagamento misto
+              </Button>
+            </div>
+          )}
+
+          {etapa === "misto" && pedidoResumido && (
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setEtapa("forma")}
+                className="mb-1 flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-4" />
+                Voltar
+              </button>
+              <p className="text-center text-sm text-muted-foreground">
+                Total {formatCurrency(pedidoResumido.valorTotal)} · dividido entre Pix e outra forma
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={mistoFormaOutro === "dinheiro" ? "default" : "outline"}
+                  className="h-12 flex-1 gap-1.5"
+                  onClick={() => setMistoFormaOutro("dinheiro")}
+                >
+                  <Banknote className="size-4" />
+                  Dinheiro
+                </Button>
+                <Button
+                  type="button"
+                  variant={mistoFormaOutro === "maquininha" ? "default" : "outline"}
+                  className="h-12 flex-1 gap-1.5"
+                  onClick={() => setMistoFormaOutro("maquininha")}
+                >
+                  <CreditCard className="size-4" />
+                  Cartão
+                </Button>
+              </div>
+              <label className="flex flex-col gap-1.5 text-sm font-medium">
+                Valor recebido em {mistoFormaOutro ? FORMA_LABEL[mistoFormaOutro] : "dinheiro/cartão"}
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  placeholder="0,00"
+                  value={mistoValorOutroTexto}
+                  onChange={(e) => setMistoValorOutroTexto(e.target.value)}
+                  className="h-12 text-lg"
+                />
+              </label>
+              {(() => {
+                const valorOutro = parseFloat(mistoValorOutroTexto.replace(",", "."));
+                if (!Number.isFinite(valorOutro) || valorOutro <= 0) return null;
+                const valorPix = Math.round((pedidoResumido.valorTotal - valorOutro) * 100) / 100;
+                if (valorPix <= 0) {
+                  return <p className="text-center text-sm text-destructive">O valor não pode ser maior ou igual ao total.</p>;
+                }
+                return (
+                  <p className="text-center text-sm text-muted-foreground">
+                    Resta <span className="font-display font-bold text-foreground">{formatCurrency(valorPix)}</span> via Pix
+                  </p>
+                );
+              })()}
+              <Button type="button" size="lg" disabled={!mistoFormaOutro} onClick={continuarMisto}>
+                Continuar
+              </Button>
+            </div>
+          )}
+
+          {etapa === "misto_confirmar" && pedidoResumido && misto && (
+            <div className="flex flex-col items-center gap-5 py-6 text-center">
+              <p className="text-lg">
+                Recebeu <span className="font-display text-2xl font-bold">{formatCurrency(misto.valorOutro)}</span>
+                <br />
+                em {FORMA_LABEL[misto.formaOutro]}?
+                <br />
+                <span className="text-sm text-muted-foreground">
+                  Resta {formatCurrency(Math.round((pedidoResumido.valorTotal - misto.valorOutro) * 100) / 100)} via Pix
+                </span>
+              </p>
+              <div className="flex w-full gap-3">
+                <Button type="button" variant="outline" size="lg" className="flex-1" onClick={() => setEtapa("misto")}>
+                  Não
+                </Button>
+                <Button type="button" size="lg" className="flex-1" onClick={confirmarMisto}>
+                  Sim
+                </Button>
+              </div>
             </div>
           )}
 
@@ -442,7 +537,6 @@ export function PagamentoOperador({
             <div className="flex flex-col items-center gap-3 py-10 text-center text-success">
               <CheckCircle2 className="size-16" />
               <p className="font-display text-2xl font-bold">PAGO ✓ {pedidoResumido.label} min</p>
-              {carrinhoEscolhido && <p className="text-sm font-medium opacity-80">{carrinhoEscolhido.nome}</p>}
             </div>
           )}
 
@@ -467,9 +561,16 @@ export function PagamentoOperador({
                   </button>
                   <p className="text-sm text-muted-foreground">
                     {pedidoResumido.label} min ·{" "}
-                    <span className="font-display font-bold text-foreground">{formatCurrency(pedidoResumido.valorTotal)}</span> ·{" "}
-                    {carrinhoEscolhido?.nome}
+                    <span className="font-display font-bold text-foreground">
+                      {formatCurrency(misto ? pedidoResumido.valorTotal - misto.valorOutro : pedidoResumido.valorTotal)}
+                    </span>
+                    {misto && <> via Pix</>}
                   </p>
+                  {misto && (
+                    <p className="text-xs text-muted-foreground">
+                      + {formatCurrency(misto.valorOutro)} já recebido em {FORMA_LABEL[misto.formaOutro]}
+                    </p>
+                  )}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={`data:image/png;base64,${pixDados.qrBase64}`}
@@ -494,14 +595,19 @@ export function PagamentoOperador({
                 <div className="flex flex-col items-center gap-3 py-10 text-success">
                   <CheckCircle2 className="size-16" />
                   <p className="font-display text-2xl font-bold">LIBERADO ✓ {pedidoResumido.label} min</p>
-                  {carrinhoEscolhido && <p className="text-sm font-medium opacity-80">{carrinhoEscolhido.nome}</p>}
+                  {misto && (
+                    <p className="text-sm font-medium opacity-80">
+                      {formatCurrency(pedidoResumido.valorTotal - misto.valorOutro)} Pix + {formatCurrency(misto.valorOutro)}{" "}
+                      {FORMA_LABEL[misto.formaOutro]}
+                    </p>
+                  )}
                 </div>
               )}
 
               {pixStatus === "expirado" && (
                 <div className="flex flex-col items-center gap-4 py-10">
                   <p className="text-muted-foreground">O QR Code expirou sem pagamento.</p>
-                  <Button type="button" onClick={() => pedido && gerarPix(pedido)}>
+                  <Button type="button" onClick={() => pedido && gerarPix(pedido, misto ?? undefined)}>
                     Gerar novo QR Code
                   </Button>
                   <button type="button" onClick={reiniciar} className="text-sm text-muted-foreground hover:text-foreground">
@@ -512,7 +618,7 @@ export function PagamentoOperador({
 
               {pixStatus === "erro" && (
                 <div className="flex flex-col items-center gap-4 py-10">
-                  <Button type="button" onClick={() => pedido && gerarPix(pedido)}>
+                  <Button type="button" onClick={() => pedido && gerarPix(pedido, misto ?? undefined)}>
                     Tentar novamente
                   </Button>
                   <button type="button" onClick={reiniciar} className="text-sm text-muted-foreground hover:text-foreground">

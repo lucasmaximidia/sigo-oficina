@@ -61,7 +61,7 @@ export type LocacaoCargaMotivo = "fim" | "queda_tensao" | "energia";
 export type NotaFiscalStatus = "pendente" | "emitida" | "erro" | "cancelada" | "nao_emitir";
 
 export type KidsRole = "admin" | "operador_kids";
-export type KidsFormaPagamento = "pix" | "dinheiro" | "maquininha";
+export type KidsFormaPagamento = "pix" | "dinheiro" | "maquininha" | "misto";
 export type KidsStatusPagamento = "aguardando" | "pago" | "expirado" | "cancelamento_solicitado" | "cancelado";
 
 export type EtiquetaTipo = "peca" | "os" | "autorizada";
@@ -2588,6 +2588,9 @@ export interface Database {
           pix_copia_cola: string | null;
           pix_qr_base64: string | null;
           pix_expira_em: string | null;
+          valor_pix: number | null;
+          valor_outro: number | null;
+          forma_outro: Exclude<KidsFormaPagamento, "pix" | "misto"> | null;
           created_at: string;
           pago_em: string | null;
           motivo_cancelamento: string | null;
@@ -2608,6 +2611,9 @@ export interface Database {
           pix_copia_cola?: string | null;
           pix_qr_base64?: string | null;
           pix_expira_em?: string | null;
+          valor_pix?: number | null;
+          valor_outro?: number | null;
+          forma_outro?: Exclude<KidsFormaPagamento, "pix" | "misto"> | null;
           created_at?: string;
           pago_em?: string | null;
           motivo_cancelamento?: string | null;
@@ -2628,6 +2634,9 @@ export interface Database {
           pix_copia_cola?: string | null;
           pix_qr_base64?: string | null;
           pix_expira_em?: string | null;
+          valor_pix?: number | null;
+          valor_outro?: number | null;
+          forma_outro?: Exclude<KidsFormaPagamento, "pix" | "misto"> | null;
           created_at?: string;
           pago_em?: string | null;
           motivo_cancelamento?: string | null;

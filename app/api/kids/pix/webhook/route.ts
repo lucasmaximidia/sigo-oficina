@@ -66,11 +66,13 @@ export async function POST(request: Request) {
 
     const { data: pagamento } = await service
       .from("kids_pagamentos")
-      .select("id, status, valor")
+      .select("id, status, valor, valor_pix")
       .eq("id", pagamentoId)
       .single();
 
-    const valorBate = pagamento ? Math.abs(statusMp.transactionAmount - pagamento.valor) < TOLERANCIA_VALOR : false;
+    // Num pagamento misto, a cobrança Pix é só da parte restante (valor_pix).
+    const valorEsperado = pagamento ? (pagamento.valor_pix ?? pagamento.valor) : null;
+    const valorBate = pagamento ? Math.abs(statusMp.transactionAmount - valorEsperado!) < TOLERANCIA_VALOR : false;
     if (pagamento && pagamento.status === "aguardando" && statusMp.status === "approved" && valorBate) {
       await service
         .from("kids_pagamentos")
