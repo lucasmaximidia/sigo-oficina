@@ -12,10 +12,11 @@
 // não foi confirmado contra a documentação (aba "Cancelar" não recebida
 // ainda) — ajuste se o formato real divergir.
 //
-// A Notaas não tem um campo dedicado de "observações"/"informações
-// complementares" na emissão — o único texto livre que chega na nota é
-// servico.descricao, então observações do operador são concatenadas ali
-// (ver emitirNfse).
+// As observações do operador vão em servico.informacoesComplementares —
+// campo dedicado da NFS-e (seção "Informações Complementares" do DANFSe),
+// separado de servico.descricao. Tentamos concatenar tudo em descricao
+// antes, mas isso fazia o texto aparecer colado à descrição do serviço
+// em vez da seção própria.
 //
 // Credenciais nunca ficam no banco nem no código: NOTAAS_API_KEY é lida
 // de variável de ambiente (configurada no Vercel, valor começando com
@@ -125,15 +126,19 @@ function normalizarStatus(status: unknown): NotaasNota["status"] {
 }
 
 // No motor snnfse (Padrão Nacional), o campo numeroNfe traz o identificador
-// da DPS ("NFS" + 50 dígitos), não o número curto da NFS-e — o número de
-// verdade (13 dígitos) tem que ser extraído das posições 24-36 da chave de
-// acesso (chNFSe, 50 posições). Nos demais motores, numeroNfe já vem certo.
-// Ver docs.notaas.com.br/docs/endpoints, seção "Número da NFS-e no Padrão
-// Nacional (snnfse)".
+// da DPS ("NFS" + chave de 50 posições — alfanumérica, não só dígitos,
+// confirmado em produção), não o número curto da NFS-e. O número de
+// verdade tem que ser extraído das posições 24-36 (13 dígitos) da chave de
+// acesso (chNFSe). Nos demais motores, numeroNfe já vem certo.
+// Conferido contra duas notas reais: chave
+// "...00000000029 2612016081SBO9" → número 29, e
+// "...00000000028 2612 01608F8HA7" → número 28 (bate com a ordem de
+// emissão). Ver docs.notaas.com.br/docs/endpoints, seção "Número da NFS-e
+// no Padrão Nacional (snnfse)".
 export function extrairNumeroNfse(numeroNfe: string | null, chNfse: string | null): string | null {
-  if (numeroNfe && /^NFS\d{50}$/.test(numeroNfe) && chNfse && chNfse.length === 50) {
+  if (numeroNfe && numeroNfe.startsWith("NFS") && chNfse && chNfse.length === 50) {
     const numeroCurto = chNfse.substring(23, 36);
-    return String(Number(numeroCurto));
+    if (/^\d+$/.test(numeroCurto)) return String(Number(numeroCurto));
   }
   return numeroNfe;
 }
@@ -195,7 +200,6 @@ function tomadorPayload(nome: string, documento: string | null, endereco?: Notaa
 }
 
 export async function emitirNfse(input: NotaasEmissaoInput): Promise<NotaasResultado<NotaasNota>> {
-  const descricao = input.observacoes ? `${input.descricaoServico}\n\n${input.observacoes}` : input.descricaoServico;
   const competencia = input.competencia || new Date().toISOString().slice(0, 7); // YYYY-MM
 
   const resultado = await notaasFetch<unknown>("/emitir", {
@@ -205,7 +209,8 @@ export async function emitirNfse(input: NotaasEmissaoInput): Promise<NotaasResul
       tomador: tomadorPayload(input.clienteNome, input.clienteDocumento, input),
       servico: {
         codigo: input.codigoServico || undefined,
-        descricao,
+        descricao: input.descricaoServico,
+        informacoesComplementares: input.observacoes || undefined,
         nbs: input.nbs || undefined,
         localPrestacao: input.localPrestacaoCodigoIbge || undefined,
       },
