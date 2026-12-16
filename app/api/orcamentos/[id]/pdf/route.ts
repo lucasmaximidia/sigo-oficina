@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { OrcamentoPdf } from "@/components/orcamentos/orcamento-pdf";
 import { OrcamentoVoltlabPdf } from "@/components/orcamentos/orcamento-voltlab-pdf";
 import type { Orcamento } from "@/types";
+import { numeroOrcamento } from "@/lib/utils";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,7 +65,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="orcamento-${String(orcamento.numero).padStart(4, "0")}.pdf"`,
+      "Content-Disposition": `inline; filename="orcamento-${numeroOrcamento(orcamento)}.pdf"`,
     },
   });
 }

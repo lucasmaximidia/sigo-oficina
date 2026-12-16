@@ -9,7 +9,7 @@ import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ResponsiveList } from "@/components/ui/responsive-list";
 import { FiltroOrdenacaoBar } from "@/components/ui/filtro-ordenacao-bar";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, numeroOrcamento } from "@/lib/utils";
 import { filtrarEOrdenar, type Ordenacao } from "@/lib/filtro-ordenacao";
 import { orcamentoStatusMap } from "@/lib/status";
 import type { OrcamentoStatus } from "@/types";
@@ -17,6 +17,7 @@ import type { OrcamentoStatus } from "@/types";
 export interface OrcamentoListItem {
   id: string;
   numero: number;
+  revisao?: number | null;
   clienteNome: string;
   total: number;
   dataValidade: string;
@@ -79,7 +80,7 @@ export function OrcamentosLista({ orcamentos }: { orcamentos: OrcamentoListItem[
             return (
               <TableRow key={orc.id}>
                 <TableCell className="font-semibold text-primary">
-                  <Link href={`/orcamentos/${orc.id}`}>#ORC-{String(orc.numero).padStart(4, "0")}</Link>
+                  <Link href={`/orcamentos/${orc.id}`}>#ORC-{numeroOrcamento(orc)}</Link>
                 </TableCell>
                 <TableCell className="font-medium text-foreground">{orc.clienteNome}</TableCell>
                 <TableCell className="font-medium text-foreground">{formatCurrency(orc.total)}</TableCell>
@@ -104,7 +105,7 @@ export function OrcamentosLista({ orcamentos }: { orcamentos: OrcamentoListItem[
                 className="flex items-center justify-between gap-3 p-4 active:bg-secondary/50"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-primary">#ORC-{String(orc.numero).padStart(4, "0")}</p>
+                  <p className="font-semibold text-primary">#ORC-{numeroOrcamento(orc)}</p>
                   <p className="truncate text-sm font-medium text-foreground">{orc.clienteNome}</p>
                   <p className="text-xs text-muted-foreground">Válido até {formatDate(orc.dataValidade)}</p>
                 </div>
