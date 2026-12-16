@@ -118,7 +118,7 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
       )}
 
       {nota.numero_nfse && <p className="text-xs text-muted-foreground">Nota nº {nota.numero_nfse}</p>}
-      {nota.status === "emitida" && !nota.numero_nfse && nota.provider_id && (
+      {nota.status === "emitida" && nota.provider_id && !/^\d+$/.test(nota.numero_nfse ?? "") && (
         <Button type="button" variant="ghost" size="sm" className="h-auto w-fit gap-1.5 p-0 text-xs text-muted-foreground" onClick={sincronizarNumero} disabled={isPending}>
           <Hash className="size-3.5" />
           {isPending ? "Buscando número..." : "Buscar número da nota"}
