@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { FileText, RefreshCw, Ban, Receipt, Wrench, ShoppingCart, FileSignature } from "lucide-react";
+import { FileText, FileCode, RefreshCw, Ban, Receipt, Wrench, ShoppingCart, FileSignature } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -108,6 +108,14 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
             <a href={nota.url_pdf} target="_blank" rel="noopener noreferrer">
               <FileText className="size-3.5" />
               Ver PDF
+            </a>
+          </Button>
+        )}
+        {nota.url_xml && (
+          <Button asChild type="button" variant="outline" size="sm">
+            <a href={nota.url_xml} target="_blank" rel="noopener noreferrer">
+              <FileCode className="size-3.5" />
+              Baixar XML
             </a>
           </Button>
         )}
