@@ -29,13 +29,13 @@ export function EditarNotaFiscalDialog({ nota }: { nota: NotaFiscal }) {
       return;
     }
     startTransition(async () => {
-      try {
-        await editarNotaFiscalAction(nota.id, { descricaoServico: descricao, observacoes: observacoes || null });
-        toast.success("Nota fiscal atualizada");
-        setOpen(false);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Erro ao atualizar nota fiscal");
+      const resultado = await editarNotaFiscalAction(nota.id, { descricaoServico: descricao, observacoes: observacoes || null });
+      if (!resultado.ok) {
+        toast.error(resultado.erro);
+        return;
       }
+      toast.success("Nota fiscal atualizada");
+      setOpen(false);
     });
   }
 
