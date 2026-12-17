@@ -235,13 +235,14 @@ export async function consultarNfse(providerId: string): Promise<NotaasResultado
   return { ok: true, data: parseNota(resultado.data) };
 }
 
-// Endpoint de cancelamento ainda não confirmado contra a documentação real
-// (não recebemos a aba "Cancelar") — segue o mesmo padrão /invoices/:id
-// dos outros dois endpoints já confirmados, mas pode precisar de ajuste.
+// Conferido contra docs.notaas.com.br/docs/endpoints, seção "Cancelar" — não
+// segue o padrão /invoices/:id dos outros dois endpoints (isso dava 404 em
+// produção): é POST /cancelar com invoiceId no corpo, não na URL. motivo tem
+// que ter 15-235 caracteres (ou a Notaas usa um texto padrão se vier vazio).
 export async function cancelarNfse(providerId: string, motivo: string): Promise<NotaasResultado<NotaasNota>> {
-  const resultado = await notaasFetch<unknown>(`/invoices/${providerId}/cancel`, {
+  const resultado = await notaasFetch<unknown>("/cancelar", {
     method: "POST",
-    body: JSON.stringify({ motivo }),
+    body: JSON.stringify({ invoiceId: providerId, motivo }),
   });
   if (!resultado.ok) return resultado;
   return { ok: true, data: parseNota(resultado.data) };
