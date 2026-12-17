@@ -23,7 +23,10 @@ interface OsClienteRow {
 // se a nota é obrigatória (pagamento em cartão/PIX) ou se o cliente foi
 // perguntado e respondeu (clienteDesejaNota só é usado quando não é
 // obrigatória).
-export async function criarNotaFiscalParaOs(osId: string, clienteDesejaNota: boolean | null) {
+export async function criarNotaFiscalParaOs(
+  osId: string,
+  clienteDesejaNota: boolean | null
+): Promise<{ ok: true } | { ok: false; erro: string }> {
   const supabase = await createClient();
 
   const { data: existente } = await supabase
@@ -32,16 +35,16 @@ export async function criarNotaFiscalParaOs(osId: string, clienteDesejaNota: boo
     .eq("os_id", osId)
     .neq("status", "cancelada")
     .maybeSingle();
-  if (existente) throw new Error("Essa OS já tem uma nota fiscal lançada.");
+  if (existente) return { ok: false, erro: "Essa OS já tem uma nota fiscal lançada." };
 
   const [{ data: os }, { data: pagamentos }] = await Promise.all([
     supabase.from("ordens_servico").select<string, OsClienteRow>("cliente_id, clientes(nome, cpf_cnpj)").eq("id", osId).single(),
     supabase.from("os_pagamentos").select<string, { forma_pagamento: FormaPagamento }>("forma_pagamento").eq("os_id", osId),
   ]);
-  if (!os?.clientes) throw new Error("Cliente da OS não encontrado");
+  if (!os?.clientes) return { ok: false, erro: "Cliente da OS não encontrado" };
 
   const { total } = await getOsTotais(osId);
-  if (total <= 0) throw new Error("OS sem valor — nada a notear");
+  if (total <= 0) return { ok: false, erro: "OS sem valor — nada a notear" };
 
   await criarNotaFiscalComDecisao({
     origem: "os",
@@ -56,6 +59,7 @@ export async function criarNotaFiscalParaOs(osId: string, clienteDesejaNota: boo
 
   revalidatePath(`/ordens-servico/${osId}`);
   revalidatePath("/notas-fiscais");
+  return { ok: true };
 }
 
 // Nota avulsa: criada manualmente, sem vínculo com OS/venda — sempre que o
@@ -66,9 +70,9 @@ export async function criarNotaFiscalAvulsa(input: {
   clienteDocumento: string | null;
   valor: number;
   observacoes?: string | null;
-}) {
-  if (!input.clienteNome.trim()) throw new Error("Informe o nome do cliente");
-  if (input.valor <= 0) throw new Error("Informe um valor válido");
+}): Promise<{ ok: true } | { ok: false; erro: string }> {
+  if (!input.clienteNome.trim()) return { ok: false, erro: "Informe o nome do cliente" };
+  if (input.valor <= 0) return { ok: false, erro: "Informe um valor válido" };
 
   await criarNotaFiscal({
     origem: "avulsa",
@@ -81,9 +85,10 @@ export async function criarNotaFiscalAvulsa(input: {
   });
 
   revalidatePath("/notas-fiscais");
+  return { ok: true };
 }
 
-export async function reemitirNotaFiscal(notaId: string) {
+export async function reemitirNotaFiscal(notaId: string): Promise<{ ok: true } | { ok: false; erro: string }> {
   const supabase = await createClient();
   const { data: nota, error } = await supabase
     .from("notas_fiscais")
@@ -92,7 +97,7 @@ export async function reemitirNotaFiscal(notaId: string) {
     )
     .eq("id", notaId)
     .single();
-  if (error || !nota) throw new Error("Nota fiscal não encontrada");
+  if (error || !nota) return { ok: false, erro: "Nota fiscal não encontrada" };
 
   const [{ data: config }, endereco] = await Promise.all([
     supabase.from("configuracoes").select("nfse_codigo_servico, nfse_aliquota_iss").eq("id", 1).single(),
@@ -132,6 +137,7 @@ export async function reemitirNotaFiscal(notaId: string) {
   });
 
   revalidatePath("/notas-fiscais");
+  return { ok: true };
 }
 
 // Nota pra autorizada: CNPJ digitado na hora (nunca ligado ao cadastro de
@@ -178,14 +184,14 @@ export async function criarNotaFiscalAutorizadaAction(input: {
 export async function editarNotaFiscalAction(
   notaId: string,
   input: { descricaoServico: string; observacoes: string | null }
-) {
-  if (!input.descricaoServico.trim()) throw new Error("Informe a descrição do serviço");
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  if (!input.descricaoServico.trim()) return { ok: false, erro: "Informe a descrição do serviço" };
 
   const supabase = await createClient();
   const { data: nota, error } = await supabase.from("notas_fiscais").select("status").eq("id", notaId).single();
-  if (error || !nota) throw new Error("Nota fiscal não encontrada");
+  if (error || !nota) return { ok: false, erro: "Nota fiscal não encontrada" };
   if (nota.status === "emitida" || nota.status === "cancelada") {
-    throw new Error("Essa nota já foi emitida/cancelada — não dá pra editar, só reemitir uma nova se precisar.");
+    return { ok: false, erro: "Essa nota já foi emitida/cancelada — não dá pra editar, só reemitir uma nova se precisar." };
   }
 
   await supabase
@@ -194,61 +200,67 @@ export async function editarNotaFiscalAction(
     .eq("id", notaId);
 
   revalidatePath("/notas-fiscais");
+  return { ok: true };
 }
 
-export async function cancelarNotaFiscalAction(notaId: string, motivo: string) {
+export async function cancelarNotaFiscalAction(
+  notaId: string,
+  motivo: string
+): Promise<{ ok: true } | { ok: false; erro: string }> {
   const supabase = await createClient();
   const { data: nota, error } = await supabase
     .from("notas_fiscais")
     .select("status, provider_id")
     .eq("id", notaId)
     .single();
-  if (error || !nota) throw new Error("Nota fiscal não encontrada");
+  if (error || !nota) return { ok: false, erro: "Nota fiscal não encontrada" };
 
   if (nota.status === "emitida" && nota.provider_id) {
     const resultado = await cancelarNfse(nota.provider_id, motivo);
-    if (!resultado.ok) throw new Error(resultado.erro);
+    if (!resultado.ok) return { ok: false, erro: resultado.erro };
   }
 
   await supabase.from("notas_fiscais").update({ status: "cancelada" }).eq("id", notaId);
   revalidatePath("/notas-fiscais");
+  return { ok: true };
 }
 
 // O webhook da Notaas às vezes só manda pdfUrl/xmlUrl no corpo do evento,
 // sem chNFSe/numeroNfe (apesar de documentados) — fica sem número pra
 // mostrar no card. Esse botão consulta /invoices/:id/status direto, que
 // sempre traz os dois campos.
-export async function sincronizarNumeroNotaFiscal(notaId: string) {
+export async function sincronizarNumeroNotaFiscal(notaId: string): Promise<{ ok: true } | { ok: false; erro: string }> {
   const supabase = await createClient();
   const { data: nota, error } = await supabase
     .from("notas_fiscais")
     .select("provider_id")
     .eq("id", notaId)
     .single();
-  if (error || !nota?.provider_id) throw new Error("Nota fiscal sem identificador da Notaas");
+  if (error || !nota?.provider_id) return { ok: false, erro: "Nota fiscal sem identificador da Notaas" };
 
   const resultado = await consultarNfse(nota.provider_id);
-  if (!resultado.ok) throw new Error(resultado.erro);
-  if (!resultado.data.numeroNfse) throw new Error("A Notaas ainda não processou o número dessa nota");
+  if (!resultado.ok) return { ok: false, erro: resultado.erro };
+  if (!resultado.data.numeroNfse) return { ok: false, erro: "A Notaas ainda não processou o número dessa nota" };
 
   await supabase
     .from("notas_fiscais")
     .update({ numero_nfse: resultado.data.numeroNfse, codigo_verificacao: resultado.data.codigoVerificacao })
     .eq("id", notaId);
   revalidatePath("/notas-fiscais");
+  return { ok: true };
 }
 
 // O cliente marcou como "não emitir" por engano, ou mudou de ideia — volta
 // pra pendente e já tenta emitir.
-export async function marcarNotaFiscalComoDesejada(notaId: string) {
+export async function marcarNotaFiscalComoDesejada(notaId: string): Promise<{ ok: true } | { ok: false; erro: string }> {
   const supabase = await createClient();
   const { data: nota, error } = await supabase
     .from("notas_fiscais")
     .select("cliente_id, cliente_nome, cliente_documento, descricao_servico, valor, status, observacoes")
     .eq("id", notaId)
     .single();
-  if (error || !nota) throw new Error("Nota fiscal não encontrada");
-  if (nota.status !== "nao_emitir") throw new Error("Essa nota não está marcada como 'não emitir'");
+  if (error || !nota) return { ok: false, erro: "Nota fiscal não encontrada" };
+  if (nota.status !== "nao_emitir") return { ok: false, erro: "Essa nota não está marcada como 'não emitir'" };
 
   const [{ data: config }, endereco] = await Promise.all([
     supabase.from("configuracoes").select("nfse_codigo_servico, nfse_aliquota_iss").eq("id", 1).single(),
@@ -274,4 +286,5 @@ export async function marcarNotaFiscalComoDesejada(notaId: string) {
   });
 
   revalidatePath("/notas-fiscais");
+  return { ok: true };
 }

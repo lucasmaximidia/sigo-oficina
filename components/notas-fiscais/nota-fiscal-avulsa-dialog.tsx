@@ -72,19 +72,24 @@ export function NotaFiscalAvulsaDialog({ clientes }: { clientes: ClienteBusca[] 
         if (clienteId) {
           await atualizarDocumentoCliente(clienteId, { nome: busca, cpfCnpj: documento });
         }
-        await criarNotaFiscalAvulsa({
-          clienteId,
-          clienteNome: busca,
-          clienteDocumento: documento,
-          valor,
-          observacoes: observacoes || null,
-        });
-        toast.success("Nota fiscal avulsa lançada");
-        setOpen(false);
-        limpar();
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Erro ao lançar nota fiscal");
+        toast.error(error instanceof Error ? error.message : "Erro ao atualizar cliente");
+        return;
       }
+      const resultado = await criarNotaFiscalAvulsa({
+        clienteId,
+        clienteNome: busca,
+        clienteDocumento: documento,
+        valor,
+        observacoes: observacoes || null,
+      });
+      if (!resultado.ok) {
+        toast.error(resultado.erro);
+        return;
+      }
+      toast.success("Nota fiscal avulsa lançada");
+      setOpen(false);
+      limpar();
     });
   }
 

@@ -40,48 +40,48 @@ export function OsNotaFiscal({
 
   function decidir(desejaNota: boolean | null) {
     startTransition(async () => {
-      try {
-        await criarNotaFiscalParaOs(osId, desejaNota);
-        toast.success(desejaNota === false ? "Registrado: cliente não quis nota fiscal" : "Nota fiscal em processamento");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Erro ao lançar nota fiscal");
+      const resultado = await criarNotaFiscalParaOs(osId, desejaNota);
+      if (!resultado.ok) {
+        toast.error(resultado.erro);
+        return;
       }
+      toast.success(desejaNota === false ? "Registrado: cliente não quis nota fiscal" : "Nota fiscal em processamento");
     });
   }
 
   function reemitir() {
     if (!nota) return;
     startTransition(async () => {
-      try {
-        await reemitirNotaFiscal(nota.id);
-        toast.success("Reenviado para emissão");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Erro ao reemitir nota fiscal");
+      const resultado = await reemitirNotaFiscal(nota.id);
+      if (!resultado.ok) {
+        toast.error(resultado.erro);
+        return;
       }
+      toast.success("Reenviado para emissão");
     });
   }
 
   function cancelar() {
     if (!nota) return;
     startTransition(async () => {
-      try {
-        await cancelarNotaFiscalAction(nota.id, "Cancelada pelo operador");
-        toast.success("Nota fiscal cancelada");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Erro ao cancelar nota fiscal");
+      const resultado = await cancelarNotaFiscalAction(nota.id, "Cancelada pelo operador");
+      if (!resultado.ok) {
+        toast.error(resultado.erro);
+        return;
       }
+      toast.success("Nota fiscal cancelada");
     });
   }
 
   function marcarDesejada() {
     if (!nota) return;
     startTransition(async () => {
-      try {
-        await marcarNotaFiscalComoDesejada(nota.id);
-        toast.success("Nota fiscal em processamento");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Erro ao emitir nota fiscal");
+      const resultado = await marcarNotaFiscalComoDesejada(nota.id);
+      if (!resultado.ok) {
+        toast.error(resultado.erro);
+        return;
       }
+      toast.success("Nota fiscal em processamento");
     });
   }
 
