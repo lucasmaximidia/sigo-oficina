@@ -139,6 +139,16 @@ export async function POST(request: Request) {
     // identificador da DPS, não o número curto (ver extrairNumeroNfse).
     const urlPdfNotaas = campo(body, "pdfUrl", "data.pdfUrl", "nfse.urlPdf", "url_pdf", "data.url_pdf");
     const urlXmlNotaas = campo(body, "xmlUrl", "data.xmlUrl", "nfse.urlXml", "url_xml", "data.url_xml");
+    // Não existe um evento dedicado pra "cancelamento concluído" — a Notaas
+    // reusa nfse.documents_ready, mas com cancelXmlUrl preenchido (vazio nos
+    // eventos normais de emissão). Sem checar isso, esse update forçava o
+    // status de volta pra "emitida" numa nota que o operador já tinha
+    // cancelado pelo botão (ou direto no painel da Notaas).
+    const cancelXmlUrlNotaas = campo(body, "cancelXmlUrl", "data.cancelXmlUrl");
+    if (cancelXmlUrlNotaas) {
+      await supabase.from("notas_fiscais").update({ status: "cancelada", webhook_bruto: body }).eq("id", notaId);
+      return NextResponse.json({ ok: true });
+    }
     let chNfse = campo(body, "chNFSe", "data.chNFSe", "chaveAcesso", "data.chaveAcesso", "nfse.codigoVerificacao");
     let numeroNfe = campo(body, "numeroNfe", "data.numeroNfe", "numeroNfse", "data.numeroNfse", "nfse.numero");
     // Na prática, o corpo do evento (ao menos nfse.documents_ready) às vezes só
