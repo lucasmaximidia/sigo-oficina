@@ -33,6 +33,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const cliente = laudo.ordens_servico?.clientes ?? null;
   const cidadeUf = cliente ? [cliente.cidade, cliente.estado].filter(Boolean).join(" / ") || null : null;
 
+  // Curva de descarga do teste de bancada vinculado (se houver) — gráfico
+  // na página 1 do laudo (ver CurvaDescarga em components/voltlab/laudo-pdf.tsx).
+  const { data: teste } = await supabase.from("voltlab_testes").select("id").eq("laudo_id", id).maybeSingle();
+  const { data: leituras } = teste
+    ? await supabase.from("voltlab_testes_leituras").select("t_s, tensao_v").eq("teste_id", teste.id).order("t_s", { ascending: true })
+    : { data: null };
+
   const buffer = await renderToBuffer(
     LaudoPdf({
       laudo,
@@ -40,6 +47,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       clienteNome: cliente?.nome ?? "Cliente",
       clienteTelefone: cliente?.telefone ?? null,
       clienteCidadeUf: cidadeUf,
+      leituras: leituras ?? [],
     })
   );
 

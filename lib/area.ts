@@ -33,5 +33,9 @@ export function homeDaArea(area: Area): string {
 export function resolverArea(pathname: string, cookieArea: string | undefined | null): Area {
   if (pathname === "/locacao" || pathname.startsWith("/locacao/")) return "locacao";
   if (pathname === "/pessoal" || pathname.startsWith("/pessoal/")) return "pessoal";
+  // /voltlab/testes (testador de baterias) só existe na VoltLab — tem rota
+  // própria (não é reaproveitada pela Oficina como OS/orçamentos/laudos),
+  // então força a área independente do cookie, como Locação e Pessoal.
+  if (pathname === "/voltlab" || pathname.startsWith("/voltlab/")) return "voltlab";
   return cookieArea === "voltlab" ? "voltlab" : "oficina";
 }

@@ -12,6 +12,7 @@ import {
   Receipt,
   BarChart3,
   FileCheck2,
+  BatteryCharging,
   type LucideIcon,
 } from "lucide-react";
 
@@ -49,6 +50,7 @@ export const VOLTLAB_NAV_ITEMS: NavItem[] = [
   { href: "/ordens-servico", label: "OS", icon: Wrench },
   { href: "/orcamentos", label: "Orçamentos", icon: FileText },
   { href: "/laudos", label: "Laudos", icon: FileCheck2 },
+  { href: "/voltlab/testes", label: "Testes", icon: BatteryCharging },
   { href: "/pdv", label: "PDV", icon: ShoppingCart },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/estoque", label: "Estoque", icon: Boxes },

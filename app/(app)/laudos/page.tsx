@@ -12,11 +12,13 @@ export const dynamic = "force-dynamic";
 
 interface LaudoLista {
   id: string;
-  numero: number;
+  numero: number | null;
+  avulso_numero: number | null;
   data_teste: string;
   conclusao: VoltlabLaudoConclusao | null;
   equipamento_tipo: string | null;
   ordens_servico: { numero: number; clientes: { nome: string } | null } | null;
+  voltlab_testes: { id: string }[] | null;
 }
 
 const CONCLUSAO_BADGE: Record<VoltlabLaudoConclusao, { label: string; variant: "success" | "warning" | "secondary" | "destructive" }> = {
@@ -30,7 +32,9 @@ export default async function LaudosPage() {
   const supabase = await createClient();
   const { data: laudosBrutos } = await supabase
     .from("voltlab_laudos")
-    .select<string, LaudoLista>("id, numero, data_teste, conclusao, equipamento_tipo, ordens_servico(numero, clientes(nome))")
+    .select<string, LaudoLista>(
+      "id, numero, avulso_numero, data_teste, conclusao, equipamento_tipo, ordens_servico(numero, clientes(nome)), voltlab_testes(id)"
+    )
     .order("created_at", { ascending: false });
 
   // Pendentes (sem conclusão) primeiro: é o que ainda precisa ir pra bancada.
@@ -42,15 +46,21 @@ export default async function LaudosPage() {
 
       <Card className="p-0">
         <div className="flex flex-col divide-y divide-border">
-          {(laudos ?? []).map((laudo) => (
+          {(laudos ?? []).map((laudo) => {
+            const testeId = laudo.voltlab_testes?.[0]?.id;
+            return (
             <Link
               key={laudo.id}
-              href={`/laudos/${laudo.id}`}
+              href={laudo.ordens_servico ? `/laudos/${laudo.id}` : testeId ? `/voltlab/testes/${testeId}` : `/laudos/${laudo.id}`}
               className="flex items-center gap-3 p-4 transition-colors hover:bg-secondary/50"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold text-foreground">Laudo #{String(laudo.numero).padStart(4, "0")}</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {laudo.ordens_servico
+                      ? `Laudo #${String(laudo.numero).padStart(4, "0")}`
+                      : `Avulso ${String(laudo.avulso_numero ?? 0).padStart(2, "0")}`}
+                  </p>
                   {laudo.conclusao ? (
                     <Badge variant={CONCLUSAO_BADGE[laudo.conclusao].variant}>{CONCLUSAO_BADGE[laudo.conclusao].label}</Badge>
                   ) : (
@@ -66,7 +76,8 @@ export default async function LaudosPage() {
               </div>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </Link>
-          ))}
+            );
+          })}
         </div>
         {(laudos ?? []).length === 0 && (
           <EmptyState

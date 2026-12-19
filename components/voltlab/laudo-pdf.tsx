@@ -1,6 +1,24 @@
-import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, View, Text, Image, StyleSheet, Svg, Polyline, Line } from "@react-pdf/renderer";
 import { formatDate as formatDatePdf } from "@/lib/utils";
 import type { VoltlabLaudo, ConfiguracaoUnidade } from "@/types";
+
+export interface LeituraCurva {
+  t_s: number;
+  tensao_v: number | null;
+}
+
+// Satori/react-pdf não tem limite técnico de pontos, mas um teste de
+// algumas horas (~5s por leitura) pode passar de mil pontos — reduz pra no
+// máximo 250 (sempre incluindo o primeiro e o último) só pra manter o SVG
+// leve, sem perder o formato da curva.
+function reduzirLeituras(leituras: LeituraCurva[], maxPontos = 250): LeituraCurva[] {
+  if (leituras.length <= maxPontos) return leituras;
+  const passo = Math.ceil(leituras.length / maxPontos);
+  const reduzidas = leituras.filter((_, i) => i % passo === 0);
+  const ultima = leituras[leituras.length - 1];
+  if (reduzidas[reduzidas.length - 1] !== ultima) reduzidas.push(ultima);
+  return reduzidas;
+}
 
 const cores = {
   lima: "#b6f23a",
@@ -149,6 +167,56 @@ function Checkbox({ checked, label }: { checked: boolean; label: string }) {
   );
 }
 
+// Evidência visual da descarga (tensão × tempo), com linha tracejada na
+// tensão de corte — mesmo espírito do gráfico ao vivo (ver
+// components/voltlab/curva-descarga-chart.tsx), mas em SVG estático do
+// @react-pdf/renderer em vez de interativo.
+function CurvaDescarga({ leituras, corteV }: { leituras: LeituraCurva[]; corteV: number | null }) {
+  const validas = reduzirLeituras(leituras).filter(
+    (p): p is { t_s: number; tensao_v: number } => p.tensao_v !== null
+  );
+  if (validas.length < 2) return null;
+
+  const w = 500;
+  const h = 110;
+  const padL = 30;
+  const padR = 6;
+  const padT = 6;
+  const padB = 14;
+  const areaW = w - padL - padR;
+  const areaH = h - padT - padB;
+
+  const tMin = validas[0].t_s;
+  const tMax = validas[validas.length - 1].t_s;
+  const tensoes = validas.map((p) => p.tensao_v);
+  const vMinDados = Math.min(...tensoes, corteV ?? Infinity);
+  const vMaxDados = Math.max(...tensoes);
+  const folga = Math.max((vMaxDados - vMinDados) * 0.08, 0.1);
+  const vMin = vMinDados - folga;
+  const vMax = vMaxDados + folga;
+
+  const x = (t: number) => padL + (tMax > tMin ? ((t - tMin) / (tMax - tMin)) * areaW : 0);
+  const y = (v: number) => padT + areaH - ((v - vMin) / (vMax - vMin)) * areaH;
+
+  const pontos = validas.map((p) => `${x(p.t_s).toFixed(1)},${y(p.tensao_v).toFixed(1)}`).join(" ");
+
+  return (
+    <View style={[styles.campoFull, { marginBottom: 12 }]}>
+      <Text style={styles.campoLabel}>Curva de descarga (tensão × tempo)</Text>
+      <View style={{ borderWidth: 1, borderColor: cores.borda, borderRadius: 5, padding: 4 }}>
+        <Svg width={w} height={h}>
+          <Line x1={padL} y1={padT} x2={padL} y2={h - padB} stroke={cores.borda} strokeWidth={1} />
+          <Line x1={padL} y1={h - padB} x2={w - padR} y2={h - padB} stroke={cores.borda} strokeWidth={1} />
+          {corteV != null && corteV >= vMin && corteV <= vMax && (
+            <Line x1={padL} y1={y(corteV)} x2={w - padR} y2={y(corteV)} stroke={cores.critica} strokeWidth={1} strokeDasharray="3,2" />
+          )}
+          <Polyline points={pontos} fill="none" stroke={cores.preto} strokeWidth={1.5} />
+        </Svg>
+      </View>
+    </View>
+  );
+}
+
 function Marca({ config }: { config: ConfiguracaoUnidade }) {
   return (
     <View style={styles.marcaBloco}>
@@ -209,12 +277,14 @@ export function LaudoPdf({
   clienteNome,
   clienteTelefone,
   clienteCidadeUf,
+  leituras = [],
 }: {
   laudo: VoltlabLaudo;
   config: ConfiguracaoUnidade;
   clienteNome: string;
   clienteTelefone: string | null;
   clienteCidadeUf: string | null;
+  leituras?: LeituraCurva[];
 }) {
   const equipamentoLabel =
     laudo.equipamento_tipo === "outro" ? laudo.equipamento_tipo_outro || "Outro" : laudo.equipamento_tipo;
@@ -342,6 +412,9 @@ export function LaudoPdf({
               <Text style={styles.destaqueValorClaro}>{percentualNominal != null ? `${percentualNominal.toFixed(0)}%` : "—"}</Text>
             </View>
           </View>
+
+          <CurvaDescarga leituras={leituras} corteV={laudo.tensao_corte} />
+
           <Text style={[styles.campoLabel, { marginBottom: 5 }]}>O teste foi encerrado por</Text>
           <View style={[styles.checkRow, { marginBottom: 12 }]}>
             {(["corte_tensao", "protecao_bms", "outro"] as const).map((opcao) => (

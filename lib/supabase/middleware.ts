@@ -21,6 +21,10 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholde
 // app/api/cron/notificacoes/route.ts) e sem essa liberação aqui o Cron
 // sempre caía no redirect pro login em vez de rodar. /api/kids/pix/webhook é
 // a mesma situação, mas pro Mercado Pago (confirmação de pagamento Pix).
+// /api/voltlab/testador é o testador de baterias (placa ESP32 na bancada),
+// que não tem login — autentica com uma chave fixa própria (TESTADOR_KEY),
+// verificada dentro da própria rota. /laudo é a página pública do laudo
+// técnico (QR code na etiqueta impressa), igual à verificação de garantia.
 const ROTAS_PUBLICAS = [
   "/login",
   "/",
@@ -29,10 +33,12 @@ const ROTAS_PUBLICAS = [
   "/garantias/consultar",
   "/locacao/contrato",
   "/locacao/renovar",
+  "/laudo",
   "/api/locacao",
   "/api/webhooks",
   "/api/cron",
   "/api/kids/pix/webhook",
+  "/api/voltlab/testador",
 ];
 
 function isRotaPublica(pathname: string) {

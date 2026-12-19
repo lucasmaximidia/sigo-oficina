@@ -74,7 +74,7 @@ export default async function NovoOrcamentoPage({
           numeroOs={laudo.ordens_servico.numero}
           clienteNome={laudo.ordens_servico.clientes?.nome ?? "Cliente"}
           laudoId={laudo.id}
-          laudoNumero={laudo.numero}
+          laudoNumero={laudo.numero ?? undefined}
           defaultEquipamento={equipamentoLaudo ?? undefined}
           defaultBateriaResumo={montarResumoBateria(laudo)}
           defaultResumoDiagnostico={laudo.o_que_encontramos ?? undefined}

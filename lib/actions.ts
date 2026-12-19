@@ -1756,6 +1756,27 @@ export async function updateConfiguracoesEmpresa(formData: FormData) {
   revalidatePath("/configuracoes");
 }
 
+// Faixas de saúde (verde/amarela) que o testador de baterias usa pra
+// recalcular o resultado no finalizar, e o id do testador físico (hoje só
+// "bancada-1") — ver app/api/voltlab/testador/route.ts.
+export async function updateConfiguracoesVoltlabTestador(formData: FormData) {
+  const supabase = await createClient();
+  const faixaVerde = num(formData, "voltlab_faixa_verde_pct");
+  const faixaAmarela = num(formData, "voltlab_faixa_amarela_pct");
+  if (faixaVerde <= faixaAmarela) throw new Error("A faixa verde precisa ser maior que a faixa amarela");
+
+  const { error } = await supabase
+    .from("configuracoes_unidade")
+    .update({
+      voltlab_faixa_verde_pct: faixaVerde,
+      voltlab_faixa_amarela_pct: faixaAmarela,
+      voltlab_testador_id: str(formData, "voltlab_testador_id") ?? "bancada-1",
+    })
+    .eq("unidade", "voltlab");
+  if (error) throw new Error(error.message);
+  revalidatePath("/configuracoes");
+}
+
 export async function uploadLogoEmpresa(formData: FormData) {
   const supabase = await createClient();
   const file = formData.get("logo");

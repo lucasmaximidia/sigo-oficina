@@ -14,6 +14,14 @@ export function formatCurrency(value: number) {
   }).format(value);
 }
 
+// "1h23min" / "23min" — duração de teste do testador VoltLab e do laudo
+// público, em vários lugares (tela Ao vivo, Lista, Detalhe, /laudo/[token]).
+export function formatarDuracao(segundos: number) {
+  const h = Math.floor(segundos / 3600);
+  const m = Math.floor((segundos % 3600) / 60);
+  return h > 0 ? `${h}h${String(m).padStart(2, "0")}min` : `${m}min`;
+}
+
 export function formatDate(value: string | Date) {
   // Datas "puras" (YYYY-MM-DD, sem horário) são ancoradas explicitamente à
   // meia-noite de Brasília (-03:00), em vez de depender do fuso do runtime —
