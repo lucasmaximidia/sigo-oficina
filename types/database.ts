@@ -43,6 +43,15 @@ export type LocacaoOrigem = "manual" | "voltlab";
 export type VoltlabCompraPecaStatus = "aguardando_chegada" | "recebida";
 export type VoltlabLaudoConclusao = "aprovada" | "com_ressalvas" | "reparo" | "substituicao";
 export type VoltlabLaudoEncerradoPor = "corte_tensao" | "protecao_bms" | "outro";
+
+export type VoltlabTesteTipoBateria = "ferramenta" | "bike" | "scooter" | "projeto";
+export type VoltlabTesteQuimica = "li-ion" | "lifepo4";
+export type VoltlabTesteStatus = "em_andamento" | "pausado" | "concluido";
+export type VoltlabTesteMotivoFim = "corte" | "dl24" | "tempo" | "manual" | "erro";
+export type VoltlabTesteResultado = "aprovada" | "atencao" | "reprovada" | "incompleto";
+export type VoltlabComandoTipo = "pausar" | "continuar";
+export type VoltlabComandoStatus = "pendente" | "executado" | "falhou";
+export type VoltlabTestadorEstado = "livre" | "em_teste" | "pausado";
 // Tensão/resistência por grupo em série (S1, S2...) do teste de capacidade —
 // lista dinâmica porque cada bateria tem um número diferente de grupos.
 export interface VoltlabLaudoGrupo {
@@ -967,8 +976,10 @@ export interface Database {
       voltlab_laudos: {
         Row: {
           id: string;
-          numero: number;
-          os_id: string;
+          numero: number | null;
+          avulso_numero: number | null;
+          token_publico: string;
+          os_id: string | null;
           data_teste: string;
           data_entrada: string | null;
           responsavel_tecnico: string | null;
@@ -1013,8 +1024,10 @@ export interface Database {
         };
         Insert: {
           id?: string;
-          numero?: number;
-          os_id: string;
+          numero?: number | null;
+          avulso_numero?: number | null;
+          token_publico?: string;
+          os_id?: string | null;
           data_teste?: string;
           data_entrada?: string | null;
           responsavel_tecnico?: string | null;
@@ -1059,8 +1072,10 @@ export interface Database {
         };
         Update: {
           id?: string;
-          numero?: number;
-          os_id?: string;
+          numero?: number | null;
+          avulso_numero?: number | null;
+          token_publico?: string;
+          os_id?: string | null;
           data_teste?: string;
           data_entrada?: string | null;
           responsavel_tecnico?: string | null;
@@ -1102,6 +1117,201 @@ export interface Database {
           conclusao?: VoltlabLaudoConclusao | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      voltlab_testes: {
+        Row: {
+          id: string;
+          os_id: string | null;
+          laudo_id: string | null;
+          laudo_numero: string | null;
+          tipo_bateria: VoltlabTesteTipoBateria | null;
+          quimica: VoltlabTesteQuimica | null;
+          serie: number | null;
+          paralelo: number | null;
+          cap_nominal_ah: number | null;
+          tipo_teste: "capacidade";
+          corrente_a: number | null;
+          corte_v: number | null;
+          limite_min: number | null;
+          status: VoltlabTesteStatus;
+          motivo_fim: VoltlabTesteMotivoFim | null;
+          iniciado_em: string;
+          finalizado_em: string | null;
+          cap_mah: number | null;
+          energia_wh: number | null;
+          duracao_s: number | null;
+          temp_max_c: number | null;
+          tensao_inicial_v: number | null;
+          tensao_final_v: number | null;
+          corrente_media_a: number | null;
+          saude_pct: number | null;
+          resultado: VoltlabTesteResultado | null;
+          bat_res_mohm: number | null;
+          ultima_atualizacao: string;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          os_id?: string | null;
+          laudo_id?: string | null;
+          laudo_numero?: string | null;
+          tipo_bateria?: VoltlabTesteTipoBateria | null;
+          quimica?: VoltlabTesteQuimica | null;
+          serie?: number | null;
+          paralelo?: number | null;
+          cap_nominal_ah?: number | null;
+          tipo_teste?: "capacidade";
+          corrente_a?: number | null;
+          corte_v?: number | null;
+          limite_min?: number | null;
+          status?: VoltlabTesteStatus;
+          motivo_fim?: VoltlabTesteMotivoFim | null;
+          iniciado_em?: string;
+          finalizado_em?: string | null;
+          cap_mah?: number | null;
+          energia_wh?: number | null;
+          duracao_s?: number | null;
+          temp_max_c?: number | null;
+          tensao_inicial_v?: number | null;
+          tensao_final_v?: number | null;
+          corrente_media_a?: number | null;
+          saude_pct?: number | null;
+          resultado?: VoltlabTesteResultado | null;
+          bat_res_mohm?: number | null;
+          ultima_atualizacao?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          os_id?: string | null;
+          laudo_id?: string | null;
+          laudo_numero?: string | null;
+          tipo_bateria?: VoltlabTesteTipoBateria | null;
+          quimica?: VoltlabTesteQuimica | null;
+          serie?: number | null;
+          paralelo?: number | null;
+          cap_nominal_ah?: number | null;
+          tipo_teste?: "capacidade";
+          corrente_a?: number | null;
+          corte_v?: number | null;
+          limite_min?: number | null;
+          status?: VoltlabTesteStatus;
+          motivo_fim?: VoltlabTesteMotivoFim | null;
+          iniciado_em?: string;
+          finalizado_em?: string | null;
+          cap_mah?: number | null;
+          energia_wh?: number | null;
+          duracao_s?: number | null;
+          temp_max_c?: number | null;
+          tensao_inicial_v?: number | null;
+          tensao_final_v?: number | null;
+          corrente_media_a?: number | null;
+          saude_pct?: number | null;
+          resultado?: VoltlabTesteResultado | null;
+          bat_res_mohm?: number | null;
+          ultima_atualizacao?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      voltlab_testes_leituras: {
+        Row: {
+          id: number;
+          teste_id: string;
+          t_s: number;
+          tensao_v: number | null;
+          corrente_a: number | null;
+          mah: number | null;
+          wh: number | null;
+          temp_c: number | null;
+        };
+        Insert: {
+          id?: number;
+          teste_id: string;
+          t_s: number;
+          tensao_v?: number | null;
+          corrente_a?: number | null;
+          mah?: number | null;
+          wh?: number | null;
+          temp_c?: number | null;
+        };
+        Update: {
+          id?: number;
+          teste_id?: string;
+          t_s?: number;
+          tensao_v?: number | null;
+          corrente_a?: number | null;
+          mah?: number | null;
+          wh?: number | null;
+          temp_c?: number | null;
+        };
+        Relationships: [];
+      };
+      voltlab_testador_comandos: {
+        Row: {
+          id: string;
+          teste_id: string;
+          tipo: VoltlabComandoTipo;
+          status: VoltlabComandoStatus;
+          detalhe: string | null;
+          criado_por: string | null;
+          criado_em: string;
+          executado_em: string | null;
+        };
+        Insert: {
+          id?: string;
+          teste_id: string;
+          tipo: VoltlabComandoTipo;
+          status?: VoltlabComandoStatus;
+          detalhe?: string | null;
+          criado_por?: string | null;
+          criado_em?: string;
+          executado_em?: string | null;
+        };
+        Update: {
+          id?: string;
+          teste_id?: string;
+          tipo?: VoltlabComandoTipo;
+          status?: VoltlabComandoStatus;
+          detalhe?: string | null;
+          criado_por?: string | null;
+          criado_em?: string;
+          executado_em?: string | null;
+        };
+        Relationships: [];
+      };
+      voltlab_testador_status: {
+        Row: {
+          testador: string;
+          online_em: string | null;
+          firmware: string | null;
+          rssi: number | null;
+          estado: VoltlabTestadorEstado | null;
+          teste_id: string | null;
+          tensao_v: number | null;
+          corrente_a: number | null;
+        };
+        Insert: {
+          testador: string;
+          online_em?: string | null;
+          firmware?: string | null;
+          rssi?: number | null;
+          estado?: VoltlabTestadorEstado | null;
+          teste_id?: string | null;
+          tensao_v?: number | null;
+          corrente_a?: number | null;
+        };
+        Update: {
+          testador?: string;
+          online_em?: string | null;
+          firmware?: string | null;
+          rssi?: number | null;
+          estado?: VoltlabTestadorEstado | null;
+          teste_id?: string | null;
+          tensao_v?: number | null;
+          corrente_a?: number | null;
         };
         Relationships: [];
       };
@@ -1403,6 +1613,9 @@ export interface Database {
           etiqueta_peca_config: EtiquetaTipoConfig;
           etiqueta_os_config: EtiquetaTipoConfig;
           etiqueta_autorizada_config: EtiquetaTipoConfig;
+          voltlab_faixa_verde_pct: number;
+          voltlab_faixa_amarela_pct: number;
+          voltlab_testador_id: string;
           updated_at: string;
         };
         Insert: {
@@ -1423,6 +1636,9 @@ export interface Database {
           etiqueta_peca_config?: EtiquetaTipoConfig;
           etiqueta_os_config?: EtiquetaTipoConfig;
           etiqueta_autorizada_config?: EtiquetaTipoConfig;
+          voltlab_faixa_verde_pct?: number;
+          voltlab_faixa_amarela_pct?: number;
+          voltlab_testador_id?: string;
           updated_at?: string;
         };
         Update: {
@@ -1443,6 +1659,9 @@ export interface Database {
           etiqueta_peca_config?: EtiquetaTipoConfig;
           etiqueta_os_config?: EtiquetaTipoConfig;
           etiqueta_autorizada_config?: EtiquetaTipoConfig;
+          voltlab_faixa_verde_pct?: number;
+          voltlab_faixa_amarela_pct?: number;
+          voltlab_testador_id?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -2896,6 +3115,35 @@ export interface Database {
           data_expiracao: string;
           status_garantia: GarantiaStatus;
           nome_empresa: string;
+          logo_url: string | null;
+        }[];
+      };
+      obter_laudo_publico: {
+        Args: { p_token: string };
+        Returns: {
+          numero: number | null;
+          avulso_numero: number | null;
+          data_teste: string | null;
+          equipamento_tipo: string | null;
+          modelo_referencia: string | null;
+          configuracao: string | null;
+          tipo_celula: string | null;
+          numero_celulas: number | null;
+          capacidade_nominal: number | null;
+          conclusao: string | null;
+          tipo_bateria: string | null;
+          quimica: string | null;
+          serie: number | null;
+          paralelo: number | null;
+          cap_nominal_ah: number | null;
+          cap_mah: number | null;
+          energia_wh: number | null;
+          duracao_s: number | null;
+          temp_max_c: number | null;
+          saude_pct: number | null;
+          resultado: string | null;
+          bat_res_mohm: number | null;
+          nome_empresa: string | null;
           logo_url: string | null;
         }[];
       };

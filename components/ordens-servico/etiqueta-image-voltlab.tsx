@@ -5,7 +5,7 @@ import type { ConfiguracaoUnidade, EtiquetaTipoConfig } from "@/types";
 // Logo em silhueta (raio + "VOLTLAB BRASIL"), usada só como fallback quando a
 // unidade ainda não configurou a imagem do logo em Configurações > Etiquetas
 // — nunca o ícone genérico de oficina (IconLavadora não faz sentido aqui).
-function LogoFallbackVoltlab({ alturaPx }: { alturaPx: number }) {
+export function LogoFallbackVoltlab({ alturaPx }: { alturaPx: number }) {
   const alturaRaio = Math.min(alturaPx * 0.6, 48);
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>

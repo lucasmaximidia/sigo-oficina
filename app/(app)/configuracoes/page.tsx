@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmpresaForm } from "@/components/configuracoes/empresa-form";
+import { VoltlabTestadorForm } from "@/components/configuracoes/voltlab-testador-form";
 import { DashboardForm } from "@/components/configuracoes/dashboard-form";
 import { NfseForm } from "@/components/configuracoes/nfse-form";
 import { NotificacoesPushCard } from "@/components/configuracoes/notificacoes-push-card";
@@ -35,6 +36,7 @@ export default async function ConfiguracoesPage() {
       <PageHeader title="Configurações do Sistema" description="Gerencie as informações base da sua oficina e políticas do sistema." />
       <div className="flex flex-col gap-5">
         {configUnidade && <EmpresaForm config={configUnidade} />}
+        {configUnidade && unidade === "voltlab" && <VoltlabTestadorForm config={configUnidade} />}
         {config && <DashboardForm config={config} />}
         {config && <NotificacoesPushCard config={config} dispositivos={dispositivos ?? []} />}
         {config && <NfseForm config={config} />}

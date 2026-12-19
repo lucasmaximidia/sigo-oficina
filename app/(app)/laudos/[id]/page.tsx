@@ -23,7 +23,9 @@ export default async function LaudoDetalhePage({ params }: { params: Promise<{ i
     .eq("id", id)
     .maybeSingle();
 
-  if (!laudo) notFound();
+  // Laudo Avulso (teste de bancada sem OS) não passa pelo formulário manual
+  // de inspeção/diagnóstico — ele é visto/editado na própria tela do teste.
+  if (!laudo || !laudo.os_id) notFound();
 
   return (
     <div className="mx-auto max-w-3xl">

@@ -50,6 +50,10 @@ export type LocacaoCarrinhoFaturamentoDiario = Database["public"]["Views"]["loca
 
 export type VoltlabCompraPeca = Database["public"]["Tables"]["voltlab_compras_pecas"]["Row"];
 export type VoltlabLaudo = Database["public"]["Tables"]["voltlab_laudos"]["Row"];
+export type VoltlabTeste = Database["public"]["Tables"]["voltlab_testes"]["Row"];
+export type VoltlabTesteLeitura = Database["public"]["Tables"]["voltlab_testes_leituras"]["Row"];
+export type VoltlabTestadorComando = Database["public"]["Tables"]["voltlab_testador_comandos"]["Row"];
+export type VoltlabTestadorStatus = Database["public"]["Tables"]["voltlab_testador_status"]["Row"];
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type KidsCarrinho = Database["public"]["Tables"]["kids_carrinhos"]["Row"];
