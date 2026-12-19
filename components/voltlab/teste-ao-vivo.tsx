@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Wifi, WifiOff, Pause, Play, Battery, Clock, Zap, Gauge } from "lucide-react";
+import { Wifi, WifiOff, Pause, Play, Battery, Clock, Zap, Gauge, Cpu, Signal } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { CurvaDescargaChart, type PontoCurva } from "@/components/voltlab/curva-descarga-chart";
 import { createClient } from "@/lib/supabase/client";
 import { enviarComandoTestador } from "@/lib/voltlab-testes-actions";
@@ -178,22 +179,21 @@ export function TesteAoVivo({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardContent className="flex flex-wrap items-center gap-4 p-4 md:p-5">
-          <div className="flex items-center gap-2">
-            {online ? <Wifi className="size-4.5 text-success" /> : <WifiOff className="size-4.5 text-destructive" />}
-            <span className="text-sm font-semibold text-foreground">{testadorId}</span>
-            <Badge variant={online ? "success" : "destructive"}>{online ? "Online" : "Offline"}</Badge>
-          </div>
-          {status?.firmware && <span className="text-xs text-muted-foreground">Firmware {status.firmware}</span>}
-          {status?.rssi != null && <span className="text-xs text-muted-foreground">Wi-Fi {status.rssi} dBm</span>}
-          {status?.estado && (
-            <Badge variant="outline" className="ml-auto">
-              {status.estado === "livre" ? "Livre" : status.estado === "em_teste" ? "Em teste" : "Pausado"}
-            </Badge>
-          )}
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard
+          icon={online ? Wifi : WifiOff}
+          label={testadorId}
+          value={online ? "Online" : "Offline"}
+          tone={online ? "success" : "danger"}
+        />
+        <StatCard icon={Cpu} label="Firmware" value={status?.firmware ?? "—"} />
+        <StatCard icon={Signal} label="Sinal Wi-Fi" value={status?.rssi != null ? `${status.rssi} dBm` : "—"} />
+        <StatCard
+          icon={Battery}
+          label="Estado"
+          value={status?.estado ? (status.estado === "livre" ? "Livre" : status.estado === "em_teste" ? "Em teste" : "Pausado") : "—"}
+        />
+      </div>
 
       {!testeAtivo ? (
         <Card>
