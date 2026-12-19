@@ -7,6 +7,7 @@ import { Wifi, WifiOff, Pause, Play, Battery, Clock, Zap, Gauge } from "lucide-r
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CurvaDescargaChart, type PontoCurva } from "@/components/voltlab/curva-descarga-chart";
 import { createClient } from "@/lib/supabase/client";
 import { enviarComandoTestador } from "@/lib/voltlab-testes-actions";
@@ -178,7 +179,7 @@ export function TesteAoVivo({
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardContent className="flex flex-wrap items-center gap-4 py-4">
+        <CardContent className="flex flex-wrap items-center gap-4 p-4 md:p-5">
           <div className="flex items-center gap-2">
             {online ? <Wifi className="size-4.5 text-success" /> : <WifiOff className="size-4.5 text-destructive" />}
             <span className="text-sm font-semibold text-foreground">{testadorId}</span>
@@ -196,9 +197,11 @@ export function TesteAoVivo({
 
       {!testeAtivo ? (
         <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Nenhum teste em andamento no momento. Inicie um teste direto na bancada.
-          </CardContent>
+          <EmptyState
+            icon={<Battery className="size-5" />}
+            title="Nenhum teste em andamento"
+            description="Inicie um teste direto na bancada."
+          />
         </Card>
       ) : (
         <Card>
