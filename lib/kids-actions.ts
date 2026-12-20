@@ -401,8 +401,19 @@ export async function criarTerminalKids(formData: FormData) {
   const supabase = await createClient();
   const { data: existente } = await supabase.from("kids_terminais").select("store_id").not("store_id", "is", null).limit(1).maybeSingle();
 
-  const storeId = existente?.store_id ?? (await criarLojaMercadoPago({ nome: "VoltCity KIDS – Praça" })).storeId;
-  const caixa = await criarCaixaMercadoPago({ storeId, nome });
+  let storeId: string;
+  let caixa: { posId: string; nome: string };
+  try {
+    storeId = existente?.store_id ?? (await criarLojaMercadoPago({ nome: "VoltCity KIDS – Praça" })).storeId;
+    caixa = await criarCaixaMercadoPago({ storeId, nome });
+  } catch (erro) {
+    // Qualquer falha de rede/API do Mercado Pago cai aqui — loga o erro real
+    // nos logs da função (Vercel) e sempre relança um Error puro, pra nunca
+    // vazar algo que o React trate como erro de render (minified #441).
+    console.error("[criarTerminalKids] falha ao configurar loja/caixa no Mercado Pago:", erro);
+    const mensagem = erro instanceof Error ? erro.message : "Falha ao falar com o Mercado Pago";
+    throw new Error(mensagem);
+  }
 
   const { error } = await supabase.from("kids_terminais").insert({ nome, store_id: storeId, pos_id: caixa.posId });
   if (error) throw new Error(error.message);
