@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { request as requestHttps } from "node:https";
 
 const MP_API_BASE = "https://api.mercadopago.com";
 
@@ -18,18 +19,49 @@ export function calcularValorLiquidoPix(valorBruto: number): number {
   return Math.round(valorBruto * (1 - TAXA_PIX_MERCADO_PAGO) * 100) / 100;
 }
 
-// Node (undici) tenta seguir qualquer redirect (3xx) automaticamente, e
-// quebra com "Location must be defined." se a resposta não tiver um header
-// Location válido — foi exatamente isso que travou o cadastro de maquininha
-// com uma tela em branco em vez de um erro legível. `redirect: "manual"`
-// evita isso: a gente mesmo decide o que fazer com um 3xx (tratando como
-// erro de API normal), em vez de deixar o fetch tentar seguir e crashar.
-async function fetchMercadoPago(url: string, init: RequestInit): Promise<Response> {
-  const resposta = await fetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(15000) });
-  if (resposta.status >= 300 && resposta.status < 400) {
-    throw new Error(`Mercado Pago redirecionou a chamada (status ${resposta.status}) — provável mudança na API`);
-  }
-  return resposta;
+interface RespostaMercadoPago {
+  ok: boolean;
+  status: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- espelha o Promise<any> do fetch nativo
+  json: () => Promise<any>;
+}
+
+// O fetch global (patched pelo runtime do Next/Vercel) estava lançando
+// "Location must be defined." só nessas chamadas pro Mercado Pago — um bug
+// na camada de fetch em si (confirmado: nem com redirect:"manual", nem
+// reproduzindo um 3xx sem Location direto no undici isso acontece fora do
+// runtime do Next). Usar node:https diretamente passa por fora dessa
+// camada inteira, então essa chamada nunca mais pode travar por causa dela.
+function fetchMercadoPago(url: string, init: { method?: string; headers?: Record<string, string>; body?: string }): Promise<RespostaMercadoPago> {
+  return new Promise((resolve, reject) => {
+    const alvo = new URL(url);
+    const req = requestHttps(
+      {
+        hostname: alvo.hostname,
+        path: `${alvo.pathname}${alvo.search}`,
+        method: init.method ?? "GET",
+        headers: init.headers,
+        timeout: 15000,
+      },
+      (res) => {
+        const partes: Buffer[] = [];
+        res.on("data", (chunk) => partes.push(chunk));
+        res.on("end", () => {
+          const texto = Buffer.concat(partes).toString("utf8");
+          const status = res.statusCode ?? 0;
+          resolve({
+            ok: status >= 200 && status < 300,
+            status,
+            json: async () => (texto ? JSON.parse(texto) : null),
+          });
+        });
+      }
+    );
+    req.on("timeout", () => req.destroy(new Error("Tempo esgotado ao falar com o Mercado Pago")));
+    req.on("error", reject);
+    if (init.body) req.write(init.body);
+    req.end();
+  });
 }
 
 export interface ContaMercadoPago {
@@ -47,7 +79,6 @@ export async function consultarContaMercadoPago(): Promise<ContaMercadoPago> {
 
   const resposta = await fetchMercadoPago(`${MP_API_BASE}/users/me`, {
     headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
   });
 
   if (!resposta.ok) {
@@ -188,7 +219,6 @@ export async function criarLojaMercadoPago(params: { nome: string }): Promise<Lo
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ name: params.nome }),
-    cache: "no-store",
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -220,7 +250,6 @@ export async function criarCaixaMercadoPago(params: { storeId: string; nome: str
       "X-Idempotency-Key": externalId,
     },
     body: JSON.stringify({ name: params.nome, store_id: params.storeId, external_id: externalId }),
-    cache: "no-store",
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -250,7 +279,6 @@ export async function listarTerminaisMercadoPago(params: { storeId?: string; pos
 
   const resposta = await fetchMercadoPago(`${MP_API_BASE}/terminals/v1/list?${query.toString()}`, {
     headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -277,7 +305,6 @@ export async function mudarModoTerminalMercadoPago(terminalId: string, modo: "PD
     method: "PATCH",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ terminal_id: terminalId, operating_mode: modo }),
-    cache: "no-store",
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -316,7 +343,6 @@ export async function criarOrderCartao(params: {
       transactions: { payments: [{ amount: params.valor.toFixed(2) }] },
       config: { point: { terminal_id: params.terminalId, print_on_terminal: "no_ticket" } },
     }),
-    cache: "no-store",
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -340,7 +366,6 @@ export async function consultarOrderMercadoPago(orderId: string): Promise<Status
 
   const resposta = await fetchMercadoPago(`${MP_API_BASE}/v1/orders/${encodeURIComponent(orderId)}`, {
     headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -371,7 +396,6 @@ export async function cancelarOrderMercadoPago(orderId: string, opcoes: { emTerm
       "Content-Type": "application/json",
       ...(opcoes.emTerminal ? { "x-allow-cancelable-status": "true" } : {}),
     },
-    cache: "no-store",
   });
   if (!resposta.ok && resposta.status !== 404) {
     const erro = await resposta.json().catch(() => null);
