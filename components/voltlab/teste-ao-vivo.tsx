@@ -12,9 +12,16 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { CurvaDescargaChart, type PontoCurva } from "@/components/voltlab/curva-descarga-chart";
 import { createClient } from "@/lib/supabase/client";
 import { enviarComandoTestador } from "@/lib/voltlab-testes-actions";
-import { formatarConfiguracaoBateria, TIPO_BATERIA_LABEL } from "@/lib/voltlab-testes";
+import { formatarConfiguracaoBateria, TIPO_BATERIA_LABEL, TIPO_TESTE_LABEL } from "@/lib/voltlab-testes";
 import { formatarDuracao } from "@/lib/utils";
-import type { VoltlabTestadorStatus, VoltlabTestadorComando, VoltlabTesteStatus, VoltlabTesteTipoBateria, VoltlabTesteQuimica } from "@/types";
+import type {
+  VoltlabTestadorStatus,
+  VoltlabTestadorComando,
+  VoltlabTesteStatus,
+  VoltlabTesteTipoBateria,
+  VoltlabTesteTipoTeste,
+  VoltlabTesteQuimica,
+} from "@/types";
 
 export interface TesteAoVivoData {
   id: string;
@@ -22,6 +29,7 @@ export interface TesteAoVivoData {
   laudo_id: string | null;
   laudo_numero: string | null;
   tipo_bateria: VoltlabTesteTipoBateria | null;
+  tipo_teste: VoltlabTesteTipoTeste;
   quimica: VoltlabTesteQuimica | null;
   serie: number | null;
   paralelo: number | null;
@@ -94,10 +102,10 @@ export function TesteAoVivo({
       const [{ data: novoTeste }, { data: novasLeituras }, { data: comando }] = await Promise.all([
         supabase
           .from("voltlab_testes")
-          .select("id, os_id, laudo_id, laudo_numero, tipo_bateria, quimica, serie, paralelo, cap_nominal_ah, corrente_a, corte_v, status, iniciado_em, ordens_servico(numero, clientes(nome))")
+          .select("id, os_id, laudo_id, laudo_numero, tipo_bateria, tipo_teste, quimica, serie, paralelo, cap_nominal_ah, corrente_a, corte_v, status, iniciado_em, ordens_servico(numero, clientes(nome))")
           .eq("id", testeIdAtual)
           .single(),
-        supabase.from("voltlab_testes_leituras").select("t_s, tensao_v").eq("teste_id", testeIdAtual).order("t_s", { ascending: true }),
+        supabase.from("voltlab_testes_leituras").select("t_s, tensao_v, corrente_a").eq("teste_id", testeIdAtual).order("t_s", { ascending: true }),
         supabase
           .from("voltlab_testador_comandos")
           .select("*")
@@ -132,7 +140,11 @@ export function TesteAoVivo({
       .channel(`voltlab-teste-${testeId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "voltlab_testes_leituras", filter: `teste_id=eq.${testeId}` }, (payload) => {
         const ponto = payload.new as PontoCurva & { t_s: number };
-        setLeituras((atual) => (atual.some((p) => p.t_s === ponto.t_s) ? atual : [...atual, { t_s: ponto.t_s, tensao_v: ponto.tensao_v }].sort((a, b) => a.t_s - b.t_s)));
+        setLeituras((atual) =>
+          atual.some((p) => p.t_s === ponto.t_s)
+            ? atual
+            : [...atual, { t_s: ponto.t_s, tensao_v: ponto.tensao_v, corrente_a: ponto.corrente_a }].sort((a, b) => a.t_s - b.t_s)
+        );
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "voltlab_testes", filter: `id=eq.${testeId}` }, (payload) => {
         const novo = payload.new as { status: VoltlabTesteStatus };
@@ -206,9 +218,12 @@ export function TesteAoVivo({
       ) : (
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-3">
-            <CardTitle>
-              {testeAtivo.ordens_servico ? `O.S. #${String(testeAtivo.ordens_servico.numero).padStart(4, "0")}` : (testeAtivo.laudo_numero ?? "Teste avulso")}
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <CardTitle>
+                {testeAtivo.ordens_servico ? `O.S. #${String(testeAtivo.ordens_servico.numero).padStart(4, "0")}` : (testeAtivo.laudo_numero ?? "Teste avulso")}
+              </CardTitle>
+              <Badge variant="outline">{TIPO_TESTE_LABEL[testeAtivo.tipo_teste]}</Badge>
+            </div>
             <div className="flex items-center gap-2">
               {testeAtivo.status === "em_andamento" && (
                 <Button size="sm" variant="outline" disabled={enviando || comandoAtivo !== null} onClick={() => enviarComando("pausar")}>
@@ -232,7 +247,19 @@ export function TesteAoVivo({
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Metrica icon={Zap} label="Tensão" valor={ultimaLeitura?.tensao_v != null ? `${ultimaLeitura.tensao_v.toFixed(2)} V` : "—"} />
-              <Metrica icon={Gauge} label="Corrente" valor={testeAtivo.corrente_a != null ? `${testeAtivo.corrente_a.toFixed(2)} A` : "—"} />
+              <Metrica
+                icon={Gauge}
+                label="Corrente"
+                valor={
+                  testeAtivo.tipo_teste === "dinamico"
+                    ? ultimaLeitura?.corrente_a != null
+                      ? `${ultimaLeitura.corrente_a.toFixed(2)} A`
+                      : "—"
+                    : testeAtivo.corrente_a != null
+                      ? `${testeAtivo.corrente_a.toFixed(2)} A`
+                      : "—"
+                }
+              />
               <Metrica icon={Clock} label="Tempo" valor={formatarDuracao(tempoDecorridoS)} />
               <Metrica icon={Battery} label="Estado" valor={testeAtivo.status === "pausado" ? "Pausado" : "Descarregando"} />
             </div>

@@ -1,21 +1,20 @@
 import { ETIQUETA_LARGURA } from "@/components/ordens-servico/etiqueta-image";
 import { LogoFallbackVoltlab } from "@/components/ordens-servico/etiqueta-image-voltlab";
-import { formatarConfiguracaoBateria, RESULTADO_LABEL, TIPO_BATERIA_LABEL } from "@/lib/voltlab-testes";
+import { formatarConfiguracaoBateria, QUIMICA_LABEL, RESULTADO_LABEL, TIPO_BATERIA_LABEL } from "@/lib/voltlab-testes";
 import { formatDate, formatarDuracao } from "@/lib/utils";
-import type { VoltlabTesteQuimica, VoltlabTesteResultado, VoltlabTesteTipoBateria } from "@/types/database";
+import type { VoltlabTesteQuimica, VoltlabTesteResultado, VoltlabTesteTipoBateria, VoltlabTesteTipoTeste } from "@/types/database";
 
 export const ETIQUETA_TESTE_ALTURA = 800; // 80mm a 10px/mm (mesma escala das demais etiquetas)
 
-const QUIMICA_LABEL: Record<VoltlabTesteQuimica, string> = { "li-ion": "Li-ion", lifepo4: "LiFePO4" };
-
 // Monocromática (impressora térmica): só preto sólido sobre fundo branco,
 // nada de cinza/degradê nem áreas pretas grandes (ver seção 5 do spec do
-// testador). O símbolo do resultado e o anel de saúde são só contorno.
+// testador). O símbolo do resultado e o anel de saúde/IR são só contorno.
 const RESULTADO_SIMBOLO: Record<VoltlabTesteResultado, string> = {
   aprovada: "✓",
   atencao: "!",
   reprovada: "✗",
   incompleto: "–",
+  informativo: "i",
 };
 
 export function EtiquetaTesteImage({
@@ -23,6 +22,7 @@ export function EtiquetaTesteImage({
   numeroLabel,
   clienteNome,
   tipoBateria,
+  tipoTeste,
   quimica,
   serie,
   paralelo,
@@ -34,6 +34,11 @@ export function EtiquetaTesteImage({
   saudePct,
   resultado,
   batResMohm,
+  irMohm,
+  quedaMaxV,
+  correnteMaxA,
+  bmsCortou,
+  bmsCorrenteA,
   dataTeste,
   tecnico,
   qrCodeDataUrl,
@@ -42,6 +47,7 @@ export function EtiquetaTesteImage({
   numeroLabel: string;
   clienteNome: string;
   tipoBateria: VoltlabTesteTipoBateria | null;
+  tipoTeste: VoltlabTesteTipoTeste;
   quimica: VoltlabTesteQuimica | null;
   serie: number | null;
   paralelo: number | null;
@@ -53,11 +59,20 @@ export function EtiquetaTesteImage({
   saudePct: number | null;
   resultado: VoltlabTesteResultado | null;
   batResMohm: number | null;
+  irMohm: number | null;
+  quedaMaxV: number | null;
+  correnteMaxA: number | null;
+  bmsCortou: boolean;
+  bmsCorrenteA: number | null;
   dataTeste: string;
   tecnico: string;
   qrCodeDataUrl: string;
 }) {
   const configuracao = formatarConfiguracaoBateria(serie, paralelo);
+  const dinamico = tipoTeste === "dinamico";
+
+  const resultadoTexto = bmsCortou ? "BMS CORTOU" : resultado ? RESULTADO_LABEL[resultado].toUpperCase() : "—";
+  const resultadoSimbolo = bmsCortou ? "✗" : resultado ? RESULTADO_SIMBOLO[resultado] : "?";
 
   return (
     <div
@@ -83,7 +98,7 @@ export function EtiquetaTesteImage({
         )}
       </div>
 
-      <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: 1.5 }}>TESTE DE CAPACIDADE</span>
+      <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: 1.5 }}>{dinamico ? "TESTE DINÂMICO" : "TESTE DE CAPACIDADE"}</span>
       <div style={{ display: "flex", height: 2, width: "100%", background: "#000000" }} />
 
       <span style={{ fontSize: 20, fontWeight: 700, textAlign: "center" }}>
@@ -97,31 +112,62 @@ export function EtiquetaTesteImage({
         {capNominalAh != null ? ` · ${capNominalAh.toLocaleString("pt-BR")} Ah` : ""}
       </span>
 
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: 4 }}>
-        <span style={{ fontSize: 44, fontWeight: 700, lineHeight: 1 }}>
-          {capMedidaAh != null ? `${capMedidaAh.toFixed(2)} Ah` : "—"}
-        </span>
-        <span style={{ fontSize: 16, color: "#000000" }}>
-          {energiaWh != null ? `${energiaWh.toFixed(1)} Wh` : "—"}
-          {duracaoS != null ? ` · ${formatarDuracao(duracaoS)}` : ""}
-          {correnteA != null ? ` · ${correnteA} A` : ""}
-        </span>
-      </div>
+      {dinamico ? (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: 4 }}>
+          <span style={{ fontSize: 36, fontWeight: 700, lineHeight: 1 }}>{irMohm != null ? `IR ≈ ${irMohm} mΩ` : "—"}</span>
+          <span style={{ fontSize: 16, color: "#000000" }}>
+            {quedaMaxV != null ? `Queda máx. ${quedaMaxV} V` : ""}
+            {correnteMaxA != null ? ` · Corrente máx. ${correnteMaxA} A` : ""}
+            {duracaoS != null ? ` · ${formatarDuracao(duracaoS)}` : ""}
+          </span>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: 4 }}>
+          <span style={{ fontSize: 44, fontWeight: 700, lineHeight: 1 }}>
+            {capMedidaAh != null ? `${capMedidaAh.toFixed(2)} Ah` : "—"}
+          </span>
+          <span style={{ fontSize: 16, color: "#000000" }}>
+            {energiaWh != null ? `${energiaWh.toFixed(1)} Wh` : "—"}
+            {duracaoS != null ? ` · ${formatarDuracao(duracaoS)}` : ""}
+            {correnteA != null ? ` · ${correnteA} A` : ""}
+          </span>
+        </div>
+      )}
 
       <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 6 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 110,
-            height: 110,
-            borderRadius: 55,
-            border: "4px solid #000000",
-          }}
-        >
-          <span style={{ fontSize: 30, fontWeight: 700 }}>{saudePct != null ? `${saudePct.toFixed(0)}%` : "—"}</span>
-        </div>
+        {dinamico ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 2,
+              padding: "10px 16px",
+              border: "4px solid #000000",
+              borderRadius: 12,
+            }}
+          >
+            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: 1 }}>BMS</span>
+            <span style={{ fontSize: 18, fontWeight: 700 }}>
+              {bmsCortou ? `Cortou${bmsCorrenteA != null ? ` ${bmsCorrenteA} A` : ""}` : "OK"}
+            </span>
+          </div>
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 110,
+              height: 110,
+              borderRadius: 55,
+              border: "4px solid #000000",
+            }}
+          >
+            <span style={{ fontSize: 30, fontWeight: 700 }}>{saudePct != null ? `${saudePct.toFixed(0)}%` : "—"}</span>
+          </div>
+        )}
         <div
           style={{
             display: "flex",
@@ -134,15 +180,13 @@ export function EtiquetaTesteImage({
             borderRadius: 12,
           }}
         >
-          <span style={{ fontSize: 28, fontWeight: 700 }}>{resultado ? RESULTADO_SIMBOLO[resultado] : "?"}</span>
-          <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: 1 }}>
-            {resultado ? RESULTADO_LABEL[resultado].toUpperCase() : "—"}
-          </span>
+          <span style={{ fontSize: 28, fontWeight: 700 }}>{resultadoSimbolo}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: 1 }}>{resultadoTexto}</span>
         </div>
       </div>
 
       <span style={{ fontSize: 14, textAlign: "center", marginTop: 4 }}>
-        {batResMohm != null ? `${batResMohm} mΩ · ` : ""}
+        {!dinamico && batResMohm != null ? `${batResMohm} mΩ · ` : ""}
         {formatDate(dataTeste)} · {tecnico}
       </span>
 

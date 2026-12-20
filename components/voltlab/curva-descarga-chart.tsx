@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 export interface PontoCurva {
   t_s: number;
   tensao_v: number | null;
+  corrente_a?: number | null;
 }
 
 // Formata segundos como "1h23min" / "23min" — a curva pode passar de 1h.
@@ -19,7 +20,10 @@ function formatarTempoCurto(segundos: number) {
 // Curva de descarga (tensão × tempo) em SVG puro, sem biblioteca — mesmo
 // espírito do FaturamentoChart (components/locacao/faturamento-chart.tsx):
 // traço fino de 2px, eixos recessivos, tooltip com crosshair no hover,
-// linha tracejada na tensão de corte (ver skill de dataviz).
+// linha tracejada na tensão de corte (ver skill dataviz). No teste
+// dinâmico (COMPLEMENTO v3.1) a corrente varia sozinha em degraus/pulsos —
+// quando os pontos trazem corrente_a, desenha uma segunda linha com eixo
+// à direita e legenda (duas séries = legenda sempre, por dataviz).
 export function CurvaDescargaChart({
   pontos,
   corteV,
@@ -33,9 +37,14 @@ export function CurvaDescargaChart({
   const [hoverX, setHoverX] = useState<number | null>(null);
 
   const largura = 600;
-  const margem = { top: 12, right: 12, bottom: 24, left: 36 };
+  const temCorrente = useMemo(() => pontos.some((p) => p.corrente_a != null), [pontos]);
+  const margem = { top: 12, right: temCorrente ? 40 : 12, bottom: 24, left: 36 };
 
-  const validos = useMemo(() => pontos.filter((p) => p.tensao_v !== null) as { t_s: number; tensao_v: number }[], [pontos]);
+  const validos = useMemo(() => pontos.filter((p) => p.tensao_v !== null) as { t_s: number; tensao_v: number; corrente_a?: number | null }[], [pontos]);
+  const correnteValidos = useMemo(
+    () => pontos.filter((p) => p.corrente_a != null) as { t_s: number; corrente_a: number }[],
+    [pontos]
+  );
 
   if (validos.length < 2) {
     return <p className="py-8 text-center text-sm text-muted-foreground">Sem leituras suficientes para desenhar a curva.</p>;
@@ -59,8 +68,16 @@ export function CurvaDescargaChart({
   const linha = validos.map((p) => `${x(p.t_s).toFixed(1)},${y(p.tensao_v).toFixed(1)}`).join(" L");
   const path = `M${linha}`;
 
+  // Eixo direito (corrente), escala independente da tensão.
+  const iMaxDados = temCorrente ? Math.max(...correnteValidos.map((p) => p.corrente_a), 0.1) : 0;
+  const iMax = iMaxDados * 1.1;
+  const y2 = (i: number) => margem.top + areaH - (i / iMax) * areaH;
+  const linhaCorrente = correnteValidos.map((p) => `${x(p.t_s).toFixed(1)},${y2(p.corrente_a).toFixed(1)}`).join(" L");
+  const pathCorrente = `M${linhaCorrente}`;
+
   const ticksY = 4;
   const valoresTicksY = Array.from({ length: ticksY + 1 }, (_, i) => vMin + ((vMax - vMin) * i) / ticksY);
+  const valoresTicksY2 = Array.from({ length: ticksY + 1 }, (_, i) => (iMax * i) / ticksY);
 
   function handleMove(e: React.PointerEvent<SVGSVGElement>) {
     const svg = svgRef.current;
@@ -104,6 +121,20 @@ export function CurvaDescargaChart({
           </g>
         ))}
 
+        {temCorrente &&
+          valoresTicksY2.map((i, idx) => (
+            <text
+              key={idx}
+              x={largura - margem.right + 6}
+              y={y(vMin + ((vMax - vMin) * idx) / ticksY)}
+              textAnchor="start"
+              dominantBaseline="middle"
+              className="fill-muted-foreground text-[9px]"
+            >
+              {i.toFixed(1)}
+            </text>
+          ))}
+
         {corteV !== null && corteV !== undefined && corteV >= vMin && corteV <= vMax && (
           <line
             x1={margem.left}
@@ -117,6 +148,9 @@ export function CurvaDescargaChart({
         )}
 
         <path d={path} fill="none" stroke="var(--color-primary)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        {temCorrente && (
+          <path d={pathCorrente} fill="none" stroke="var(--color-chart-2)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        )}
 
         <text x={margem.left} y={altura - 6} textAnchor="start" className="fill-muted-foreground text-[9px]">
           0min
@@ -133,12 +167,26 @@ export function CurvaDescargaChart({
         )}
       </svg>
 
+      {temCorrente && (
+        <div className="mt-1 flex gap-3">
+          <div className="flex items-center gap-1.5">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: "var(--color-primary)" }} />
+            <span className="text-xs text-muted-foreground">Tensão (V)</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: "var(--color-chart-2)" }} />
+            <span className="text-xs text-muted-foreground">Corrente (A)</span>
+          </div>
+        </div>
+      )}
+
       {pontoHover && (
         <div
           className="pointer-events-none absolute top-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-1 text-xs shadow-sm"
           style={{ left: `${(x(pontoHover.t_s) / largura) * 100}%` }}
         >
-          <span className="font-medium">{pontoHover.tensao_v.toFixed(2)}V</span>{" "}
+          <span className="font-medium">{pontoHover.tensao_v.toFixed(2)}V</span>
+          {pontoHover.corrente_a != null && <span className="font-medium"> · {pontoHover.corrente_a.toFixed(2)}A</span>}{" "}
           <span className="text-muted-foreground">· {formatarTempoCurto(pontoHover.t_s - tMin)}</span>
         </div>
       )}

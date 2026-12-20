@@ -209,6 +209,8 @@ async function iniciar(supabase: any, body: Body) {
     corte_v: body.corte_v ?? null,
     limite_min: body.limite_min ?? null,
     tensao_inicial_v: body.tensao_inicial_v ?? null,
+    corrente_min_a: body.corrente_min_a ?? null,
+    corrente_max_a: body.corrente_max_a ?? null,
   });
 
   await supabase
@@ -275,36 +277,68 @@ function mapearConclusao(resultado: string): string | null {
   return null; // incompleto — fica pendente pra revisão manual
 }
 
+// Uma OS pode ter um teste de capacidade E um dinâmico (COMPLEMENTO v3.1) —
+// os dois escrevem na mesma linha de voltlab_laudos, então nunca se pode
+// deixar o que terminar por último rebaixar silenciosamente o veredito que
+// já estava lá (ex.: capacidade deu "aprovada", mas o dinâmico detectou BMS
+// cortando sob carga — o laudo tem que continuar reprovado). Sempre fica a
+// conclusão mais severa entre a que já estava e a recém-calculada.
+const SEVERIDADE_CONCLUSAO: Record<string, number> = {
+  aprovada: 0,
+  com_ressalvas: 1,
+  reparo: 2,
+  substituicao: 3,
+};
+function conclusaoMaisSevera(atual: string | null, nova: string | null): string | null {
+  if (nova === null) return atual;
+  if (atual === null) return nova;
+  return SEVERIDADE_CONCLUSAO[nova] >= SEVERIDADE_CONCLUSAO[atual] ? nova : atual;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function finalizar(supabase: any, body: Body) {
   const { data: teste } = await supabase
     .from("voltlab_testes")
-    .select("laudo_id, laudo_numero, corrente_a, corte_v, tensao_inicial_v")
+    .select("laudo_id, laudo_numero, tipo_teste, corrente_a, corte_v, tensao_inicial_v")
     .eq("id", body.teste_id)
     .maybeSingle();
   if (!teste) return NextResponse.json({ ok: false, erro: "teste_inexistente" }, { status: 404 });
 
-  const { data: config } = await supabase
-    .from("configuracoes_unidade")
-    .select("voltlab_faixa_verde_pct, voltlab_faixa_amarela_pct")
-    .eq("unidade", "voltlab")
-    .maybeSingle();
-  const faixaVerde = config?.voltlab_faixa_verde_pct ?? 80;
-  const faixaAmarela = config?.voltlab_faixa_amarela_pct ?? 60;
+  const dinamico = teste.tipo_teste === "dinamico";
+  const bmsCortou = Boolean(body.bms_cortou);
 
-  // O resultado enviado pela placa nunca prevalece — recalcula sempre com as
-  // faixas configuradas no SIGO (podem ter mudado desde que o teste começou).
-  const saudePct = body.saude_pct ?? null;
-  const resultado =
-    body.motivo_fim === "manual" || body.motivo_fim === "tempo" || body.motivo_fim === "erro"
-      ? "incompleto"
-      : saudePct == null
+  let saudePct: number | null = null;
+  let resultado: string;
+
+  if (dinamico) {
+    // Teste dinâmico não tem % de saúde — só informa (ou reprova se a BMS
+    // cortou sob carga). Nunca recalcula por faixa de saúde (regra do
+    // COMPLEMENTO v3.1).
+    resultado = bmsCortou ? "reprovada" : "informativo";
+  } else {
+    const { data: config } = await supabase
+      .from("configuracoes_unidade")
+      .select("voltlab_faixa_verde_pct, voltlab_faixa_amarela_pct")
+      .eq("unidade", "voltlab")
+      .maybeSingle();
+    const faixaVerde = config?.voltlab_faixa_verde_pct ?? 80;
+    const faixaAmarela = config?.voltlab_faixa_amarela_pct ?? 60;
+
+    // O resultado enviado pela placa nunca prevalece — recalcula sempre com
+    // as faixas configuradas no SIGO (podem ter mudado desde que o teste
+    // começou).
+    saudePct = body.saude_pct ?? null;
+    resultado =
+      body.motivo_fim === "manual" || body.motivo_fim === "tempo" || body.motivo_fim === "erro"
         ? "incompleto"
-        : saudePct >= faixaVerde
-          ? "aprovada"
-          : saudePct >= faixaAmarela
-            ? "atencao"
-            : "reprovada";
+        : saudePct == null
+          ? "incompleto"
+          : saudePct >= faixaVerde
+            ? "aprovada"
+            : saudePct >= faixaAmarela
+              ? "atencao"
+              : "reprovada";
+  }
 
   await supabase
     .from("voltlab_testes")
@@ -321,6 +355,16 @@ async function finalizar(supabase: any, body: Body) {
       corrente_media_a: body.corrente_media_a ?? null,
       saude_pct: saudePct,
       resultado,
+      tensao_repouso_v: body.tensao_repouso_v ?? null,
+      tensao_recuperacao_v: body.tensao_recuperacao_v ?? null,
+      ir_mohm: body.ir_mohm ?? null,
+      queda_max_v: body.queda_max_v ?? null,
+      corrente_min_a: body.corrente_min_a ?? null,
+      corrente_max_a: body.corrente_max_a ?? null,
+      bms_cortou: bmsCortou,
+      bms_corrente_a: body.bms_corrente_a ?? null,
+      degraus: body.degraus ?? null,
+      pulsos: body.pulsos ?? null,
       ultima_atualizacao: new Date().toISOString(),
     })
     .eq("id", body.teste_id);
@@ -328,22 +372,35 @@ async function finalizar(supabase: any, body: Body) {
   await supabase.from("voltlab_testador_status").upsert({ testador: TESTADOR, estado: "livre", teste_id: null }, { onConflict: "testador" });
 
   if (teste.laudo_id) {
-    const encerradoPor = mapearEncerradoPor(body.motivo_fim ?? null);
-    await supabase
-      .from("voltlab_laudos")
-      .update({
-        capacidade_medida: body.cap_mah != null ? body.cap_mah / 1000 : null,
-        energia_medida: body.energia_wh ?? null,
-        tempo_teste_segundos: body.duracao_s ?? null,
-        corrente_descarga: body.corrente_media_a ?? teste.corrente_a ?? null,
-        tensao_corte: teste.corte_v ?? null,
-        tensao_inicial: body.tensao_inicial_v ?? teste.tensao_inicial_v ?? null,
-        tensao_final_repouso: body.tensao_final_v ?? null,
-        teste_encerrado_por: encerradoPor.teste_encerrado_por,
-        teste_encerrado_por_outro: encerradoPor.teste_encerrado_por_outro,
-        conclusao: mapearConclusao(resultado),
-      })
-      .eq("id", teste.laudo_id);
+    const { data: laudoAtual } = await supabase.from("voltlab_laudos").select("conclusao").eq("id", teste.laudo_id).maybeSingle();
+
+    if (dinamico) {
+      // Dinâmico nunca mexe nos campos de capacidade do laudo (são do outro
+      // teste, se houver) — só eleva a conclusão geral se a BMS cortou.
+      if (bmsCortou) {
+        await supabase
+          .from("voltlab_laudos")
+          .update({ conclusao: conclusaoMaisSevera(laudoAtual?.conclusao ?? null, "substituicao") })
+          .eq("id", teste.laudo_id);
+      }
+    } else {
+      const encerradoPor = mapearEncerradoPor(body.motivo_fim ?? null);
+      await supabase
+        .from("voltlab_laudos")
+        .update({
+          capacidade_medida: body.cap_mah != null ? body.cap_mah / 1000 : null,
+          energia_medida: body.energia_wh ?? null,
+          tempo_teste_segundos: body.duracao_s ?? null,
+          corrente_descarga: body.corrente_media_a ?? teste.corrente_a ?? null,
+          tensao_corte: teste.corte_v ?? null,
+          tensao_inicial: body.tensao_inicial_v ?? teste.tensao_inicial_v ?? null,
+          tensao_final_repouso: body.tensao_final_v ?? null,
+          teste_encerrado_por: encerradoPor.teste_encerrado_por,
+          teste_encerrado_por_outro: encerradoPor.teste_encerrado_por_outro,
+          conclusao: conclusaoMaisSevera(laudoAtual?.conclusao ?? null, mapearConclusao(resultado)),
+        })
+        .eq("id", teste.laudo_id);
+    }
   }
 
   return NextResponse.json({ ok: true, laudo_numero: teste.laudo_numero });

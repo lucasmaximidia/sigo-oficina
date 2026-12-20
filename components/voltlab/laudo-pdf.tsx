@@ -7,6 +7,18 @@ export interface LeituraCurva {
   tensao_v: number | null;
 }
 
+// Teste dinâmico (COMPLEMENTO v3.1) — campos que alimentam a seção
+// "Comportamento sob carga", quando a OS também tiver esse teste.
+export interface TesteDinamicoPdfData {
+  ir_mohm: number | null;
+  queda_max_v: number | null;
+  corrente_min_a: number | null;
+  corrente_max_a: number | null;
+  tensao_recuperacao_v: number | null;
+  bms_cortou: boolean;
+  bms_corrente_a: number | null;
+}
+
 // Satori/react-pdf não tem limite técnico de pontos, mas um teste de
 // algumas horas (~5s por leitura) pode passar de mil pontos — reduz pra no
 // máximo 250 (sempre incluindo o primeiro e o último) só pra manter o SVG
@@ -278,6 +290,8 @@ export function LaudoPdf({
   clienteTelefone,
   clienteCidadeUf,
   leituras = [],
+  tensaoRecuperacaoCapacidade = null,
+  testeDinamico = null,
 }: {
   laudo: VoltlabLaudo;
   config: ConfiguracaoUnidade;
@@ -285,6 +299,8 @@ export function LaudoPdf({
   clienteTelefone: string | null;
   clienteCidadeUf: string | null;
   leituras?: LeituraCurva[];
+  tensaoRecuperacaoCapacidade?: number | null;
+  testeDinamico?: TesteDinamicoPdfData | null;
 }) {
   const equipamentoLabel =
     laudo.equipamento_tipo === "outro" ? laudo.equipamento_tipo_outro || "Outro" : laudo.equipamento_tipo;
@@ -390,7 +406,8 @@ export function LaudoPdf({
           </View>
           <View style={styles.grid}>
             <Campo label="Tensão inicial (V)" valor={laudo.tensao_inicial} />
-            <Campo label="Tensão final, em repouso (V)" valor={laudo.tensao_final_repouso} />
+            <Campo label="Tensão final (corte) (V)" valor={laudo.tensao_final_repouso} />
+            <Campo label="Tensão de recuperação (V)" valor={tensaoRecuperacaoCapacidade} />
             <Campo label="Resistência interna (miliohm)" valor={laudo.resistencia_interna} />
             <Campo label="Temperatura ambiente (°C)" valor={laudo.temperatura_ambiente} />
           </View>
@@ -507,8 +524,54 @@ export function LaudoPdf({
             <Campo label="Diferença entre grupos (V)" valor={laudo.diferenca_grupos} />
           </View>
 
+          {testeDinamico && (
+            <View style={{ marginTop: 10 }}>
+              <SectionHeader numero={5} titulo="Comportamento sob Carga" />
+              <Text style={[styles.campoLabel, { marginBottom: 8, textTransform: "none" }]}>
+                Teste dinâmico (degraus de corrente + pulsos) realizado na bancada, em complemento ao teste de capacidade.
+              </Text>
+              <View style={styles.destaqueRow}>
+                <View style={styles.destaqueCaixa}>
+                  <Text style={styles.destaqueLabel}>Resistência interna estimada</Text>
+                  <Text style={styles.destaqueValor}>{testeDinamico.ir_mohm != null ? `${testeDinamico.ir_mohm} mΩ` : "—"}</Text>
+                </View>
+                <View style={styles.destaqueCaixa}>
+                  <Text style={styles.destaqueLabel}>Queda máx. sob carga</Text>
+                  <Text style={styles.destaqueValor}>{testeDinamico.queda_max_v != null ? `${testeDinamico.queda_max_v} V` : "—"}</Text>
+                </View>
+                <View style={styles.destaqueCaixa}>
+                  <Text style={styles.destaqueLabel}>Corrente testada</Text>
+                  <Text style={styles.destaqueValor}>
+                    {testeDinamico.corrente_min_a != null && testeDinamico.corrente_max_a != null
+                      ? `${testeDinamico.corrente_min_a}–${testeDinamico.corrente_max_a} A`
+                      : "—"}
+                  </Text>
+                </View>
+                <View style={testeDinamico.bms_cortou ? styles.destaqueCaixa : styles.destaqueCaixaEscura}>
+                  <Text style={testeDinamico.bms_cortou ? styles.destaqueLabel : styles.destaqueLabelClaro}>Recuperação / BMS</Text>
+                  <Text
+                    style={[
+                      testeDinamico.bms_cortou ? styles.destaqueValor : styles.destaqueValorClaro,
+                      testeDinamico.bms_cortou ? { color: cores.critica } : undefined,
+                    ]}
+                  >
+                    {testeDinamico.bms_cortou
+                      ? `BMS cortou${testeDinamico.bms_corrente_a != null ? ` em ${testeDinamico.bms_corrente_a} A` : ""}`
+                      : testeDinamico.tensao_recuperacao_v != null
+                        ? `${testeDinamico.tensao_recuperacao_v} V`
+                        : "—"}
+                  </Text>
+                </View>
+              </View>
+              <Text style={[styles.disclaimer, { textAlign: "left", marginTop: 0 }]}>
+                Resistência interna: valor estimado pelo método de degraus de corrente; resolução limitada pela leitura de
+                tensão do equipamento (0,1 V).
+              </Text>
+            </View>
+          )}
+
           <View style={{ marginTop: 10 }}>
-            <SectionHeader numero={5} titulo="Diagnóstico e Recomendação" />
+            <SectionHeader numero={testeDinamico ? 6 : 5} titulo="Diagnóstico e Recomendação" />
           </View>
           <View style={styles.campoFull}>
             <Text style={styles.campoLabel}>O que encontramos</Text>

@@ -22,7 +22,7 @@ export default async function VoltlabTestesPage() {
     supabase
       .from("voltlab_testes")
       .select<string, TesteListaItem>(
-        "id, laudo_numero, tipo_bateria, status, resultado, iniciado_em, cap_mah, saude_pct, ordens_servico(numero, clientes(nome))"
+        "id, laudo_numero, tipo_bateria, tipo_teste, status, resultado, iniciado_em, cap_mah, saude_pct, ordens_servico(numero, clientes(nome))"
       )
       .order("iniciado_em", { ascending: false })
       .limit(300),
@@ -37,11 +37,11 @@ export default async function VoltlabTestesPage() {
       supabase
         .from("voltlab_testes")
         .select<string, TesteAoVivoData>(
-          "id, os_id, laudo_id, laudo_numero, tipo_bateria, quimica, serie, paralelo, cap_nominal_ah, corrente_a, corte_v, status, iniciado_em, ordens_servico(numero, clientes(nome))"
+          "id, os_id, laudo_id, laudo_numero, tipo_bateria, tipo_teste, quimica, serie, paralelo, cap_nominal_ah, corrente_a, corte_v, status, iniciado_em, ordens_servico(numero, clientes(nome))"
         )
         .eq("id", status.teste_id)
         .maybeSingle(),
-      supabase.from("voltlab_testes_leituras").select("t_s, tensao_v").eq("teste_id", status.teste_id).order("t_s", { ascending: true }),
+      supabase.from("voltlab_testes_leituras").select("t_s, tensao_v, corrente_a").eq("teste_id", status.teste_id).order("t_s", { ascending: true }),
       supabase
         .from("voltlab_testador_comandos")
         .select("*")
