@@ -18,6 +18,20 @@ export function calcularValorLiquidoPix(valorBruto: number): number {
   return Math.round(valorBruto * (1 - TAXA_PIX_MERCADO_PAGO) * 100) / 100;
 }
 
+// Node (undici) tenta seguir qualquer redirect (3xx) automaticamente, e
+// quebra com "Location must be defined." se a resposta não tiver um header
+// Location válido — foi exatamente isso que travou o cadastro de maquininha
+// com uma tela em branco em vez de um erro legível. `redirect: "manual"`
+// evita isso: a gente mesmo decide o que fazer com um 3xx (tratando como
+// erro de API normal), em vez de deixar o fetch tentar seguir e crashar.
+async function fetchMercadoPago(url: string, init: RequestInit): Promise<Response> {
+  const resposta = await fetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(15000) });
+  if (resposta.status >= 300 && resposta.status < 400) {
+    throw new Error(`Mercado Pago redirecionou a chamada (status ${resposta.status}) — provável mudança na API`);
+  }
+  return resposta;
+}
+
 export interface ContaMercadoPago {
   id: number;
   nickname: string | null;
@@ -31,10 +45,9 @@ export async function consultarContaMercadoPago(): Promise<ContaMercadoPago> {
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
 
-  const resposta = await fetch(`${MP_API_BASE}/users/me`, {
+  const resposta = await fetchMercadoPago(`${MP_API_BASE}/users/me`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
-    signal: AbortSignal.timeout(15000),
   });
 
   if (!resposta.ok) {
@@ -171,12 +184,11 @@ export async function criarLojaMercadoPago(params: { nome: string }): Promise<Lo
 
   const conta = await consultarContaMercadoPago();
 
-  const resposta = await fetch(`${MP_API_BASE}/users/${conta.id}/stores`, {
+  const resposta = await fetchMercadoPago(`${MP_API_BASE}/users/${conta.id}/stores`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ name: params.nome }),
     cache: "no-store",
-    signal: AbortSignal.timeout(15000),
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -200,7 +212,7 @@ export async function criarCaixaMercadoPago(params: { storeId: string; nome: str
 
   const externalId = `kids${randomUUID().replace(/-/g, "")}`.slice(0, 40);
 
-  const resposta = await fetch(`${MP_API_BASE}/v2/pos`, {
+  const resposta = await fetchMercadoPago(`${MP_API_BASE}/v2/pos`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -209,7 +221,6 @@ export async function criarCaixaMercadoPago(params: { storeId: string; nome: str
     },
     body: JSON.stringify({ name: params.nome, store_id: params.storeId, external_id: externalId }),
     cache: "no-store",
-    signal: AbortSignal.timeout(15000),
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -237,7 +248,7 @@ export async function listarTerminaisMercadoPago(params: { storeId?: string; pos
   if (params.storeId) query.set("store_id", params.storeId);
   if (params.posId) query.set("pos_id", params.posId);
 
-  const resposta = await fetch(`${MP_API_BASE}/terminals/v1/list?${query.toString()}`, {
+  const resposta = await fetchMercadoPago(`${MP_API_BASE}/terminals/v1/list?${query.toString()}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
@@ -262,7 +273,7 @@ export async function mudarModoTerminalMercadoPago(terminalId: string, modo: "PD
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
 
-  const resposta = await fetch(`${MP_API_BASE}/terminals/v1/setup`, {
+  const resposta = await fetchMercadoPago(`${MP_API_BASE}/terminals/v1/setup`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ terminal_id: terminalId, operating_mode: modo }),
@@ -291,7 +302,7 @@ export async function criarOrderCartao(params: {
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
 
-  const resposta = await fetch(`${MP_API_BASE}/v1/orders`, {
+  const resposta = await fetchMercadoPago(`${MP_API_BASE}/v1/orders`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -327,7 +338,7 @@ export async function consultarOrderMercadoPago(orderId: string): Promise<Status
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
 
-  const resposta = await fetch(`${MP_API_BASE}/v1/orders/${encodeURIComponent(orderId)}`, {
+  const resposta = await fetchMercadoPago(`${MP_API_BASE}/v1/orders/${encodeURIComponent(orderId)}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
@@ -353,7 +364,7 @@ export async function cancelarOrderMercadoPago(orderId: string, opcoes: { emTerm
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
 
-  const resposta = await fetch(`${MP_API_BASE}/v1/orders/${encodeURIComponent(orderId)}/cancel`, {
+  const resposta = await fetchMercadoPago(`${MP_API_BASE}/v1/orders/${encodeURIComponent(orderId)}/cancel`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
