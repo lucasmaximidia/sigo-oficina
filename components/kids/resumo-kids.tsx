@@ -7,7 +7,8 @@ import type { ItemPedidoKids, KidsFormaPagamento } from "@/types";
 const FORMA_LABEL: Record<KidsFormaPagamento, string> = {
   pix: "Pix",
   dinheiro: "Dinheiro",
-  maquininha: "Cartão",
+  maquininha: "Maquininha manual",
+  cartao: "Cartão",
   misto: "Misto",
 };
 
@@ -88,7 +89,7 @@ export function ResumoKids({ pagamentosHoje, tituloDia }: { pagamentosHoje: Paga
         </CardHeader>
         <CardContent className="flex flex-col gap-4 pt-0">
           <div className="flex flex-wrap gap-3">
-            {(["pix", "dinheiro", "maquininha"] as KidsFormaPagamento[]).map((forma) => {
+            {(["pix", "cartao", "dinheiro", "maquininha"] as KidsFormaPagamento[]).map((forma) => {
               const dado = porForma.get(forma);
               if (!dado) return null;
               return (

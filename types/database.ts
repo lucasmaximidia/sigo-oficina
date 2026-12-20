@@ -76,8 +76,9 @@ export type LocacaoCargaMotivo = "fim" | "queda_tensao" | "energia";
 export type NotaFiscalStatus = "pendente" | "emitida" | "erro" | "cancelada" | "nao_emitir";
 
 export type KidsRole = "admin" | "operador_kids";
-export type KidsFormaPagamento = "pix" | "dinheiro" | "maquininha" | "misto";
-export type KidsStatusPagamento = "aguardando" | "pago" | "expirado" | "cancelamento_solicitado" | "cancelado";
+export type KidsFormaPagamento = "pix" | "dinheiro" | "maquininha" | "misto" | "cartao";
+export type KidsStatusPagamento = "aguardando" | "pago" | "recusado" | "expirado" | "cancelamento_solicitado" | "cancelado";
+export type KidsTerminalModo = "STANDALONE" | "PDV";
 
 export type EtiquetaTipo = "peca" | "os" | "autorizada";
 export type EtiquetaAlinhamento = "left" | "center" | "right";
@@ -2917,13 +2918,15 @@ export interface Database {
           pix_expira_em: string | null;
           valor_pix: number | null;
           valor_outro: number | null;
-          forma_outro: Exclude<KidsFormaPagamento, "pix" | "misto"> | null;
+          forma_outro: Exclude<KidsFormaPagamento, "pix" | "misto" | "cartao"> | null;
           created_at: string;
           pago_em: string | null;
           motivo_cancelamento: string | null;
           evento_id: string | null;
           carrinho_id: string | null;
           itens: unknown;
+          provedor_order_id: string | null;
+          terminal_id: string | null;
           updated_at: string;
         };
         Insert: {
@@ -2940,13 +2943,15 @@ export interface Database {
           pix_expira_em?: string | null;
           valor_pix?: number | null;
           valor_outro?: number | null;
-          forma_outro?: Exclude<KidsFormaPagamento, "pix" | "misto"> | null;
+          forma_outro?: Exclude<KidsFormaPagamento, "pix" | "misto" | "cartao"> | null;
           created_at?: string;
           pago_em?: string | null;
           motivo_cancelamento?: string | null;
           evento_id?: string | null;
           carrinho_id?: string | null;
           itens?: unknown;
+          provedor_order_id?: string | null;
+          terminal_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -2963,13 +2968,51 @@ export interface Database {
           pix_expira_em?: string | null;
           valor_pix?: number | null;
           valor_outro?: number | null;
-          forma_outro?: Exclude<KidsFormaPagamento, "pix" | "misto"> | null;
+          forma_outro?: Exclude<KidsFormaPagamento, "pix" | "misto" | "cartao"> | null;
           created_at?: string;
           pago_em?: string | null;
           motivo_cancelamento?: string | null;
           evento_id?: string | null;
           carrinho_id?: string | null;
           itens?: unknown;
+          provedor_order_id?: string | null;
+          terminal_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      kids_terminais: {
+        Row: {
+          id: string;
+          nome: string;
+          store_id: string | null;
+          pos_id: string | null;
+          terminal_id: string | null;
+          modo: KidsTerminalModo;
+          ativo: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          nome: string;
+          store_id?: string | null;
+          pos_id?: string | null;
+          terminal_id?: string | null;
+          modo?: KidsTerminalModo;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          nome?: string;
+          store_id?: string | null;
+          pos_id?: string | null;
+          terminal_id?: string | null;
+          modo?: KidsTerminalModo;
+          ativo?: boolean;
+          created_at?: string;
           updated_at?: string;
         };
         Relationships: [];
