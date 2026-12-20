@@ -134,7 +134,10 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
                 </Button>
               ) : teste.voltlab_laudos ? (
                 <Button asChild variant="outline">
-                  <Link href={`/laudo/${teste.voltlab_laudos.token_publico}`} target="_blank">
+                  {/* Sem target="_blank": em alguns navegadores/apps instalados o clique não
+                      abre nova aba (relatado em produção) — navega na mesma aba, igual ao
+                      laudo com O.S. acima, que sempre funcionou. */}
+                  <Link href={`/laudo/${teste.voltlab_laudos.token_publico}`}>
                     <ExternalLink className="size-4" /> Abrir laudo
                   </Link>
                 </Button>
