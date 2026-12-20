@@ -7,10 +7,13 @@ export interface LeituraCurva {
   tensao_v: number | null;
 }
 
-// Teste dinâmico (COMPLEMENTO v3.1) — campos que alimentam a seção
-// "Comportamento sob carga", quando a OS também tiver esse teste.
+// Teste dinâmico/rápido (COMPLEMENTO v3.1/v3.3) — campos que alimentam a
+// seção "Comportamento sob carga", quando a OS também tiver esse teste.
 export interface TesteDinamicoPdfData {
   ir_mohm: number | null;
+  ir_incerteza_mohm: number | null;
+  queda_1c_cel_v: number | null;
+  classe_resistencia: string | null;
   queda_max_v: number | null;
   corrente_min_a: number | null;
   corrente_max_a: number | null;
@@ -135,6 +138,19 @@ const styles = StyleSheet.create({
   assinaturaLinha: { flex: 1, borderTopWidth: 1, borderTopColor: cores.texto, paddingTop: 4 },
   assinaturaTexto: { fontSize: 7.5, color: cores.muted, textAlign: "center" },
   disclaimer: { fontSize: 7, color: cores.muted, textAlign: "center", marginTop: 14 },
+  avisoCaixa: {
+    backgroundColor: "#fdf4e3",
+    borderWidth: 1,
+    borderColor: cores.regular,
+    borderRadius: 5,
+    padding: 8,
+    marginBottom: 10,
+  },
+  avisoTexto: { fontSize: 7.5, color: "#7a4d10" },
+  conclusoesLista: { marginBottom: 10, gap: 4 },
+  conclusaoItemRow: { flexDirection: "row", alignItems: "flex-start", gap: 5 },
+  conclusaoItemBolinha: { width: 5, height: 5, borderRadius: 2.5, marginTop: 3 },
+  conclusaoItemTexto: { fontSize: 8.5, flex: 1 },
   footer: {
     position: "absolute",
     bottom: 18,
@@ -283,6 +299,19 @@ const CONCLUSAO_INFO: Record<string, { titulo: string; sub: string }> = {
   substituicao: { titulo: "SUBSTITUIÇÃO", sub: "Não compensa consertar" },
 };
 
+const CLASSE_RESISTENCIA_LABEL: Record<string, string> = {
+  boa: "Boa",
+  elevada: "Elevada",
+  alta: "Alta",
+};
+
+const NIVEL_CONCLUSAO_COR: Record<string, string> = {
+  ok: cores.boa,
+  atencao: cores.regular,
+  problema: cores.critica,
+  info: cores.muted,
+};
+
 export function LaudoPdf({
   laudo,
   config,
@@ -291,6 +320,8 @@ export function LaudoPdf({
   clienteCidadeUf,
   leituras = [],
   tensaoRecuperacaoCapacidade = null,
+  carregadaNoInicio = null,
+  conclusoes = null,
   testeDinamico = null,
 }: {
   laudo: VoltlabLaudo;
@@ -300,6 +331,8 @@ export function LaudoPdf({
   clienteCidadeUf: string | null;
   leituras?: LeituraCurva[];
   tensaoRecuperacaoCapacidade?: number | null;
+  carregadaNoInicio?: boolean | null;
+  conclusoes?: { texto: string; nivel: string }[] | null;
   testeDinamico?: TesteDinamicoPdfData | null;
 }) {
   const equipamentoLabel =
@@ -398,6 +431,13 @@ export function LaudoPdf({
           <Text style={[styles.campoLabel, { marginBottom: 8, textTransform: "none" }]}>
             Descarga controlada em carga eletrônica, com corrente constante, a partir da bateria com carga completa.
           </Text>
+          {carregadaNoInicio === false && (
+            <View style={styles.avisoCaixa}>
+              <Text style={styles.avisoTexto}>
+                Teste iniciado sem carga completa — a capacidade medida pode estar subestimada.
+              </Text>
+            </View>
+          )}
           <View style={styles.grid}>
             <Campo label="Equipamento de teste" valor={laudo.equipamento_teste} />
             <Campo label="Modo" valor={laudo.modo_teste} />
@@ -533,11 +573,18 @@ export function LaudoPdf({
               <View style={styles.destaqueRow}>
                 <View style={styles.destaqueCaixa}>
                   <Text style={styles.destaqueLabel}>Resistência interna estimada</Text>
-                  <Text style={styles.destaqueValor}>{testeDinamico.ir_mohm != null ? `${testeDinamico.ir_mohm} mΩ` : "—"}</Text>
+                  <Text style={styles.destaqueValor}>
+                    {testeDinamico.ir_mohm != null
+                      ? `${testeDinamico.ir_mohm}${testeDinamico.ir_incerteza_mohm != null ? ` ± ${testeDinamico.ir_incerteza_mohm}` : ""} mΩ`
+                      : "—"}
+                  </Text>
                 </View>
                 <View style={styles.destaqueCaixa}>
-                  <Text style={styles.destaqueLabel}>Queda máx. sob carga</Text>
-                  <Text style={styles.destaqueValor}>{testeDinamico.queda_max_v != null ? `${testeDinamico.queda_max_v} V` : "—"}</Text>
+                  <Text style={styles.destaqueLabel}>Queda a 1C por célula</Text>
+                  <Text style={styles.destaqueValor}>{testeDinamico.queda_1c_cel_v != null ? `${testeDinamico.queda_1c_cel_v} V` : "—"}</Text>
+                  {testeDinamico.classe_resistencia && (
+                    <Text style={styles.conclusaoSub}>Classe: {CLASSE_RESISTENCIA_LABEL[testeDinamico.classe_resistencia] ?? testeDinamico.classe_resistencia}</Text>
+                  )}
                 </View>
                 <View style={styles.destaqueCaixa}>
                   <Text style={styles.destaqueLabel}>Corrente testada</Text>
@@ -565,8 +612,26 @@ export function LaudoPdf({
               </View>
               <Text style={[styles.disclaimer, { textAlign: "left", marginTop: 0 }]}>
                 Resistência interna: valor estimado pelo método de degraus de corrente; resolução limitada pela leitura de
-                tensão do equipamento (0,1 V).
+                tensão do equipamento (0,1 V). Medida no pack completo (inclui células, soldas, fios e BMS).
               </Text>
+              <Text style={[styles.disclaimer, { textAlign: "left", marginTop: 3 }]}>
+                Queda a 1C por célula: até 0,15 V é considerado bom; acima de 0,30 V tende a fazer a bateria desligar
+                sob carga mais pesada.
+              </Text>
+            </View>
+          )}
+
+          {conclusoes && conclusoes.length > 0 && (
+            <View style={{ marginTop: 10 }}>
+              <Text style={styles.campoLabel}>Conclusões do teste de bancada</Text>
+              <View style={styles.conclusoesLista}>
+                {conclusoes.map((c, i) => (
+                  <View key={i} style={styles.conclusaoItemRow}>
+                    <View style={[styles.conclusaoItemBolinha, { backgroundColor: NIVEL_CONCLUSAO_COR[c.nivel] ?? cores.muted }]} />
+                    <Text style={styles.conclusaoItemTexto}>{c.texto}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
           )}
 
