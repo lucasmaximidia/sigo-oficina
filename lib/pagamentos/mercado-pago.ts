@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 
 const MP_API_BASE = "https://api.mercadopago.com";
 
@@ -34,6 +34,7 @@ export async function consultarContaMercadoPago(): Promise<ContaMercadoPago> {
   const resposta = await fetch(`${MP_API_BASE}/users/me`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!resposta.ok) {
@@ -175,6 +176,7 @@ export async function criarLojaMercadoPago(params: { nome: string }): Promise<Lo
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ name: params.nome }),
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
@@ -190,15 +192,24 @@ export interface CaixaMercadoPago {
 }
 
 // Cria o caixa (POS) vinculado à loja — um caixa por maquininha física.
+// external_id só aceita letras/números (sem espaço, traço etc.) e precisa
+// ser único por conta — por isso vem de um uuid sem traços, não do nome.
 export async function criarCaixaMercadoPago(params: { storeId: string; nome: string }): Promise<CaixaMercadoPago> {
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
 
-  const resposta = await fetch(`${MP_API_BASE}/pos`, {
+  const externalId = `kids${randomUUID().replace(/-/g, "")}`.slice(0, 40);
+
+  const resposta = await fetch(`${MP_API_BASE}/v2/pos`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ name: params.nome, store_id: params.storeId }),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "X-Idempotency-Key": externalId,
+    },
+    body: JSON.stringify({ name: params.nome, store_id: params.storeId, external_id: externalId }),
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
   });
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null);
