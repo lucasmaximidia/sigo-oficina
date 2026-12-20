@@ -251,7 +251,7 @@ export function TesteAoVivo({
                 icon={Gauge}
                 label="Corrente"
                 valor={
-                  testeAtivo.tipo_teste === "dinamico"
+                  testeAtivo.tipo_teste === "dinamico" || testeAtivo.tipo_teste === "rapido"
                     ? ultimaLeitura?.corrente_a != null
                       ? `${ultimaLeitura.corrente_a.toFixed(2)} A`
                       : "—"

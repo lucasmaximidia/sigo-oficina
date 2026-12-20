@@ -17,6 +17,13 @@ const RESULTADO_SIMBOLO: Record<VoltlabTesteResultado, string> = {
   informativo: "i",
 };
 
+const TITULO_TIPO_TESTE: Record<VoltlabTesteTipoTeste, string> = {
+  capacidade: "TESTE DE CAPACIDADE",
+  capacidade_pulsos: "CAPACIDADE + PULSOS",
+  dinamico: "TESTE DINÂMICO",
+  rapido: "TESTE RÁPIDO",
+};
+
 export function EtiquetaTesteImage({
   logoUrl,
   numeroLabel,
@@ -35,6 +42,8 @@ export function EtiquetaTesteImage({
   resultado,
   batResMohm,
   irMohm,
+  irIncertezaMohm,
+  queda1cCelV,
   quedaMaxV,
   correnteMaxA,
   bmsCortou,
@@ -60,6 +69,8 @@ export function EtiquetaTesteImage({
   resultado: VoltlabTesteResultado | null;
   batResMohm: number | null;
   irMohm: number | null;
+  irIncertezaMohm: number | null;
+  queda1cCelV: number | null;
   quedaMaxV: number | null;
   correnteMaxA: number | null;
   bmsCortou: boolean;
@@ -69,7 +80,7 @@ export function EtiquetaTesteImage({
   qrCodeDataUrl: string;
 }) {
   const configuracao = formatarConfiguracaoBateria(serie, paralelo);
-  const dinamico = tipoTeste === "dinamico";
+  const comResistencia = tipoTeste === "dinamico" || tipoTeste === "rapido";
 
   const resultadoTexto = bmsCortou ? "BMS CORTOU" : resultado ? RESULTADO_LABEL[resultado].toUpperCase() : "—";
   const resultadoSimbolo = bmsCortou ? "✗" : resultado ? RESULTADO_SIMBOLO[resultado] : "?";
@@ -98,7 +109,7 @@ export function EtiquetaTesteImage({
         )}
       </div>
 
-      <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: 1.5 }}>{dinamico ? "TESTE DINÂMICO" : "TESTE DE CAPACIDADE"}</span>
+      <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: 1.5 }}>{TITULO_TIPO_TESTE[tipoTeste]}</span>
       <div style={{ display: "flex", height: 2, width: "100%", background: "#000000" }} />
 
       <span style={{ fontSize: 20, fontWeight: 700, textAlign: "center" }}>
@@ -112,11 +123,13 @@ export function EtiquetaTesteImage({
         {capNominalAh != null ? ` · ${capNominalAh.toLocaleString("pt-BR")} Ah` : ""}
       </span>
 
-      {dinamico ? (
+      {comResistencia ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: 4 }}>
-          <span style={{ fontSize: 36, fontWeight: 700, lineHeight: 1 }}>{irMohm != null ? `IR ≈ ${irMohm} mΩ` : "—"}</span>
+          <span style={{ fontSize: 36, fontWeight: 700, lineHeight: 1 }}>
+            {irMohm != null ? `IR ≈ ${irMohm}${irIncertezaMohm != null ? ` ± ${irIncertezaMohm}` : ""} mΩ` : "—"}
+          </span>
           <span style={{ fontSize: 16, color: "#000000" }}>
-            {quedaMaxV != null ? `Queda máx. ${quedaMaxV} V` : ""}
+            {queda1cCelV != null ? `Queda 1C/célula ${queda1cCelV.toFixed(2)} V` : quedaMaxV != null ? `Queda máx. ${quedaMaxV} V` : ""}
             {correnteMaxA != null ? ` · Corrente máx. ${correnteMaxA} A` : ""}
             {duracaoS != null ? ` · ${formatarDuracao(duracaoS)}` : ""}
           </span>
@@ -135,7 +148,7 @@ export function EtiquetaTesteImage({
       )}
 
       <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 6 }}>
-        {dinamico ? (
+        {comResistencia ? (
           <div
             style={{
               display: "flex",
@@ -186,7 +199,7 @@ export function EtiquetaTesteImage({
       </div>
 
       <span style={{ fontSize: 14, textAlign: "center", marginTop: 4 }}>
-        {!dinamico && batResMohm != null ? `${batResMohm} mΩ · ` : ""}
+        {!comResistencia && batResMohm != null ? `${batResMohm} mΩ · ` : ""}
         {formatDate(dataTeste)} · {tecnico}
       </span>
 

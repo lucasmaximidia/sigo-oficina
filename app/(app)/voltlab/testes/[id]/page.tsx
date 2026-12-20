@@ -11,8 +11,10 @@ import { BatResField } from "@/components/voltlab/bat-res-field";
 import { VincularOsDialog } from "@/components/voltlab/vincular-os-dialog";
 import { AlertTriangle } from "lucide-react";
 import { DegrausChart } from "@/components/voltlab/degraus-chart";
+import { ComparativoRecepcaoEntrega } from "@/components/voltlab/comparativo-recepcao-entrega";
 import {
   formatarConfiguracaoBateria,
+  CLASSE_RESISTENCIA_LABEL,
   MOTIVO_FIM_LABEL,
   QUIMICA_LABEL,
   RESULTADO_BADGE_VARIANT,
@@ -24,12 +26,15 @@ import {
 } from "@/lib/voltlab-testes";
 import { formatDateTime, formatarDuracao } from "@/lib/utils";
 import type {
+  VoltlabTesteClasseResistencia,
   VoltlabTesteMotivoFim,
   VoltlabTesteQuimica,
   VoltlabTesteResultado,
   VoltlabTesteStatus,
   VoltlabTesteTipoBateria,
   VoltlabTesteTipoTeste,
+  VoltlabTestePulso,
+  VoltlabTestePulsoCapacidade,
 } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -65,16 +70,31 @@ interface TesteDetalhe {
   tensao_repouso_v: number | null;
   tensao_recuperacao_v: number | null;
   ir_mohm: number | null;
+  ir_incerteza_mohm: number | null;
+  tensao_cel_inicial_v: number | null;
+  carregada_no_inicio: boolean | null;
+  queda_1c_cel_v: number | null;
+  classe_resistencia: VoltlabTesteClasseResistencia | null;
   queda_max_v: number | null;
   corrente_min_a: number | null;
   corrente_max_a: number | null;
   bms_cortou: boolean;
   bms_corrente_a: number | null;
+  bms_tensao_v: number | null;
+  conclusoes: { texto: string; nivel: "ok" | "atencao" | "problema" | "info" }[] | null;
   degraus: [number, number][] | null;
-  pulsos: [number, number][] | null;
+  pulsos: VoltlabTestePulso[] | null;
+  pulsos_capacidade: VoltlabTestePulsoCapacidade[] | null;
   ordens_servico: { numero: number; equipamento_id: string | null; clientes: { nome: string } | null } | null;
   voltlab_laudos: { token_publico: string } | null;
 }
+
+const NIVEL_COR: Record<string, string> = {
+  ok: "#4f7a24",
+  atencao: "#f59e0b",
+  problema: "#dc2626",
+  info: "#2563eb",
+};
 
 interface TesteComparativo {
   id: string;
@@ -90,14 +110,14 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
   const { data: teste } = await supabase
     .from("voltlab_testes")
     .select<string, TesteDetalhe>(
-      "id, os_id, laudo_id, laudo_numero, tipo_bateria, tipo_teste, quimica, serie, paralelo, cap_nominal_ah, corrente_a, corte_v, limite_min, status, motivo_fim, iniciado_em, finalizado_em, cap_mah, energia_wh, duracao_s, temp_max_c, tensao_inicial_v, tensao_final_v, corrente_media_a, saude_pct, resultado, bat_res_mohm, tensao_repouso_v, tensao_recuperacao_v, ir_mohm, queda_max_v, corrente_min_a, corrente_max_a, bms_cortou, bms_corrente_a, degraus, pulsos, ordens_servico(numero, equipamento_id, clientes(nome)), voltlab_laudos(token_publico)"
+      "id, os_id, laudo_id, laudo_numero, tipo_bateria, tipo_teste, quimica, serie, paralelo, cap_nominal_ah, corrente_a, corte_v, limite_min, status, motivo_fim, iniciado_em, finalizado_em, cap_mah, energia_wh, duracao_s, temp_max_c, tensao_inicial_v, tensao_final_v, corrente_media_a, saude_pct, resultado, bat_res_mohm, tensao_repouso_v, tensao_recuperacao_v, ir_mohm, ir_incerteza_mohm, tensao_cel_inicial_v, carregada_no_inicio, queda_1c_cel_v, classe_resistencia, queda_max_v, corrente_min_a, corrente_max_a, bms_cortou, bms_corrente_a, bms_tensao_v, conclusoes, degraus, pulsos, pulsos_capacidade, ordens_servico(numero, equipamento_id, clientes(nome)), voltlab_laudos(token_publico)"
     )
     .eq("id", id)
     .maybeSingle();
 
   if (!teste) notFound();
 
-  const [{ data: leituras }, { data: comparativoBruto }] = await Promise.all([
+  const [{ data: leituras }, { data: comparativoBruto }, { data: testesDaOs }] = await Promise.all([
     supabase.from("voltlab_testes_leituras").select("t_s, tensao_v, corrente_a").eq("teste_id", id).order("t_s", { ascending: true }),
     teste.ordens_servico?.equipamento_id
       ? supabase
@@ -112,11 +132,26 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
           .order("iniciado_em", { ascending: false })
           .limit(1)
       : Promise.resolve({ data: null as TesteComparativo[] | null }),
+    // Antes e depois (COMPLEMENTO v3.3, seção 5): primeiro × último teste
+    // FINALIZADO da mesma O.S. — só faz sentido comparar dentro da mesma OS
+    // (recepção vs. entrega), nunca entre OS diferentes do mesmo equipamento.
+    teste.os_id
+      ? supabase
+          .from("voltlab_testes")
+          .select("id, finalizado_em, saude_pct, queda_1c_cel_v, ir_mohm, bat_res_mohm")
+          .eq("os_id", teste.os_id)
+          .eq("status", "concluido")
+          .order("finalizado_em", { ascending: true })
+      : Promise.resolve({
+          data: null as { id: string; finalizado_em: string | null; saude_pct: number | null; queda_1c_cel_v: number | null; ir_mohm: number | null; bat_res_mohm: number | null }[] | null,
+        }),
   ]);
   const comparativo = comparativoBruto?.[0] ?? null;
+  const recepcaoEntrega = testesDaOs && testesDaOs.length >= 2 ? { recepcao: testesDaOs[0], entrega: testesDaOs[testesDaOs.length - 1] } : null;
 
   const configBateria = formatarConfiguracaoBateria(teste.serie, teste.paralelo);
   const avulso = teste.os_id === null;
+  const comSaude = teste.tipo_teste === "capacidade" || teste.tipo_teste === "capacidade_pulsos";
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -168,7 +203,7 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
           <Campo label="Química" valor={teste.quimica ? QUIMICA_LABEL[teste.quimica] : "—"} />
           <Campo label="Configuração" valor={configBateria ?? "—"} />
           <Campo label="Capacidade da etiqueta" valor={teste.cap_nominal_ah != null ? `${teste.cap_nominal_ah} Ah` : "—"} />
-          {teste.tipo_teste === "capacidade" ? (
+          {comSaude ? (
             <Campo label="Corrente programada" valor={teste.corrente_a != null ? `${teste.corrente_a} A` : "—"} />
           ) : (
             <Campo
@@ -180,23 +215,51 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
         </CardContent>
       </Card>
 
-      {teste.tipo_teste === "dinamico" && teste.bms_cortou && (
+      {!comSaude && teste.bms_cortou && (
         <Card className="border-destructive">
           <CardContent className="flex items-center gap-2.5 py-4">
             <AlertTriangle className="size-5 shrink-0 text-destructive" />
             <p className="text-sm font-medium text-destructive">
-              A BMS cortou sob carga{teste.bms_corrente_a != null ? ` em ${teste.bms_corrente_a} A` : ""} — bateria reprovada.
+              A BMS cortou sob carga{teste.bms_corrente_a != null ? ` em ${teste.bms_corrente_a} A` : ""}
+              {teste.bms_tensao_v != null ? ` (${teste.bms_tensao_v.toFixed(2)} V)` : ""} — bateria reprovada.
             </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {comSaude && teste.carregada_no_inicio === false && (
+        <Card className="border-[#f59e0b]">
+          <CardContent className="flex items-center gap-2.5 py-4">
+            <AlertTriangle className="size-5 shrink-0 text-[#f59e0b]" />
+            <p className="text-sm font-medium text-[#92400e]">
+              Teste iniciado sem carga completa — a capacidade medida pode estar subestimada.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {teste.conclusoes && teste.conclusoes.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">Conclusões</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 pt-0">
+            {teste.conclusoes.map((c, i) => (
+              <div key={i} className="flex items-start gap-2 text-sm">
+                <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ backgroundColor: NIVEL_COR[c.nivel] ?? "#9aa5a9" }} />
+                <span className="text-foreground">{c.texto}</span>
+              </div>
+            ))}
           </CardContent>
         </Card>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>{teste.tipo_teste === "capacidade" ? "Resultado da descarga" : "Resultado do teste dinâmico"}</CardTitle>
+          <CardTitle>{comSaude ? "Resultado da descarga" : "Resultado do teste dinâmico"}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 pt-0">
-          {teste.tipo_teste === "capacidade" ? (
+          {comSaude ? (
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
               <Campo label="Capacidade medida" valor={teste.cap_mah != null ? `${(teste.cap_mah / 1000).toFixed(2)} Ah` : "—"} />
               <Campo label="Saúde" valor={teste.saude_pct != null ? `${teste.saude_pct.toFixed(0)}%` : "—"} />
@@ -213,7 +276,18 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <CardMetrica label="Resistência interna estimada" valor={teste.ir_mohm != null ? `${teste.ir_mohm} mΩ` : "—"} />
+                <CardMetrica
+                  label="Resistência interna estimada"
+                  valor={teste.ir_mohm != null ? `${teste.ir_mohm}${teste.ir_incerteza_mohm != null ? ` ± ${teste.ir_incerteza_mohm}` : ""} mΩ` : "—"}
+                />
+                <CardMetrica
+                  label="Queda a 1C por célula"
+                  valor={teste.queda_1c_cel_v != null ? `${teste.queda_1c_cel_v.toFixed(2)} V` : "—"}
+                />
+                <CardMetrica
+                  label="Classe da resistência"
+                  valor={teste.classe_resistencia ? CLASSE_RESISTENCIA_LABEL[teste.classe_resistencia] : "—"}
+                />
                 <CardMetrica label="Queda máx. sob carga" valor={teste.queda_max_v != null ? `${teste.queda_max_v} V` : "—"} />
                 <CardMetrica
                   label="Corrente máx. testada"
@@ -231,7 +305,8 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
               </div>
               <p className="text-xs text-muted-foreground">
                 Resistência interna: valor estimado pelo método de degraus de corrente; resolução limitada pela leitura de
-                tensão do equipamento (0,1 V).
+                tensão do equipamento (0,1 V). Medida no pack completo (inclui células, soldas, fios e BMS). Queda a 1C por
+                célula: até 0,15 V é bom; acima de 0,30 V tende a fazer a bateria desligar sob carga mais pesada.
               </p>
               {teste.degraus && teste.degraus.length > 0 && (
                 <div className="flex flex-col gap-1.5">
@@ -241,22 +316,26 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
               )}
               {teste.pulsos && teste.pulsos.length > 0 && (
                 <div className="flex flex-col gap-1.5">
-                  <Subtitulo>Pulsos (corrente máxima × mínima)</Subtitulo>
+                  <Subtitulo>Pulsos (corrente e tensão, base × sob carga)</Subtitulo>
                   <div className="overflow-hidden rounded-lg border border-border">
                     <table className="w-full text-sm">
                       <thead className="bg-secondary/50 text-xs text-muted-foreground">
                         <tr>
                           <th className="px-3 py-2 text-left font-medium">Pulso</th>
-                          <th className="px-3 py-2 text-left font-medium">Tensão alta (carga)</th>
-                          <th className="px-3 py-2 text-left font-medium">Tensão baixa (carga)</th>
+                          <th className="px-3 py-2 text-left font-medium">Corrente base</th>
+                          <th className="px-3 py-2 text-left font-medium">Tensão base</th>
+                          <th className="px-3 py-2 text-left font-medium">Corrente no pulso</th>
+                          <th className="px-3 py-2 text-left font-medium">Tensão no pulso</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
                         {teste.pulsos.map((p, i) => (
                           <tr key={i}>
                             <td className="px-3 py-2">{i + 1}</td>
-                            <td className="px-3 py-2">{p[0]} V</td>
+                            <td className="px-3 py-2">{p[0]} A</td>
                             <td className="px-3 py-2">{p[1]} V</td>
+                            <td className="px-3 py-2">{p[2]} A</td>
+                            <td className="px-3 py-2">{p[3]} V</td>
                           </tr>
                         ))}
                       </tbody>
@@ -267,11 +346,64 @@ export default async function TesteDetalhePage({ params }: { params: Promise<{ i
             </>
           )}
 
-          {teste.tipo_teste === "capacidade" && <BatResField testeId={teste.id} valorInicial={teste.bat_res_mohm} />}
+          {comSaude && teste.tensao_cel_inicial_v != null && (
+            <Campo label="Tensão da célula no início" valor={`${teste.tensao_cel_inicial_v.toFixed(3)} V`} />
+          )}
+
+          {teste.tipo_teste === "capacidade_pulsos" && teste.pulsos_capacidade && teste.pulsos_capacidade.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <Subtitulo>Resistência × % descarregado</Subtitulo>
+              <div className="overflow-hidden rounded-lg border border-border">
+                <table className="w-full text-sm">
+                  <thead className="bg-secondary/50 text-xs text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2 text-left font-medium">% descarregado</th>
+                      <th className="px-3 py-2 text-left font-medium">Tensão base</th>
+                      <th className="px-3 py-2 text-left font-medium">Corrente base</th>
+                      <th className="px-3 py-2 text-left font-medium">Tensão no pulso</th>
+                      <th className="px-3 py-2 text-left font-medium">Corrente no pulso</th>
+                      <th className="px-3 py-2 text-left font-medium">Resistência</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {teste.pulsos_capacidade.map((p, i) => (
+                      <tr key={i}>
+                        <td className="px-3 py-2">{p[0]}%</td>
+                        <td className="px-3 py-2">{p[1]} V</td>
+                        <td className="px-3 py-2">{p[2]} A</td>
+                        <td className="px-3 py-2">{p[3]} V</td>
+                        <td className="px-3 py-2">{p[4]} A</td>
+                        <td className="px-3 py-2">{p[5]} mΩ</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {comSaude && <BatResField testeId={teste.id} valorInicial={teste.bat_res_mohm} />}
 
           <CurvaDescargaChart pontos={leituras ?? []} corteV={teste.corte_v} />
         </CardContent>
       </Card>
+
+      {recepcaoEntrega && (
+        <ComparativoRecepcaoEntrega
+          recepcao={{
+            finalizadoEm: recepcaoEntrega.recepcao.finalizado_em,
+            saudePct: recepcaoEntrega.recepcao.saude_pct,
+            queda1cCelV: recepcaoEntrega.recepcao.queda_1c_cel_v,
+            resistenciaMohm: recepcaoEntrega.recepcao.ir_mohm ?? recepcaoEntrega.recepcao.bat_res_mohm,
+          }}
+          entrega={{
+            finalizadoEm: recepcaoEntrega.entrega.finalizado_em,
+            saudePct: recepcaoEntrega.entrega.saude_pct,
+            queda1cCelV: recepcaoEntrega.entrega.queda_1c_cel_v,
+            resistenciaMohm: recepcaoEntrega.entrega.ir_mohm ?? recepcaoEntrega.entrega.bat_res_mohm,
+          }}
+        />
+      )}
 
       {comparativo && (
         <Card>

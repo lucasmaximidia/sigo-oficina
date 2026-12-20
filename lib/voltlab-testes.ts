@@ -1,4 +1,5 @@
 import type {
+  VoltlabTesteClasseResistencia,
   VoltlabTesteMotivoFim,
   VoltlabTesteQuimica,
   VoltlabTesteResultado,
@@ -28,12 +29,31 @@ export const STATUS_TESTE_LABEL: Record<VoltlabTesteStatus, string> = {
   concluido: "Concluído",
 };
 
-// Capacidade (descarga simples, mede % de saúde) vs dinâmico (varia a
+// Capacidade (descarga simples, mede % de saúde) · Dinâmico (varia a
 // corrente em degraus + pulsos, ~10min, mede resistência interna estimada e
-// detecta corte de BMS — ver COMPLEMENTO v3.1 do spec do testador).
+// detecta corte de BMS — COMPLEMENTO v3.1) · Rápido (~3min, recepção, mede
+// queda a 1C e resistência sem descarregar a bateria toda) · Capacidade +
+// pulsos (igual Capacidade, mais pulsos de resistência ao longo da descarga
+// — ambos do COMPLEMENTO v3.3).
 export const TIPO_TESTE_LABEL: Record<VoltlabTesteTipoTeste, string> = {
   capacidade: "Capacidade",
   dinamico: "Dinâmico",
+  rapido: "Teste rápido (recepção)",
+  capacidade_pulsos: "Capacidade + pulsos",
+};
+
+// boa verde, elevada amarelo, alta vermelho — mesma lógica de cor do
+// resultado (quanto maior a resistência do pack, pior).
+export const CLASSE_RESISTENCIA_LABEL: Record<VoltlabTesteClasseResistencia, string> = {
+  boa: "Boa",
+  elevada: "Elevada",
+  alta: "Alta",
+};
+
+export const CLASSE_RESISTENCIA_COR: Record<VoltlabTesteClasseResistencia, string> = {
+  boa: "#4f7a24",
+  elevada: "#f59e0b",
+  alta: "#dc2626",
 };
 
 export const RESULTADO_LABEL: Record<VoltlabTesteResultado, string> = {

@@ -34,28 +34,37 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const cliente = laudo.ordens_servico?.clientes ?? null;
   const cidadeUf = cliente ? [cliente.cidade, cliente.estado].filter(Boolean).join(" / ") || null : null;
 
-  // Uma OS pode ter um teste de capacidade E um dinâmico vinculados ao mesmo
-  // laudo (COMPLEMENTO v3.1) — nunca usar .maybeSingle() aqui, senão quebra
-  // assim que o segundo teste existir.
+  // Uma OS pode ter um teste de capacidade E um dinâmico/rápido vinculados
+  // ao mesmo laudo (COMPLEMENTO v3.1/v3.3) — nunca usar .maybeSingle() aqui,
+  // senão quebra assim que o segundo teste existir.
   interface TesteDoLaudo {
     id: string;
     tipo_teste: VoltlabTesteTipoTeste;
+    finalizado_em: string | null;
     tensao_recuperacao_v: number | null;
     ir_mohm: number | null;
+    ir_incerteza_mohm: number | null;
+    queda_1c_cel_v: number | null;
+    classe_resistencia: string | null;
     queda_max_v: number | null;
     corrente_min_a: number | null;
     corrente_max_a: number | null;
     bms_cortou: boolean;
     bms_corrente_a: number | null;
+    carregada_no_inicio: boolean | null;
+    conclusoes: { texto: string; nivel: string }[] | null;
   }
   const { data: testes } = await supabase
     .from("voltlab_testes")
     .select<string, TesteDoLaudo>(
-      "id, tipo_teste, tensao_recuperacao_v, ir_mohm, queda_max_v, corrente_min_a, corrente_max_a, bms_cortou, bms_corrente_a"
+      "id, tipo_teste, finalizado_em, tensao_recuperacao_v, ir_mohm, ir_incerteza_mohm, queda_1c_cel_v, classe_resistencia, queda_max_v, corrente_min_a, corrente_max_a, bms_cortou, bms_corrente_a, carregada_no_inicio, conclusoes"
     )
     .eq("laudo_id", id);
-  const testeCapacidade = testes?.find((t) => t.tipo_teste === "capacidade") ?? null;
-  const testeDinamico = testes?.find((t) => t.tipo_teste === "dinamico") ?? null;
+  const testeCapacidade = testes?.find((t) => t.tipo_teste === "capacidade" || t.tipo_teste === "capacidade_pulsos") ?? null;
+  const testeDinamico = testes?.find((t) => t.tipo_teste === "dinamico" || t.tipo_teste === "rapido") ?? null;
+  const conclusoes =
+    [...(testes ?? [])].sort((a, b) => (b.finalizado_em ?? "").localeCompare(a.finalizado_em ?? "")).find((t) => t.conclusoes?.length)
+      ?.conclusoes ?? null;
 
   // Curva de descarga do teste de capacidade (se houver) — gráfico na
   // página 1 do laudo (ver CurvaDescarga em components/voltlab/laudo-pdf.tsx).
@@ -72,9 +81,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       clienteCidadeUf: cidadeUf,
       leituras: leituras ?? [],
       tensaoRecuperacaoCapacidade: testeCapacidade?.tensao_recuperacao_v ?? null,
+      carregadaNoInicio: testeCapacidade?.carregada_no_inicio ?? null,
+      conclusoes,
       testeDinamico: testeDinamico
         ? {
             ir_mohm: testeDinamico.ir_mohm,
+            ir_incerteza_mohm: testeDinamico.ir_incerteza_mohm,
+            queda_1c_cel_v: testeDinamico.queda_1c_cel_v,
+            classe_resistencia: testeDinamico.classe_resistencia,
             queda_max_v: testeDinamico.queda_max_v,
             corrente_min_a: testeDinamico.corrente_min_a,
             corrente_max_a: testeDinamico.corrente_max_a,
