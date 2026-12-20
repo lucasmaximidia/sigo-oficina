@@ -15,6 +15,12 @@ import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
 
+// Fallback só pro caso (não esperado) de uma mensagem vir sem "testador" —
+// a identidade de verdade é sempre body.testador, o literal que o firmware
+// manda em toda mensagem (ver config.h da bancada). Nunca comparar esse
+// valor com o que está em configuracoes_unidade.voltlab_testador_id sem
+// normalizar: um e-mail/config digitado diferente (maiúsculo etc.) quebra
+// silenciosamente o match em app/(app)/voltlab/testes/page.tsx.
 const TESTADOR = "bancada-1";
 
 function semAcentos(texto: string, maxLen: number): string {
@@ -75,7 +81,7 @@ export async function POST(request: Request) {
 async function heartbeat(supabase: any, body: Body) {
   await supabase.from("voltlab_testador_status").upsert(
     {
-      testador: TESTADOR,
+      testador: body.testador ?? TESTADOR,
       online_em: new Date().toISOString(),
       firmware: body.firmware ?? null,
       rssi: body.rssi ?? null,
@@ -179,19 +185,21 @@ async function iniciar(supabase: any, body: Body) {
       laudoId = laudo.id;
       laudoNumero = formatarNumeroLaudo(laudo.numero, laudo.avulso_numero);
     } else {
-      const { data: novo } = await supabase
+      const { data: novo, error } = await supabase
         .from("voltlab_laudos")
         .insert({ os_id: body.os_id })
         .select("id, numero, avulso_numero")
         .single();
-      laudoId = novo?.id ?? null;
-      laudoNumero = formatarNumeroLaudo(novo?.numero ?? null, novo?.avulso_numero ?? null);
+      if (error || !novo) return NextResponse.json({ ok: false, erro: "falha_criar_laudo" }, { status: 500 });
+      laudoId = novo.id;
+      laudoNumero = formatarNumeroLaudo(novo.numero ?? null, novo.avulso_numero ?? null);
     }
   } else {
     // Teste avulso, sem OS — numeração própria (Avulso 01, 02...).
-    const { data: novo } = await supabase.from("voltlab_laudos").insert({ os_id: null }).select("id, numero, avulso_numero").single();
-    laudoId = novo?.id ?? null;
-    laudoNumero = formatarNumeroLaudo(novo?.numero ?? null, novo?.avulso_numero ?? null);
+    const { data: novo, error } = await supabase.from("voltlab_laudos").insert({ os_id: null }).select("id, numero, avulso_numero").single();
+    if (error || !novo) return NextResponse.json({ ok: false, erro: "falha_criar_laudo" }, { status: 500 });
+    laudoId = novo.id;
+    laudoNumero = formatarNumeroLaudo(novo.numero ?? null, novo.avulso_numero ?? null);
   }
 
   await supabase.from("voltlab_testes").insert({
@@ -215,7 +223,7 @@ async function iniciar(supabase: any, body: Body) {
 
   await supabase
     .from("voltlab_testador_status")
-    .upsert({ testador: TESTADOR, estado: "em_teste", teste_id: body.teste_id }, { onConflict: "testador" });
+    .upsert({ testador: body.testador ?? TESTADOR, estado: "em_teste", teste_id: body.teste_id }, { onConflict: "testador" });
 
   return NextResponse.json({ ok: true, laudo_numero: laudoNumero });
 }
@@ -254,7 +262,7 @@ async function estado(supabase: any, body: Body) {
   await supabase
     .from("voltlab_testador_status")
     .upsert(
-      { testador: TESTADOR, teste_id: body.teste_id, estado: body.status === "pausado" ? "pausado" : "em_teste" },
+      { testador: body.testador ?? TESTADOR, teste_id: body.teste_id, estado: body.status === "pausado" ? "pausado" : "em_teste" },
       { onConflict: "testador" }
     );
 
@@ -311,10 +319,17 @@ async function finalizar(supabase: any, body: Body) {
   let resultado: string;
 
   if (dinamico) {
-    // Teste dinâmico não tem % de saúde — só informa (ou reprova se a BMS
-    // cortou sob carga). Nunca recalcula por faixa de saúde (regra do
-    // COMPLEMENTO v3.1).
-    resultado = bmsCortou ? "reprovada" : "informativo";
+    // Teste dinâmico não tem % de saúde — nunca recalcula por faixa (regra
+    // do COMPLEMENTO v3.1), mas isso não dispensa o check de motivo_fim: um
+    // teste que terminou manual/por tempo/por erro (sem completar os
+    // degraus+pulsos) é "incompleto", não "informativo" — mesma regra do
+    // teste de capacidade logo abaixo.
+    resultado =
+      body.motivo_fim === "manual" || body.motivo_fim === "tempo" || body.motivo_fim === "erro"
+        ? "incompleto"
+        : bmsCortou
+          ? "reprovada"
+          : "informativo";
   } else {
     const { data: config } = await supabase
       .from("configuracoes_unidade")
@@ -369,7 +384,7 @@ async function finalizar(supabase: any, body: Body) {
     })
     .eq("id", body.teste_id);
 
-  await supabase.from("voltlab_testador_status").upsert({ testador: TESTADOR, estado: "livre", teste_id: null }, { onConflict: "testador" });
+  await supabase.from("voltlab_testador_status").upsert({ testador: body.testador ?? TESTADOR, estado: "livre", teste_id: null }, { onConflict: "testador" });
 
   if (teste.laudo_id) {
     const { data: laudoAtual } = await supabase.from("voltlab_laudos").select("conclusao").eq("id", teste.laudo_id).maybeSingle();

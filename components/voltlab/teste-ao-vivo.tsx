@@ -41,7 +41,7 @@ export interface TesteAoVivoData {
   ordens_servico: { numero: number; clientes: { nome: string } | null } | null;
 }
 
-const OFFLINE_APOS_MS = 20_000;
+const OFFLINE_APOS_MS = 45_000;
 
 export function TesteAoVivo({
   testadorId,
@@ -63,7 +63,7 @@ export function TesteAoVivo({
   const [agora, setAgora] = useState(() => Date.now());
   const [enviando, setEnviando] = useState(false);
 
-  // Relógio só pra decidir online/offline (online_em > 20s atrás) — não
+  // Relógio só pra decidir online/offline (online_em > 45s atrás) — não
   // depende de nenhum evento do servidor pra "envelhecer" sozinho na tela.
   useEffect(() => {
     const id = setInterval(() => setAgora(Date.now()), 2000);
