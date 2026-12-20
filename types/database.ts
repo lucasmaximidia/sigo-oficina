@@ -3186,14 +3186,11 @@ export interface Database {
         Returns: {
           numero: number | null;
           avulso_numero: number | null;
-          data_teste: string | null;
-          equipamento_tipo: string | null;
-          modelo_referencia: string | null;
-          configuracao: string | null;
-          tipo_celula: string | null;
-          numero_celulas: number | null;
-          capacidade_nominal: number | null;
-          conclusao: string | null;
+          nome_empresa: string | null;
+          logo_url: string | null;
+          teste_id: string | null;
+          tipo_teste: string | null;
+          finalizado_em: string | null;
           tipo_bateria: string | null;
           quimica: string | null;
           serie: number | null;
@@ -3206,8 +3203,25 @@ export interface Database {
           saude_pct: number | null;
           resultado: string | null;
           bat_res_mohm: number | null;
-          nome_empresa: string | null;
-          logo_url: string | null;
+          tensao_cel_inicial_v: number | null;
+          carregada_no_inicio: boolean | null;
+          ir_mohm: number | null;
+          ir_incerteza_mohm: number | null;
+          queda_1c_cel_v: number | null;
+          classe_resistencia: string | null;
+          queda_max_v: number | null;
+          tensao_repouso_v: number | null;
+          tensao_recuperacao_v: number | null;
+          corrente_min_a: number | null;
+          corrente_max_a: number | null;
+          bms_cortou: boolean | null;
+          bms_corrente_a: number | null;
+          bms_tensao_v: number | null;
+          conclusoes: unknown;
+          degraus: unknown;
+          pulsos: unknown;
+          pulsos_capacidade: unknown;
+          curva: unknown;
         }[];
       };
       dados_publicos_empresa: {
