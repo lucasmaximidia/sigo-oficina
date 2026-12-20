@@ -5,13 +5,14 @@ import { createClient } from "@/lib/supabase/server";
 import { EtiquetaTesteImage, ETIQUETA_TESTE_ALTURA } from "@/components/voltlab/etiqueta-teste-image";
 import { ETIQUETA_LARGURA } from "@/components/ordens-servico/etiqueta-image";
 import { hojeBR, slugify } from "@/lib/utils";
-import type { VoltlabTesteQuimica, VoltlabTesteResultado, VoltlabTesteTipoBateria } from "@/types/database";
+import type { VoltlabTesteQuimica, VoltlabTesteResultado, VoltlabTesteTipoBateria, VoltlabTesteTipoTeste } from "@/types/database";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 interface TesteComRelacoes {
   tipo_bateria: VoltlabTesteTipoBateria | null;
+  tipo_teste: VoltlabTesteTipoTeste;
   quimica: VoltlabTesteQuimica | null;
   serie: number | null;
   paralelo: number | null;
@@ -23,6 +24,11 @@ interface TesteComRelacoes {
   saude_pct: number | null;
   resultado: VoltlabTesteResultado | null;
   bat_res_mohm: number | null;
+  ir_mohm: number | null;
+  queda_max_v: number | null;
+  corrente_max_a: number | null;
+  bms_cortou: boolean;
+  bms_corrente_a: number | null;
   laudo_numero: string | null;
   ordens_servico: { clientes: { nome: string } | null } | null;
   voltlab_laudos: { data_teste: string; responsavel_tecnico: string | null; token_publico: string } | null;
@@ -53,7 +59,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { data: teste } = await supabase
     .from("voltlab_testes")
     .select<string, TesteComRelacoes>(
-      "tipo_bateria, quimica, serie, paralelo, cap_nominal_ah, corrente_a, cap_mah, energia_wh, duracao_s, saude_pct, resultado, bat_res_mohm, laudo_numero, ordens_servico(clientes(nome)), voltlab_laudos(data_teste, responsavel_tecnico, token_publico)"
+      "tipo_bateria, tipo_teste, quimica, serie, paralelo, cap_nominal_ah, corrente_a, cap_mah, energia_wh, duracao_s, saude_pct, resultado, bat_res_mohm, ir_mohm, queda_max_v, corrente_max_a, bms_cortou, bms_corrente_a, laudo_numero, ordens_servico(clientes(nome)), voltlab_laudos(data_teste, responsavel_tecnico, token_publico)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -78,6 +84,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       numeroLabel: teste.laudo_numero ?? "—",
       clienteNome: teste.ordens_servico?.clientes?.nome ?? "Teste avulso",
       tipoBateria: teste.tipo_bateria,
+      tipoTeste: teste.tipo_teste,
       quimica: teste.quimica,
       serie: teste.serie,
       paralelo: teste.paralelo,
@@ -89,6 +96,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       saudePct: teste.saude_pct,
       resultado: teste.resultado,
       batResMohm: teste.bat_res_mohm,
+      irMohm: teste.ir_mohm,
+      quedaMaxV: teste.queda_max_v,
+      correnteMaxA: teste.corrente_max_a,
+      bmsCortou: teste.bms_cortou,
+      bmsCorrenteA: teste.bms_corrente_a,
       dataTeste: teste.voltlab_laudos?.data_teste ?? hojeBR(),
       tecnico: teste.voltlab_laudos?.responsavel_tecnico ?? "Lucas Ramos Aragão",
       qrCodeDataUrl,

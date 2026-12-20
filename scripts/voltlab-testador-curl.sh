@@ -57,6 +57,17 @@ JSON
     echo "TESTE_ID usado: $TESTE_ID" >&2
     ;;
 
+  iniciar_dinamico)
+    os_id="${2:-null}"
+    [ "$os_id" != "null" ] && os_id="\"$os_id\""
+    req <<JSON
+{"acao":"iniciar","testador":"bancada-1","teste_id":"$TESTE_ID","os_id":$os_id,
+ "tipo_bateria":"ferramenta","quimica":"li-ion","serie":5,"paralelo":2,"cap_nominal_ah":4.0,
+ "tipo_teste":"dinamico","corrente_min_a":0.8,"corrente_max_a":4.0,"tensao_inicial_v":20.05}
+JSON
+    echo "TESTE_ID usado: $TESTE_ID" >&2
+    ;;
+
   leituras)
     req <<JSON
 {"acao":"leituras","testador":"bancada-1","teste_id":"$TESTE_ID",
@@ -80,6 +91,20 @@ JSON
 JSON
     ;;
 
+  finalizar_dinamico)
+    bms="${2:-false}"
+    req <<JSON
+{"acao":"finalizar","testador":"bancada-1","teste_id":"$TESTE_ID","motivo_fim":"completo",
+ "cap_mah":410,"energia_wh":8.1,"duracao_s":540,"temp_max_c":47,
+ "tensao_inicial_v":20.15,"tensao_final_v":19.4,"corrente_media_a":2.3,
+ "saude_pct":null,"resultado":"informativo","tensao_repouso_v":20.15,"tensao_recuperacao_v":19.95,
+ "ir_mohm":118,"queda_max_v":0.85,"corrente_min_a":0.8,"corrente_max_a":4.0,"bms_cortou":$bms,
+ "bms_corrente_a":$([ "$bms" = "true" ] && echo 3.2 || echo null),
+ "degraus":[[0.8,19.95],[1.6,19.85],[2.4,19.75],[3.2,19.65],[4.0,19.55]],
+ "pulsos":[[19.45,19.8],[19.45,19.75]]}
+JSON
+    ;;
+
   bat_res)
     mohm="${2:-392}"
     req <<JSON
@@ -89,7 +114,7 @@ JSON
 
   *)
     echo "Uso: $0 <acao> [argumento]" >&2
-    echo "Ações: heartbeat | comando_ok <comando_id> | listar_os | iniciar [os_id] | leituras | estado [em_andamento|pausado] | finalizar | bat_res [mohm]" >&2
+    echo "Ações: heartbeat | comando_ok <comando_id> | listar_os | iniciar [os_id] | iniciar_dinamico [os_id] | leituras | estado [em_andamento|pausado] | finalizar | finalizar_dinamico [true|false] | bat_res [mohm]" >&2
     exit 1
     ;;
 esac
