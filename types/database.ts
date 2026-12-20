@@ -46,10 +46,15 @@ export type VoltlabLaudoEncerradoPor = "corte_tensao" | "protecao_bms" | "outro"
 
 export type VoltlabTesteTipoBateria = "ferramenta" | "bike" | "scooter" | "projeto";
 export type VoltlabTesteQuimica = "li-ion" | "lifepo4";
-export type VoltlabTesteTipoTeste = "capacidade" | "dinamico";
+export type VoltlabTesteTipoTeste = "capacidade" | "dinamico" | "rapido" | "capacidade_pulsos";
 export type VoltlabTesteStatus = "em_andamento" | "pausado" | "concluido";
 export type VoltlabTesteMotivoFim = "corte" | "dl24" | "tempo" | "manual" | "erro" | "completo" | "bms";
 export type VoltlabTesteResultado = "aprovada" | "atencao" | "reprovada" | "incompleto" | "informativo";
+export type VoltlabTesteClasseResistencia = "boa" | "elevada" | "alta";
+// Dinâmico/Rápido (COMPLEMENTO v3.3): [i_base, v_base, i_pulso, v_pulso].
+export type VoltlabTestePulso = [number, number, number, number];
+// Capacidade + pulsos (COMPLEMENTO v3.3): [pct_descarregado, v_base, i_base, v_pulso, i_pulso, ir_mohm].
+export type VoltlabTestePulsoCapacidade = [number, number, number, number, number, number];
 export type VoltlabComandoTipo = "pausar" | "continuar";
 export type VoltlabComandoStatus = "pendente" | "executado" | "falhou";
 export type VoltlabTestadorEstado = "livre" | "em_teste" | "pausado";
@@ -1158,8 +1163,17 @@ export interface Database {
           corrente_max_a: number | null;
           bms_cortou: boolean;
           bms_corrente_a: number | null;
+          bms_tensao_v: number | null;
           degraus: [number, number][] | null;
-          pulsos: [number, number][] | null;
+          pulsos: VoltlabTestePulso[] | null;
+          corrente_pulso_a: number | null;
+          tensao_cel_inicial_v: number | null;
+          carregada_no_inicio: boolean | null;
+          ir_incerteza_mohm: number | null;
+          queda_1c_cel_v: number | null;
+          classe_resistencia: VoltlabTesteClasseResistencia | null;
+          conclusoes: { texto: string; nivel: "ok" | "atencao" | "problema" | "info" }[] | null;
+          pulsos_capacidade: VoltlabTestePulsoCapacidade[] | null;
           ultima_atualizacao: string;
           created_at: string;
         };
@@ -1199,8 +1213,17 @@ export interface Database {
           corrente_max_a?: number | null;
           bms_cortou?: boolean;
           bms_corrente_a?: number | null;
+          bms_tensao_v?: number | null;
           degraus?: [number, number][] | null;
-          pulsos?: [number, number][] | null;
+          pulsos?: VoltlabTestePulso[] | null;
+          corrente_pulso_a?: number | null;
+          tensao_cel_inicial_v?: number | null;
+          carregada_no_inicio?: boolean | null;
+          ir_incerteza_mohm?: number | null;
+          queda_1c_cel_v?: number | null;
+          classe_resistencia?: VoltlabTesteClasseResistencia | null;
+          conclusoes?: { texto: string; nivel: "ok" | "atencao" | "problema" | "info" }[] | null;
+          pulsos_capacidade?: VoltlabTestePulsoCapacidade[] | null;
           ultima_atualizacao?: string;
           created_at?: string;
         };
@@ -1240,8 +1263,17 @@ export interface Database {
           corrente_max_a?: number | null;
           bms_cortou?: boolean;
           bms_corrente_a?: number | null;
+          bms_tensao_v?: number | null;
           degraus?: [number, number][] | null;
-          pulsos?: [number, number][] | null;
+          pulsos?: VoltlabTestePulso[] | null;
+          corrente_pulso_a?: number | null;
+          tensao_cel_inicial_v?: number | null;
+          carregada_no_inicio?: boolean | null;
+          ir_incerteza_mohm?: number | null;
+          queda_1c_cel_v?: number | null;
+          classe_resistencia?: VoltlabTesteClasseResistencia | null;
+          conclusoes?: { texto: string; nivel: "ok" | "atencao" | "problema" | "info" }[] | null;
+          pulsos_capacidade?: VoltlabTestePulsoCapacidade[] | null;
           ultima_atualizacao?: string;
           created_at?: string;
         };
