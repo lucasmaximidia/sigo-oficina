@@ -25,6 +25,8 @@ interface TesteComRelacoes {
   resultado: VoltlabTesteResultado | null;
   bat_res_mohm: number | null;
   ir_mohm: number | null;
+  ir_incerteza_mohm: number | null;
+  queda_1c_cel_v: number | null;
   queda_max_v: number | null;
   corrente_max_a: number | null;
   bms_cortou: boolean;
@@ -59,7 +61,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { data: teste } = await supabase
     .from("voltlab_testes")
     .select<string, TesteComRelacoes>(
-      "tipo_bateria, tipo_teste, quimica, serie, paralelo, cap_nominal_ah, corrente_a, cap_mah, energia_wh, duracao_s, saude_pct, resultado, bat_res_mohm, ir_mohm, queda_max_v, corrente_max_a, bms_cortou, bms_corrente_a, laudo_numero, ordens_servico(clientes(nome)), voltlab_laudos(data_teste, responsavel_tecnico, token_publico)"
+      "tipo_bateria, tipo_teste, quimica, serie, paralelo, cap_nominal_ah, corrente_a, cap_mah, energia_wh, duracao_s, saude_pct, resultado, bat_res_mohm, ir_mohm, ir_incerteza_mohm, queda_1c_cel_v, queda_max_v, corrente_max_a, bms_cortou, bms_corrente_a, laudo_numero, ordens_servico(clientes(nome)), voltlab_laudos(data_teste, responsavel_tecnico, token_publico)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -97,6 +99,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       resultado: teste.resultado,
       batResMohm: teste.bat_res_mohm,
       irMohm: teste.ir_mohm,
+      irIncertezaMohm: teste.ir_incerteza_mohm,
+      queda1cCelV: teste.queda_1c_cel_v,
       quedaMaxV: teste.queda_max_v,
       correnteMaxA: teste.corrente_max_a,
       bmsCortou: teste.bms_cortou,
