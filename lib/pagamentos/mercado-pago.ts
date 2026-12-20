@@ -147,6 +147,216 @@ export async function consultarPagamentoMercadoPago(provedorPagamentoId: string)
   };
 }
 
+// ---------- Point Pro 3 (Orders API) ----------
+//
+// Documentação oficial: Mercado Pago Developers > Point > API de Orders
+// (mp-point/integration-configuration). Os nomes de endpoint abaixo foram
+// conferidos em dezembro/2026, mas a doc da Mercado Pago muda com
+// frequência — antes de usar isso com o terminal de verdade pela primeira
+// vez, reconfirme cada endpoint com credenciais de teste (a tela
+// "Maquininhas" no admin foi pensada pra isso: cada botão mostra o erro cru
+// da API se algo mudou).
+
+export interface LojaMercadoPago {
+  storeId: string;
+  nome: string;
+}
+
+// Cria a loja ("VoltCity KIDS – Praça") uma única vez — passo 1 da
+// configuração da Point Pro 3 (tela admin "Maquininhas").
+export async function criarLojaMercadoPago(params: { nome: string }): Promise<LojaMercadoPago> {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
+
+  const conta = await consultarContaMercadoPago();
+
+  const resposta = await fetch(`${MP_API_BASE}/users/${conta.id}/stores`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: params.nome }),
+    cache: "no-store",
+  });
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => null);
+    throw new Error(erro?.message ?? `Mercado Pago retornou ${resposta.status} ao criar a loja`);
+  }
+  const dados = await resposta.json();
+  return { storeId: String(dados.id), nome: params.nome };
+}
+
+export interface CaixaMercadoPago {
+  posId: string;
+  nome: string;
+}
+
+// Cria o caixa (POS) vinculado à loja — um caixa por maquininha física.
+export async function criarCaixaMercadoPago(params: { storeId: string; nome: string }): Promise<CaixaMercadoPago> {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
+
+  const resposta = await fetch(`${MP_API_BASE}/pos`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: params.nome, store_id: params.storeId }),
+    cache: "no-store",
+  });
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => null);
+    throw new Error(erro?.message ?? `Mercado Pago retornou ${resposta.status} ao criar o caixa`);
+  }
+  const dados = await resposta.json();
+  return { posId: String(dados.id), nome: params.nome };
+}
+
+export interface TerminalMercadoPago {
+  terminalId: string;
+  posId: string | null;
+  storeId: string | null;
+  operatingMode: string | null;
+}
+
+// Lista os terminais já vinculados ao caixa (depois que a Pro 3 for pareada
+// pelo app do Mercado Pago, escaneando o QR da maquininha) — é daqui que sai
+// o terminalId usado em criarOrderCartao.
+export async function listarTerminaisMercadoPago(params: { storeId?: string; posId?: string } = {}): Promise<TerminalMercadoPago[]> {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
+
+  const query = new URLSearchParams();
+  if (params.storeId) query.set("store_id", params.storeId);
+  if (params.posId) query.set("pos_id", params.posId);
+
+  const resposta = await fetch(`${MP_API_BASE}/terminals/v1/list?${query.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => null);
+    throw new Error(erro?.message ?? `Mercado Pago retornou ${resposta.status} ao listar terminais`);
+  }
+  const dados = await resposta.json();
+  const lista = Array.isArray(dados.terminals) ? dados.terminals : Array.isArray(dados) ? dados : [];
+  return lista.map((t: Record<string, unknown>) => ({
+    terminalId: String(t.id),
+    posId: t.pos_id != null ? String(t.pos_id) : null,
+    storeId: t.store_id != null ? String(t.store_id) : null,
+    operatingMode: typeof t.operating_mode === "string" ? t.operating_mode : null,
+  }));
+}
+
+// Muda o modo de operação do terminal entre STANDALONE (digitado na própria
+// maquininha) e PDV (controlado pela API) — a Pro 3 precisa ser reiniciada
+// depois pra aplicar. Fazer isso só uma vez, na configuração inicial.
+export async function mudarModoTerminalMercadoPago(terminalId: string, modo: "PDV" | "STANDALONE"): Promise<void> {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
+
+  const resposta = await fetch(`${MP_API_BASE}/terminals/v1/setup`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ terminal_id: terminalId, operating_mode: modo }),
+    cache: "no-store",
+  });
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => null);
+    throw new Error(erro?.message ?? `Mercado Pago retornou ${resposta.status} ao mudar o modo do terminal`);
+  }
+}
+
+export interface OrderCartao {
+  orderId: string;
+  status: string;
+}
+
+// Cria a order de cartão na Point Pro 3 — o valor nunca vem do navegador,
+// só o que já foi calculado no servidor a partir de kids_precos. A Pro 3
+// recebe a cobrança sozinha assim que a order é criada.
+export async function criarOrderCartao(params: {
+  pagamentoId: string;
+  valor: number;
+  descricao: string;
+  terminalId: string;
+}): Promise<OrderCartao> {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
+
+  const resposta = await fetch(`${MP_API_BASE}/v1/orders`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "X-Idempotency-Key": params.pagamentoId,
+    },
+    body: JSON.stringify({
+      type: "point",
+      external_reference: params.pagamentoId,
+      description: params.descricao,
+      transactions: { payments: [{ amount: params.valor.toFixed(2) }] },
+      config: { point: { terminal_id: params.terminalId, print_on_terminal: "no_ticket" } },
+    }),
+    cache: "no-store",
+  });
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => null);
+    throw new Error(erro?.message ?? `Mercado Pago retornou ${resposta.status} ao criar a cobrança na maquininha`);
+  }
+  const dados = await resposta.json();
+  return { orderId: String(dados.id), status: dados.status };
+}
+
+export interface StatusOrderMercadoPago {
+  status: string;
+  externalReference: string | null;
+  valorPago: number | null;
+}
+
+// Consulta direta na API — assim como no Pix, é essa chamada (não o corpo
+// do webhook) que decide de verdade se a order foi paga.
+export async function consultarOrderMercadoPago(orderId: string): Promise<StatusOrderMercadoPago> {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
+
+  const resposta = await fetch(`${MP_API_BASE}/v1/orders/${encodeURIComponent(orderId)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => null);
+    throw new Error(erro?.message ?? `Mercado Pago retornou ${resposta.status} ao consultar a order`);
+  }
+  const dados = await resposta.json();
+  const pagamento = Array.isArray(dados.transactions?.payments) ? dados.transactions.payments[0] : null;
+  return {
+    status: dados.status,
+    externalReference: dados.external_reference ?? null,
+    valorPago: pagamento?.amount != null ? Number(pagamento.amount) : null,
+  };
+}
+
+// Cancela uma order ainda não paga — usado quando o operador cancela a
+// cobrança, ou quando passa do tempo máximo sem ninguém passar o cartão.
+// `emTerminal` precisa ser true se a order já chegou a aparecer na tela da
+// Pro 3 (status "at_terminal"), porque cancelar nesse estado exige um header
+// extra de confirmação.
+export async function cancelarOrderMercadoPago(orderId: string, opcoes: { emTerminal?: boolean } = {}): Promise<void> {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new Error("MP_ACCESS_TOKEN não está configurado no ambiente");
+
+  const resposta = await fetch(`${MP_API_BASE}/v1/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...(opcoes.emTerminal ? { "x-allow-cancelable-status": "true" } : {}),
+    },
+    cache: "no-store",
+  });
+  if (!resposta.ok && resposta.status !== 404) {
+    const erro = await resposta.json().catch(() => null);
+    throw new Error(erro?.message ?? `Mercado Pago retornou ${resposta.status} ao cancelar a cobrança`);
+  }
+}
+
 // Valida o header x-signature das notificações do Mercado Pago, pelo
 // algoritmo documentado (HMAC-SHA256 sobre um "manifest" com data.id,
 // x-request-id e ts): https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks

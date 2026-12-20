@@ -7,8 +7,9 @@ import { PrecosKids } from "@/components/kids/precos-kids";
 import { CarrinhosKids } from "@/components/kids/carrinhos-kids";
 import { OperadoresKids } from "@/components/kids/operadores-kids";
 import { PixConexao } from "@/components/kids/pix-conexao";
+import { MaquininhasKids } from "@/components/kids/maquininhas-kids";
 import { LimparPagamentosTesteKids } from "@/components/kids/limpar-pagamentos-teste";
-import { listarOperadoresKids } from "@/lib/kids-actions";
+import { listarOperadoresKids, listarTerminaisKids } from "@/lib/kids-actions";
 import { hojeBR, inicioDiaBR, diasAPartirDe, formatDate, cn } from "@/lib/utils";
 import type { ItemPedidoKids } from "@/types";
 
@@ -24,7 +25,7 @@ export default async function LocacaoKidsPage({ searchParams }: { searchParams: 
   const inicioDoDia = inicioDiaBR(dia);
   const fimDoDia = inicioDiaBR(diasAPartirDe(dia, 1));
 
-  const [{ data: precos }, { data: carrinhos }, { data: pagamentosRaw }, operadores] = await Promise.all([
+  const [{ data: precos }, { data: carrinhos }, { data: pagamentosRaw }, operadores, terminais] = await Promise.all([
     supabase.from("kids_precos").select("*").order("tempo_min", { ascending: true }),
     supabase.from("kids_carrinhos").select("*").order("ordem", { ascending: true }),
     supabase
@@ -34,6 +35,7 @@ export default async function LocacaoKidsPage({ searchParams }: { searchParams: 
       .lt("created_at", fimDoDia)
       .order("created_at", { ascending: false }),
     listarOperadoresKids(),
+    listarTerminaisKids(),
   ]);
 
   // Não há FK entre kids_pagamentos e profiles (operador_id aponta pra
@@ -66,6 +68,7 @@ export default async function LocacaoKidsPage({ searchParams }: { searchParams: 
           <TabsTrigger value="carrinhos">Carrinhos</TabsTrigger>
           <TabsTrigger value="operadores">Operadores</TabsTrigger>
           <TabsTrigger value="pix">Pix</TabsTrigger>
+          <TabsTrigger value="maquininhas">Maquininhas</TabsTrigger>
         </TabsList>
 
         <TabsContent value="resumo" className="flex flex-col gap-4">
@@ -113,6 +116,10 @@ export default async function LocacaoKidsPage({ searchParams }: { searchParams: 
 
         <TabsContent value="pix">
           <PixConexao />
+        </TabsContent>
+
+        <TabsContent value="maquininhas">
+          <MaquininhasKids terminais={terminais} />
         </TabsContent>
       </Tabs>
     </div>

@@ -6,9 +6,17 @@ import { createServiceClient } from "@/lib/supabase/service";
 import {
   consultarContaMercadoPago,
   consultarPagamentoMercadoPago,
+  consultarOrderMercadoPago,
+  criarLojaMercadoPago,
+  criarCaixaMercadoPago,
+  listarTerminaisMercadoPago,
+  mudarModoTerminalMercadoPago,
+  criarOrderCartao,
+  cancelarOrderMercadoPago,
   type ContaMercadoPago,
 } from "@/lib/pagamentos/mercado-pago";
 import { montarPedidoKids } from "@/lib/kids-pedido";
+import type { KidsTerminal } from "@/types";
 
 function str(fd: FormData, key: string) {
   const v = fd.get(key);
@@ -231,6 +239,7 @@ export async function criarPagamentoManualKids(formData: FormData) {
   if (formaPagamento !== "dinheiro" && formaPagamento !== "maquininha") {
     throw new Error("Forma de pagamento inválida");
   }
+  if (!carrinhoId) throw new Error("Escolha o carrinho");
 
   let tempos: unknown;
   try {
@@ -240,15 +249,13 @@ export async function criarPagamentoManualKids(formData: FormData) {
   }
   const pedido = await montarPedidoKids(supabase, tempos);
 
-  if (carrinhoId) {
-    const { data: carrinho, error: carrinhoError } = await supabase
-      .from("kids_carrinhos")
-      .select("id")
-      .eq("id", carrinhoId)
-      .eq("ativo", true)
-      .single();
-    if (carrinhoError || !carrinho) throw new Error("Esse carrinho não está mais disponível");
-  }
+  const { data: carrinho, error: carrinhoError } = await supabase
+    .from("kids_carrinhos")
+    .select("id")
+    .eq("id", carrinhoId)
+    .eq("ativo", true)
+    .single();
+  if (carrinhoError || !carrinho) throw new Error("Esse carrinho não está mais disponível");
 
   const { error } = await supabase.from("kids_pagamentos").insert({
     operador_id: user.id,
@@ -319,6 +326,44 @@ export async function verificarPagamentoPix(pagamentoId: string): Promise<{ stat
   return { status: "aguardando" };
 }
 
+// Mesma ideia do "Verificar pagamento" do Pix, só que consultando a order
+// da Orders API em vez do pagamento — pro caso do webhook de cartão atrasar.
+export async function verificarPagamentoCartao(pagamentoId: string): Promise<{ status: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado");
+
+  const service = createServiceClient();
+  const { data: pagamento, error } = await service
+    .from("kids_pagamentos")
+    .select("id, operador_id, status, valor, provedor_order_id")
+    .eq("id", pagamentoId)
+    .single();
+  if (error || !pagamento) throw new Error("Pagamento não encontrado");
+  if (pagamento.operador_id !== user.id) throw new Error("Esse pagamento não é seu");
+  if (pagamento.status !== "aguardando") return { status: pagamento.status };
+  if (!pagamento.provedor_order_id) throw new Error("Essa cobrança de cartão ainda não foi criada");
+
+  const statusMp = await consultarOrderMercadoPago(pagamento.provedor_order_id);
+  const valorBate = statusMp.valorPago != null && Math.abs(statusMp.valorPago - pagamento.valor) < TOLERANCIA_VALOR_PIX;
+  if (statusMp.status === "processed" && valorBate) {
+    await service
+      .from("kids_pagamentos")
+      .update({ status: "pago", pago_em: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", pagamentoId);
+    return { status: "pago" };
+  }
+  if (statusMp.status === "failed" || statusMp.status === "canceled") {
+    const novoStatus = statusMp.status === "canceled" ? "cancelado" : "recusado";
+    await service.from("kids_pagamentos").update({ status: novoStatus, updated_at: new Date().toISOString() }).eq("id", pagamentoId);
+    return { status: novoStatus };
+  }
+
+  return { status: "aguardando" };
+}
+
 // Apaga TODOS os pagamentos (e o log de webhooks Pix) — pensado pro período
 // de testes, antes da operação de verdade na praça.
 export async function limparPagamentosTesteKids() {
@@ -332,4 +377,111 @@ export async function limparPagamentosTesteKids() {
   if (errorPagamentos) throw new Error(errorPagamentos.message);
 
   revalidarKids();
+}
+
+// ---------- Maquininhas Point Pro 3 (Fase B — admin) ----------
+
+export async function listarTerminaisKids(): Promise<KidsTerminal[]> {
+  await exigirAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("kids_terminais").select("*").order("created_at", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+// Cria a loja (só na primeira maquininha — as seguintes reaproveitam a
+// mesma loja) e o caixa dessa maquininha, e já salva a linha em
+// kids_terminais. O terminal_id só vem depois, em sincronizarTerminalKids,
+// quando a Pro 3 já tiver sido pareada ao caixa pelo app do Mercado Pago.
+export async function criarTerminalKids(formData: FormData) {
+  await exigirAdmin();
+  const nome = str(formData, "nome");
+  if (!nome) throw new Error("Informe o nome da maquininha");
+
+  const supabase = await createClient();
+  const { data: existente } = await supabase.from("kids_terminais").select("store_id").not("store_id", "is", null).limit(1).maybeSingle();
+
+  const storeId = existente?.store_id ?? (await criarLojaMercadoPago({ nome: "VoltCity KIDS – Praça" })).storeId;
+  const caixa = await criarCaixaMercadoPago({ storeId, nome });
+
+  const { error } = await supabase.from("kids_terminais").insert({ nome, store_id: storeId, pos_id: caixa.posId });
+  if (error) throw new Error(error.message);
+  revalidarKids();
+}
+
+// Depois que a Pro 3 for pareada ao caixa pelo app do Mercado Pago (escanear
+// o QR da maquininha), busca o terminal_id real na API.
+export async function sincronizarTerminalKids(id: string) {
+  await exigirAdmin();
+  const supabase = await createClient();
+  const { data: terminal, error } = await supabase.from("kids_terminais").select("store_id, pos_id").eq("id", id).single();
+  if (error || !terminal) throw new Error("Maquininha não encontrada");
+  if (!terminal.store_id || !terminal.pos_id) throw new Error("Essa maquininha ainda não tem loja/caixa");
+
+  const terminais = await listarTerminaisMercadoPago({ storeId: terminal.store_id, posId: terminal.pos_id });
+  if (terminais.length === 0) throw new Error("Nenhum terminal encontrado nesse caixa ainda — pareie a Pro 3 pelo app do Mercado Pago primeiro");
+
+  const { error: updateError } = await supabase
+    .from("kids_terminais")
+    .update({ terminal_id: terminais[0].terminalId, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (updateError) throw new Error(updateError.message);
+  revalidarKids();
+}
+
+// Muda o modo na API do Mercado Pago e só grava no banco se a chamada deu
+// certo — a Pro 3 ainda precisa ser reiniciada na mão pra aplicar.
+export async function mudarModoTerminalKids(id: string, modo: "PDV" | "STANDALONE") {
+  await exigirAdmin();
+  const supabase = await createClient();
+  const { data: terminal, error } = await supabase.from("kids_terminais").select("terminal_id").eq("id", id).single();
+  if (error || !terminal?.terminal_id) throw new Error("Essa maquininha ainda não tem terminal_id — sincronize primeiro");
+
+  await mudarModoTerminalMercadoPago(terminal.terminal_id, modo);
+
+  const { error: updateError } = await supabase.from("kids_terminais").update({ modo, updated_at: new Date().toISOString() }).eq("id", id);
+  if (updateError) throw new Error(updateError.message);
+  revalidarKids();
+}
+
+export async function alternarTerminalAtivoKids(id: string, ativo: boolean) {
+  await exigirAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("kids_terminais").update({ ativo, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidarKids();
+}
+
+export async function removerTerminalKids(id: string) {
+  await exigirAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("kids_terminais").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidarKids();
+}
+
+// Botão de teste de cobrança na tela "Maquininhas" — cria uma order de
+// verdade (dinheiro de verdade, se não forem credenciais de teste), sem
+// nenhum registro em kids_pagamentos, só pra confirmar que a Pro 3 recebe a
+// cobrança sozinha. Use um valor baixo.
+export async function testarCobrancaTerminalKids(id: string, valor: number): Promise<{ orderId: string; status: string }> {
+  await exigirAdmin();
+  if (!Number.isFinite(valor) || valor <= 0) throw new Error("Informe um valor válido");
+
+  const supabase = await createClient();
+  const { data: terminal, error } = await supabase.from("kids_terminais").select("terminal_id").eq("id", id).single();
+  if (error || !terminal?.terminal_id) throw new Error("Essa maquininha ainda não tem terminal_id — sincronize primeiro");
+
+  const order = await criarOrderCartao({
+    pagamentoId: crypto.randomUUID(),
+    valor,
+    descricao: "Teste VoltCity KIDS",
+    terminalId: terminal.terminal_id,
+  });
+  return { orderId: order.orderId, status: order.status };
+}
+
+export async function cancelarTesteCobrancaKids(orderId: string) {
+  await exigirAdmin();
+  await cancelarOrderMercadoPago(orderId, { emTerminal: true });
 }
