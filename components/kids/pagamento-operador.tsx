@@ -11,7 +11,7 @@ import { criarPagamentoManualKids, verificarPagamentoPix } from "@/lib/kids-acti
 import { logout } from "@/lib/auth-actions";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/utils";
-import type { ItemPedidoKids, KidsFormaPagamento, KidsPreco } from "@/types";
+import type { ItemPedidoKids, KidsCarrinho, KidsFormaPagamento, KidsPreco } from "@/types";
 
 const FORMA_LABEL: Record<KidsFormaPagamento, string> = {
   pix: "Pix",
@@ -53,7 +53,7 @@ interface PixDados {
   expiraEm: string;
 }
 
-type Etapa = "tempo" | "forma" | "confirmar" | "sucesso" | "misto" | "misto_confirmar" | "pix";
+type Etapa = "carrinho" | "tempo" | "forma" | "confirmar" | "sucesso" | "misto" | "misto_confirmar" | "pix";
 type PixStatus = "gerando" | "aguardando" | "liberado" | "expirado" | "erro";
 
 const formatarHora = (iso: string) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -83,12 +83,15 @@ function resumoPedido(pedido: ItemPedidoKids[]) {
 
 export function PagamentoOperador({
   precos,
+  carrinhos,
   pagamentosHoje,
 }: {
   precos: KidsPreco[];
+  carrinhos: KidsCarrinho[];
   pagamentosHoje: PagamentoHoje[];
 }) {
-  const [etapa, setEtapa] = useState<Etapa>("tempo");
+  const [etapa, setEtapa] = useState<Etapa>(carrinhos.length > 0 ? "carrinho" : "tempo");
+  const [carrinhoId, setCarrinhoId] = useState<string | null>(null);
   const [quantidades, setQuantidades] = useState<Record<string, number>>({});
   const [pedido, setPedido] = useState<ItemPedidoKids[] | null>(null);
   const [formaEscolhida, setFormaEscolhida] = useState<Exclude<KidsFormaPagamento, "pix" | "misto"> | null>(null);
@@ -121,7 +124,8 @@ export function PagamentoOperador({
   }
 
   function reiniciar() {
-    setEtapa("tempo");
+    setEtapa(carrinhos.length > 0 ? "carrinho" : "tempo");
+    setCarrinhoId(null);
     setQuantidades({});
     setPedido(null);
     setFormaEscolhida(null);
@@ -141,12 +145,13 @@ export function PagamentoOperador({
   }
 
   function confirmarRecebimento() {
-    if (!pedido || !formaEscolhida) return;
+    if (!pedido || !formaEscolhida || !carrinhoId) return;
     startTransition(async () => {
       try {
         const formData = new FormData();
         formData.set("tempos", JSON.stringify(pedido.map((i) => i.tempo_min)));
         formData.set("forma_pagamento", formaEscolhida);
+        formData.set("carrinho_id", carrinhoId);
         await criarPagamentoManualKids(formData);
         setEtapa("sucesso");
         setTimeout(reiniciar, 4000);
@@ -157,6 +162,7 @@ export function PagamentoOperador({
   }
 
   function gerarPix(pedidoAtual: ItemPedidoKids[], opcoesMisto?: { valorOutro: number; formaOutro: FormaOutroMisto }) {
+    if (!carrinhoId) return;
     setEtapa("pix");
     setPixStatus("gerando");
     setPixDados(null);
@@ -169,6 +175,7 @@ export function PagamentoOperador({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             tempos: pedidoAtual.map((i) => i.tempo_min),
+            carrinho_id: carrinhoId,
             ...(opcoesMisto ? { valor_outro: opcoesMisto.valorOutro, forma_outro: opcoesMisto.formaOutro } : {}),
           }),
         });
@@ -272,6 +279,7 @@ export function PagamentoOperador({
   }
 
   const pedidoResumido = pedido ? resumoPedido(pedido) : null;
+  const carrinhoSelecionado = carrinhos.find((c) => c.id === carrinhoId) ?? null;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4">
@@ -309,8 +317,43 @@ export function PagamentoOperador({
         </TabsList>
 
         <TabsContent value="pagamento" className="flex flex-col gap-4">
+          {etapa === "carrinho" && (
+            <div className="flex flex-col gap-3">
+              <p className="text-center text-sm font-medium text-muted-foreground">Em qual carrinho?</p>
+              <div className="grid grid-cols-1 gap-3">
+                {carrinhos.map((c, i) => {
+                  const cor = CORES_CARTAO_TEMPO[i % CORES_CARTAO_TEMPO.length];
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setCarrinhoId(c.id);
+                        setEtapa("tempo");
+                      }}
+                      style={{ backgroundColor: cor.bg, color: cor.fg }}
+                      className="flex h-20 items-center justify-center rounded-2xl px-4 shadow-sm"
+                    >
+                      <span className="font-display text-2xl font-extrabold">{c.nome}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {etapa === "tempo" && (
             <div className="flex flex-col gap-3">
+              {carrinhoSelecionado && (
+                <button
+                  type="button"
+                  onClick={() => setEtapa("carrinho")}
+                  className="mb-1 flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-4" />
+                  Trocar carrinho ({carrinhoSelecionado.nome})
+                </button>
+              )}
               <p className="text-center text-sm font-medium text-muted-foreground">Escolha o tempo de diversão</p>
               <p className="text-center text-xs text-muted-foreground">Toque em + pra somar mais de um tempo no mesmo pagamento</p>
               {precos.length === 0 && (
@@ -378,6 +421,7 @@ export function PagamentoOperador({
                 Cancelar
               </button>
               <p className="text-center text-sm text-muted-foreground">
+                {carrinhoSelecionado && <>{carrinhoSelecionado.nome} · </>}
                 {pedidoResumido.label} min · {formatCurrency(pedidoResumido.valorTotal)}
               </p>
               <p className="text-center text-sm font-medium">Forma de pagamento</p>
@@ -536,7 +580,10 @@ export function PagamentoOperador({
           {etapa === "sucesso" && pedidoResumido && (
             <div className="flex flex-col items-center gap-3 py-10 text-center text-success">
               <CheckCircle2 className="size-16" />
-              <p className="font-display text-2xl font-bold">PAGO ✓ {pedidoResumido.label} min</p>
+              <p className="font-display text-2xl font-bold">
+                PAGO ✓ {carrinhoSelecionado && <>{carrinhoSelecionado.nome} · </>}
+                {pedidoResumido.label} min
+              </p>
             </div>
           )}
 
@@ -594,7 +641,10 @@ export function PagamentoOperador({
               {pixStatus === "liberado" && (
                 <div className="flex flex-col items-center gap-3 py-10 text-success">
                   <CheckCircle2 className="size-16" />
-                  <p className="font-display text-2xl font-bold">LIBERADO ✓ {pedidoResumido.label} min</p>
+                  <p className="font-display text-2xl font-bold">
+                    LIBERADO ✓ {carrinhoSelecionado && <>{carrinhoSelecionado.nome} · </>}
+                    {pedidoResumido.label} min
+                  </p>
                   {misto && (
                     <p className="text-sm font-medium opacity-80">
                       {formatCurrency(pedidoResumido.valorTotal - misto.valorOutro)} Pix + {formatCurrency(misto.valorOutro)}{" "}
