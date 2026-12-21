@@ -84,11 +84,24 @@ export function ClienteFormDialog({ cliente }: { cliente?: Cliente }) {
               <Input id="cpf_cnpj" name="cpf_cnpj" defaultValue={cliente?.cpf_cnpj ?? ""} />
             </div>
           </div>
-          <div>
-            <Label htmlFor="email" className="mb-1.5 block">
-              E-mail
-            </Label>
-            <Input id="email" name="email" type="email" defaultValue={cliente?.email ?? ""} />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="email" className="mb-1.5 block">
+                E-mail
+              </Label>
+              <Input id="email" name="email" type="email" defaultValue={cliente?.email ?? ""} />
+            </div>
+            <div>
+              <Label htmlFor="inscricao_estadual" className="mb-1.5 block">
+                Inscrição Estadual
+              </Label>
+              <Input
+                id="inscricao_estadual"
+                name="inscricao_estadual"
+                defaultValue={cliente?.inscricao_estadual ?? ""}
+                className="uppercase"
+              />
+            </div>
           </div>
           <div>
             <Label htmlFor="endereco" className="mb-1.5 block">

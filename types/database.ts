@@ -146,6 +146,7 @@ export interface Database {
           telefone: string | null;
           email: string | null;
           cpf_cnpj: string | null;
+          inscricao_estadual: string | null;
           endereco: string | null;
           bairro: string | null;
           cidade: string | null;
@@ -160,6 +161,7 @@ export interface Database {
           telefone?: string | null;
           email?: string | null;
           cpf_cnpj?: string | null;
+          inscricao_estadual?: string | null;
           endereco?: string | null;
           bairro?: string | null;
           cidade?: string | null;
@@ -174,6 +176,7 @@ export interface Database {
           telefone?: string | null;
           email?: string | null;
           cpf_cnpj?: string | null;
+          inscricao_estadual?: string | null;
           endereco?: string | null;
           bairro?: string | null;
           cidade?: string | null;
