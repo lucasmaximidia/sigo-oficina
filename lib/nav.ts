@@ -41,10 +41,12 @@ export const OFICINA_NAV_ITEMS: NavItem[] = [
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
-// Subconjunto da Oficina — sem Agenda/Garantias/Notas Fiscais por enquanto
-// (a VoltLab ainda não emite nota fiscal própria nem agenda retiradas; isso
-// pode crescer depois). O dashboard é o mesmo componente, ainda sem o filtro
-// "simples" combinado (fica pra Etapa 2, que separa os dados por unidade).
+// Subconjunto da Oficina — sem Agenda/Garantias por enquanto (a VoltLab ainda
+// não agenda retiradas nem tem módulo de garantias próprio; isso pode crescer
+// depois). Notas Fiscais é a mesma tela/dados da Oficina (mesma empresa,
+// mesma config de NFS-e, emissão já não é filtrada por unidade). O dashboard
+// é o mesmo componente, ainda sem o filtro "simples" combinado (fica pra
+// Etapa 2, que separa os dados por unidade).
 export const VOLTLAB_NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
   { href: "/ordens-servico", label: "OS", icon: Wrench },
@@ -53,6 +55,7 @@ export const VOLTLAB_NAV_ITEMS: NavItem[] = [
   { href: "/voltlab/testes", label: "Testes", icon: BatteryCharging },
   { href: "/pdv", label: "PDV", icon: ShoppingCart },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
+  { href: "/notas-fiscais", label: "Notas Fiscais", icon: Receipt },
   { href: "/estoque", label: "Estoque", icon: Boxes },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
