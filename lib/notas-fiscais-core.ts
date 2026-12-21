@@ -80,6 +80,7 @@ export async function criarNotaFiscal(input: {
       clienteBairro: endereco?.bairro ?? null,
       clienteCidade: endereco?.cidade ?? null,
       clienteEstado: endereco?.estado ?? null,
+      clienteInscricaoEstadual: endereco?.inscricao_estadual ?? null,
       descricaoServico,
       valor: input.valor,
       codigoServico: config.codigoServico,
@@ -187,7 +188,7 @@ export async function getClienteEndereco(clienteId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("clientes")
-    .select("endereco, bairro, cidade, estado")
+    .select("endereco, bairro, cidade, estado, inscricao_estadual")
     .eq("id", clienteId)
     .maybeSingle();
   return data;
@@ -233,6 +234,11 @@ export async function tentarEmitir(
     clienteEstado?: string | null;
     clienteCep?: string | null;
     clientePais?: string | null;
+    // IE do cliente não tem campo estruturado na NFS-e (ela só tem
+    // Inscrição Municipal — IE é coisa de ICMS/NF-e, imposto estadual, não
+    // de ISS/NFS-e). Pra ela aparecer de fato impressa na nota, entra junto
+    // das informações complementares, concatenada com as observações.
+    clienteInscricaoEstadual?: string | null;
     tomadorInscricaoMunicipal?: string | null;
     tomadorTelefone?: string | null;
     tomadorEmail?: string | null;
@@ -249,6 +255,9 @@ export async function tentarEmitir(
   }
 ) {
   const supabase = await createClient();
+  const observacoesComIe = dados.clienteInscricaoEstadual
+    ? [`IE: ${dados.clienteInscricaoEstadual}`, dados.observacoes].filter(Boolean).join(" — ")
+    : dados.observacoes;
 
   // Não emite sem CPF/CNPJ válido do cliente — mesmo que a Notaas aceite
   // consumidor final não identificado, a oficina quer sempre nota com
@@ -284,7 +293,7 @@ export async function tentarEmitir(
     valor: dados.valor,
     codigoServico: dados.codigoServico,
     aliquotaIss: dados.aliquotaIss,
-    observacoes: dados.observacoes,
+    observacoes: observacoesComIe,
     nbs: dados.nbs,
     localPrestacaoCodigoIbge: dados.localPrestacaoCodigoIbge,
     issRetido: dados.issRetido,
