@@ -2,6 +2,7 @@ import { EtiquetaPecaImage } from "@/components/estoque/etiqueta-peca-image";
 import { EtiquetaOsImage } from "@/components/ordens-servico/etiqueta-image";
 import { EtiquetaOsImageVoltlab } from "@/components/ordens-servico/etiqueta-image-voltlab";
 import { EtiquetaAutorizadaImage } from "@/components/ordens-servico/etiqueta-autorizada-image";
+import { EtiquetaGarantiaImage } from "@/components/ordens-servico/etiqueta-garantia-image";
 import type { EtiquetaTipo, EtiquetaTipoConfig } from "@/types";
 import type { Unidade } from "@/types/database";
 
@@ -26,6 +27,13 @@ const DADOS_EXEMPLO = {
     referencia: "FW010096",
     numeroOsAutorizada: "OS72787636",
     dataEntrada: "09/09/2026",
+  },
+  garantia: {
+    clienteNome: "MARIA SILVA",
+    clienteTelefone: "(11) 98888-7777",
+    equipamento: "BRASTEMP 12KG",
+    numeroOs: "OS-0047",
+    validadeGarantia: "09/03/2027",
   },
 };
 
@@ -82,19 +90,34 @@ export function EtiquetaPreview({
     );
   }
 
-  const dados = DADOS_EXEMPLO.autorizada;
+  if (tipo === "autorizada") {
+    const dados = DADOS_EXEMPLO.autorizada;
+    return (
+      <EtiquetaAutorizadaImage
+        config={{ etiqueta_logo_url: logoUrl }}
+        campoConfig={config}
+        empresaNome={dados.empresaNome}
+        clienteNome={dados.clienteNome}
+        clienteTelefone={dados.clienteTelefone}
+        produto={dados.produto}
+        numeroSerie={dados.numeroSerie}
+        referencia={dados.referencia}
+        numeroOsAutorizada={dados.numeroOsAutorizada}
+        dataEntrada={dados.dataEntrada}
+      />
+    );
+  }
+
+  const dados = DADOS_EXEMPLO.garantia;
   return (
-    <EtiquetaAutorizadaImage
+    <EtiquetaGarantiaImage
       config={{ etiqueta_logo_url: logoUrl }}
       campoConfig={config}
-      empresaNome={dados.empresaNome}
       clienteNome={dados.clienteNome}
       clienteTelefone={dados.clienteTelefone}
-      produto={dados.produto}
-      numeroSerie={dados.numeroSerie}
-      referencia={dados.referencia}
-      numeroOsAutorizada={dados.numeroOsAutorizada}
-      dataEntrada={dados.dataEntrada}
+      equipamento={dados.equipamento}
+      numeroOs={dados.numeroOs}
+      validadeGarantia={dados.validadeGarantia}
     />
   );
 }

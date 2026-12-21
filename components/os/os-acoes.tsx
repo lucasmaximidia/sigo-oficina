@@ -141,6 +141,15 @@ export function OsAcoes({
         </Button>
       )}
 
+      {status === "finalizado" && (
+        <Button asChild variant="outline">
+          <a href={`/api/ordens-servico/${osId}/etiqueta-garantia`} target="_blank" rel="noopener noreferrer">
+            <ShieldCheck className="size-4" />
+            Baixar Etiqueta de Garantia (PNG)
+          </a>
+        </Button>
+      )}
+
       {!jaEncerrada && (
         <Dialog open={confirmarFinalizar} onOpenChange={setConfirmarFinalizar}>
           <DialogTrigger asChild>

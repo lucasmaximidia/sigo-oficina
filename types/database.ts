@@ -80,7 +80,7 @@ export type KidsFormaPagamento = "pix" | "dinheiro" | "maquininha" | "misto" | "
 export type KidsStatusPagamento = "aguardando" | "pago" | "recusado" | "expirado" | "cancelamento_solicitado" | "cancelado";
 export type KidsTerminalModo = "STANDALONE" | "PDV";
 
-export type EtiquetaTipo = "peca" | "os" | "autorizada";
+export type EtiquetaTipo = "peca" | "os" | "autorizada" | "garantia";
 export type EtiquetaAlinhamento = "left" | "center" | "right";
 export type EtiquetaTamanhoFonte = "pequena" | "media" | "grande";
 
@@ -1677,6 +1677,7 @@ export interface Database {
           etiqueta_peca_config: EtiquetaTipoConfig;
           etiqueta_os_config: EtiquetaTipoConfig;
           etiqueta_autorizada_config: EtiquetaTipoConfig;
+          etiqueta_garantia_config: EtiquetaTipoConfig;
           voltlab_faixa_verde_pct: number;
           voltlab_faixa_amarela_pct: number;
           voltlab_testador_id: string;
@@ -1700,6 +1701,7 @@ export interface Database {
           etiqueta_peca_config?: EtiquetaTipoConfig;
           etiqueta_os_config?: EtiquetaTipoConfig;
           etiqueta_autorizada_config?: EtiquetaTipoConfig;
+          etiqueta_garantia_config?: EtiquetaTipoConfig;
           voltlab_faixa_verde_pct?: number;
           voltlab_faixa_amarela_pct?: number;
           voltlab_testador_id?: string;
@@ -1723,6 +1725,7 @@ export interface Database {
           etiqueta_peca_config?: EtiquetaTipoConfig;
           etiqueta_os_config?: EtiquetaTipoConfig;
           etiqueta_autorizada_config?: EtiquetaTipoConfig;
+          etiqueta_garantia_config?: EtiquetaTipoConfig;
           voltlab_faixa_verde_pct?: number;
           voltlab_faixa_amarela_pct?: number;
           voltlab_testador_id?: string;
