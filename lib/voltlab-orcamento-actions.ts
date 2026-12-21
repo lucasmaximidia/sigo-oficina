@@ -92,3 +92,88 @@ export async function atualizarOrcamentoVoltlab(id: string, formData: FormData) 
 
   revalidatePath(`/orcamentos/${id}`);
 }
+
+// Copia os itens do orçamento aprovado pra dentro da OS vinculada — peça por
+// peça item (vira os_itens, origem "estoque", com a baixa de estoque normal
+// quando tem peca_id) e mão de obra (vira os_mao_obra_itens, recalculando
+// ordens_servico.valor_mao_obra do mesmo jeito que addOsMaoObraItem faz).
+// Marca importado_os_em pra não deixar importar duas vezes sem querer.
+export async function importarOrcamentoParaOs(orcamentoId: string) {
+  const supabase = await createClient();
+
+  const { data: orcamento, error: orcamentoError } = await supabase
+    .from("orcamentos")
+    .select("status, os_id, importado_os_em")
+    .eq("id", orcamentoId)
+    .single();
+  if (orcamentoError) throw new Error(orcamentoError.message);
+  if (orcamento.status !== "aprovado") throw new Error("O orçamento precisa estar aprovado pra importar pra OS");
+  if (!orcamento.os_id) throw new Error("Esse orçamento não está vinculado a uma OS");
+  if (orcamento.importado_os_em) throw new Error("Esse orçamento já foi importado pra OS");
+
+  const { data: itens, error: itensError } = await supabase
+    .from("orcamento_itens")
+    .select("descricao, tipo, quantidade, valor_unitario, peca_id")
+    .eq("orcamento_id", orcamentoId);
+  if (itensError) throw new Error(itensError.message);
+  if (!itens || itens.length === 0) throw new Error("O orçamento não tem itens pra importar");
+
+  const osId = orcamento.os_id;
+  const pecas = itens.filter((item) => item.tipo === "peca");
+  const maoObra = itens.filter((item) => item.tipo === "mao_obra");
+
+  if (pecas.length > 0) {
+    const { error } = await supabase.from("os_itens").insert(
+      pecas.map((item) => ({
+        os_id: osId,
+        peca_id: item.peca_id,
+        descricao: item.descricao,
+        origem: "estoque" as const,
+        quantidade: item.quantidade,
+        valor_unitario: item.valor_unitario,
+      }))
+    );
+    if (error) throw new Error(error.message);
+
+    // Mesma baixa de estoque que addOsItem faz quando o item veio do
+    // estoque — o orçamento não reserva nada, então só agora, virando item
+    // de verdade na OS, é que a peça sai de fato do estoque.
+    for (const item of pecas) {
+      if (item.peca_id) {
+        await supabase.rpc("incrementar_quantidade_peca", { p_peca_id: item.peca_id, p_delta: -item.quantidade });
+      }
+    }
+  }
+
+  if (maoObra.length > 0) {
+    const { error } = await supabase.from("os_mao_obra_itens").insert(
+      maoObra.map((item) => ({
+        os_id: osId,
+        descricao: item.descricao,
+        valor: item.quantidade * item.valor_unitario,
+      }))
+    );
+    if (error) throw new Error(error.message);
+
+    const { data: todosItensMaoObra, error: somaError } = await supabase
+      .from("os_mao_obra_itens")
+      .select("valor")
+      .eq("os_id", osId);
+    if (somaError) throw new Error(somaError.message);
+    const totalMaoObra = (todosItensMaoObra ?? []).reduce((acc, i) => acc + i.valor, 0);
+    const { error: updateError } = await supabase.from("ordens_servico").update({ valor_mao_obra: totalMaoObra }).eq("id", osId);
+    if (updateError) throw new Error(updateError.message);
+  }
+
+  const { error: marcarError } = await supabase
+    .from("orcamentos")
+    .update({ importado_os_em: new Date().toISOString() })
+    .eq("id", orcamentoId);
+  if (marcarError) throw new Error(marcarError.message);
+
+  revalidatePath(`/orcamentos/${orcamentoId}`);
+  revalidatePath(`/ordens-servico/${osId}`);
+  revalidatePath("/ordens-servico");
+  revalidatePath("/dashboard");
+  revalidatePath("/estoque");
+}

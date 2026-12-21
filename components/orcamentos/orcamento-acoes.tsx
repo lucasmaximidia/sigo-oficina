@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Download, MessageCircle, Trash2 } from "lucide-react";
+import { Download, MessageCircle, Trash2, FileInput, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,8 +13,9 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { formatCurrency, numeroOrcamento } from "@/lib/utils";
+import { formatCurrency, formatDate, numeroOrcamento } from "@/lib/utils";
 import { deleteOrcamento } from "@/lib/actions";
+import { importarOrcamentoParaOs } from "@/lib/voltlab-orcamento-actions";
 
 export function OrcamentoAcoes({
   orcamentoId,
@@ -23,6 +24,9 @@ export function OrcamentoAcoes({
   clienteNome,
   clienteTelefone,
   total,
+  osNumero,
+  aprovado,
+  importadoOsEm,
 }: {
   orcamentoId: string;
   numero: number;
@@ -30,10 +34,27 @@ export function OrcamentoAcoes({
   clienteNome: string;
   clienteTelefone: string | null;
   total: number;
+  osNumero?: number | null;
+  aprovado?: boolean;
+  importadoOsEm?: string | null;
 }) {
   const router = useRouter();
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
+  const [confirmarImportar, setConfirmarImportar] = useState(false);
   const [isDeleting, startDelete] = useTransition();
+  const [isImporting, startImport] = useTransition();
+
+  function handleImportar() {
+    startImport(async () => {
+      try {
+        await importarOrcamentoParaOs(orcamentoId);
+        toast.success("Itens importados pra OS");
+        setConfirmarImportar(false);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Erro ao importar pra OS");
+      }
+    });
+  }
 
   function handleWhatsapp() {
     const telefone = clienteTelefone?.replace(/\D/g, "");
@@ -68,6 +89,39 @@ export function OrcamentoAcoes({
         <MessageCircle className="size-4" />
         Compartilhar no WhatsApp
       </Button>
+
+      {aprovado && osNumero != null && (
+        importadoOsEm ? (
+          <p className="flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <CheckCircle2 className="size-3.5 shrink-0 text-primary" />
+            Importado pra OS #OS-{String(osNumero).padStart(4, "0")} em {formatDate(importadoOsEm)}
+          </p>
+        ) : (
+          <Dialog open={confirmarImportar} onOpenChange={setConfirmarImportar}>
+            <DialogTrigger asChild>
+              <Button type="button" variant="secondary">
+                <FileInput className="size-4" />
+                Importar itens pra OS
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Importar itens pra OS?</DialogTitle>
+              </DialogHeader>
+              <p className="text-sm text-muted-foreground">
+                Isso copia as peças e a mão de obra do orçamento #ORC-{numeroOrcamento({ numero, revisao })} pra OS #OS-
+                {String(osNumero).padStart(4, "0")}, dando baixa no estoque das peças que vieram do estoque. Só pode ser feito
+                uma vez.
+              </p>
+              <DialogFooter>
+                <Button type="button" onClick={handleImportar} disabled={isImporting}>
+                  {isImporting ? "Importando..." : "Sim, importar pra OS"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )
+      )}
 
       <Dialog open={confirmarExcluir} onOpenChange={setConfirmarExcluir}>
         <DialogTrigger asChild>

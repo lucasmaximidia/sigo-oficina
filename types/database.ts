@@ -1754,6 +1754,7 @@ export interface Database {
           garantia: string | null;
           forma_pagamento: string | null;
           retirada_envio: string | null;
+          importado_os_em: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1778,6 +1779,7 @@ export interface Database {
           garantia?: string | null;
           forma_pagamento?: string | null;
           retirada_envio?: string | null;
+          importado_os_em?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1802,6 +1804,7 @@ export interface Database {
           garantia?: string | null;
           forma_pagamento?: string | null;
           retirada_envio?: string | null;
+          importado_os_em?: string | null;
           created_at?: string;
           updated_at?: string;
         };
