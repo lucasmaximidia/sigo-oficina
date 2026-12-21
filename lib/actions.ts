@@ -1908,7 +1908,9 @@ export async function updateEtiquetaConfig(tipo: EtiquetaTipo, config: EtiquetaT
       ? { etiqueta_peca_config: config }
       : tipo === "os"
         ? { etiqueta_os_config: config }
-        : { etiqueta_autorizada_config: config };
+        : tipo === "autorizada"
+          ? { etiqueta_autorizada_config: config }
+          : { etiqueta_garantia_config: config };
   const supabase = await createClient();
   const { error } = await supabase.from("configuracoes_unidade").update(update).eq("unidade", await getUnidadeAtual());
   if (error) throw new Error(error.message);

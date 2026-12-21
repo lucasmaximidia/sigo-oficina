@@ -13,6 +13,7 @@ export const TAMANHOS_FONTE_PX: Record<EtiquetaTipo, Record<EtiquetaTamanhoFonte
   peca: { pequena: 24, media: 32, grande: 40 },
   os: { pequena: 26, media: 34, grande: 44 },
   autorizada: { pequena: 22, media: 28, grande: 36 },
+  garantia: { pequena: 24, media: 32, grande: 42 },
 };
 
 // Faixa aceita para a altura da logo, controlada em pixels pelo usuário.
@@ -54,12 +55,20 @@ export const CAMPOS_POR_TIPO: Record<EtiquetaTipo, EtiquetaCampoDefinicao[]> = {
     { id: "numero_os_autorizada", label: "Nº da O.S. da autorizada" },
     { id: "data_entrada", label: "Data de entrada" },
   ],
+  garantia: [
+    { id: "cliente_nome", label: "Nome do cliente" },
+    { id: "cliente_telefone", label: "Telefone do cliente" },
+    { id: "equipamento", label: "Equipamento" },
+    { id: "numero_os", label: "Nº da O.S." },
+    { id: "validade_garantia", label: "Validade da garantia" },
+  ],
 };
 
 export const ETIQUETA_TIPO_LABEL: Record<EtiquetaTipo, string> = {
   peca: "Impressão (peças em estoque)",
   os: "Ordem de Serviço",
   autorizada: "OS de Autorizada",
+  garantia: "Garantia",
 };
 
 function campoConfigPadrao(
@@ -112,6 +121,19 @@ export const CONFIG_PADRAO: Record<EtiquetaTipo, EtiquetaTipoConfig> = {
       campoConfigPadrao("referencia", "left", "media", 18),
       campoConfigPadrao("numero_os_autorizada", "left", "pequena", 18, true),
       campoConfigPadrao("data_entrada", "left", "pequena", 18),
+    ],
+  },
+  garantia: {
+    alturaMm: 60,
+    mostrarLogo: true,
+    logoAlturaPx: 150,
+    mostrarDivisorCabecalho: false,
+    campos: [
+      campoConfigPadrao("cliente_nome", "center", "grande", 14),
+      campoConfigPadrao("equipamento", "center", "media", 14),
+      campoConfigPadrao("validade_garantia", "center", "grande", 14),
+      campoConfigPadrao("numero_os", "left", "pequena", 14, true),
+      campoConfigPadrao("cliente_telefone", "left", "pequena", 14),
     ],
   },
 };

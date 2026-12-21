@@ -46,6 +46,20 @@ export function IconCaixa({ size = 20, color = "#ffffff" }: IconProps) {
   );
 }
 
+export function IconEscudo({ size = 20, color = "#ffffff" }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path
+        d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z"
+        stroke={color}
+        strokeWidth={2.2}
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 12l2.3 2.3 4.7-4.7" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function IconLavadora({ size = 20, color = "#ffffff" }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">

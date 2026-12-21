@@ -13,14 +13,16 @@ import type { EtiquetaTipo } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-const TIPOS: EtiquetaTipo[] = ["peca", "os", "autorizada"];
+const TIPOS: EtiquetaTipo[] = ["peca", "os", "autorizada", "garantia"];
 
 export default async function ConfiguracoesEtiquetasPage() {
   const supabase = await createClient();
   const unidade = await getUnidadeAtual();
   const { data: config } = await supabase
     .from("configuracoes_unidade")
-    .select("etiqueta_logo_url, etiqueta_peca_config, etiqueta_os_config, etiqueta_autorizada_config, telefone")
+    .select(
+      "etiqueta_logo_url, etiqueta_peca_config, etiqueta_os_config, etiqueta_autorizada_config, etiqueta_garantia_config, telefone"
+    )
     .eq("unidade", unidade)
     .single();
 
