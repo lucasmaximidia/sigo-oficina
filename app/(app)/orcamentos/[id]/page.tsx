@@ -146,6 +146,9 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
                 clienteNome={orcamento.clientes?.nome ?? "cliente"}
                 clienteTelefone={orcamento.clientes?.telefone ?? null}
                 total={total}
+                osNumero={isVoltlab && orcamento.os_id ? orcamento.ordens_servico?.numero ?? null : null}
+                aprovado={orcamento.status === "aprovado"}
+                importadoOsEm={orcamento.importado_os_em}
               />
             </CardContent>
           </Card>
