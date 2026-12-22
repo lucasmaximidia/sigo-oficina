@@ -80,6 +80,7 @@ export async function criarNotaFiscal(input: {
       clienteBairro: endereco?.bairro ?? null,
       clienteCidade: endereco?.cidade ?? null,
       clienteEstado: endereco?.estado ?? null,
+      clienteCep: endereco?.cep ?? null,
       clienteInscricaoEstadual: endereco?.inscricao_estadual ?? null,
       descricaoServico,
       valor: input.valor,
@@ -191,7 +192,7 @@ export async function getClienteEndereco(clienteId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("clientes")
-    .select("nome, cpf_cnpj, endereco, bairro, cidade, estado, inscricao_estadual")
+    .select("nome, cpf_cnpj, endereco, bairro, cidade, estado, cep, inscricao_estadual")
     .eq("id", clienteId)
     .maybeSingle();
   return data;

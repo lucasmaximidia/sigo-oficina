@@ -151,6 +151,7 @@ export interface Database {
           bairro: string | null;
           cidade: string | null;
           estado: string | null;
+          cep: string | null;
           ativo: boolean;
           created_at: string;
           updated_at: string;
@@ -166,6 +167,7 @@ export interface Database {
           bairro?: string | null;
           cidade?: string | null;
           estado?: string | null;
+          cep?: string | null;
           ativo?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -181,6 +183,7 @@ export interface Database {
           bairro?: string | null;
           cidade?: string | null;
           estado?: string | null;
+          cep?: string | null;
           ativo?: boolean;
           created_at?: string;
           updated_at?: string;

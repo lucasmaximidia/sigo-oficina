@@ -67,6 +67,7 @@ export async function createCliente(formData: FormData) {
       bairro: strUp(formData, "bairro"),
       cidade: strUp(formData, "cidade"),
       estado: strUp(formData, "estado"),
+      cep: str(formData, "cep")?.replace(/\D/g, "") || null,
     })
     .select("id")
     .single();
@@ -94,6 +95,7 @@ export async function updateCliente(id: string, formData: FormData) {
       bairro: strUp(formData, "bairro"),
       cidade: strUp(formData, "cidade"),
       estado: strUp(formData, "estado"),
+      cep: str(formData, "cep")?.replace(/\D/g, "") || null,
     })
     .eq("id", id);
   if (error) throw new Error(error.message);

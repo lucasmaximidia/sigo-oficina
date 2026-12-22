@@ -103,11 +103,19 @@ export function ClienteFormDialog({ cliente }: { cliente?: Cliente }) {
               />
             </div>
           </div>
-          <div>
-            <Label htmlFor="endereco" className="mb-1.5 block">
-              Endereço
-            </Label>
-            <Input id="endereco" name="endereco" defaultValue={cliente?.endereco ?? ""} className="uppercase" />
+          <div className="grid grid-cols-3 gap-4">
+            <div className="col-span-2">
+              <Label htmlFor="endereco" className="mb-1.5 block">
+                Endereço
+              </Label>
+              <Input id="endereco" name="endereco" defaultValue={cliente?.endereco ?? ""} className="uppercase" />
+            </div>
+            <div>
+              <Label htmlFor="cep" className="mb-1.5 block">
+                CEP
+              </Label>
+              <Input id="cep" name="cep" defaultValue={cliente?.cep ?? ""} />
+            </div>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div>
