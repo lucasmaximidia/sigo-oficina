@@ -183,12 +183,15 @@ export async function criarNotaFiscalAutorizada(input: {
 
 // Endereço do tomador não é obrigatório pra Notaas, mas sem ele a nota sai
 // sem cidade/UF — busca do cadastro do cliente quando existe, pra não
-// precisar perguntar de novo numa tela separada.
+// precisar perguntar de novo numa tela separada. Também traz nome/CPF-CNPJ
+// atualizados: numa reemissão, nota.cliente_nome/cliente_documento são só o
+// retrato gravado quando a nota foi criada (ex.: sem CPF na hora), então
+// reemitir precisa olhar o cadastro atual do cliente, não esse retrato.
 export async function getClienteEndereco(clienteId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("clientes")
-    .select("endereco, bairro, cidade, estado, inscricao_estadual")
+    .select("nome, cpf_cnpj, endereco, bairro, cidade, estado, inscricao_estadual")
     .eq("id", clienteId)
     .maybeSingle();
   return data;

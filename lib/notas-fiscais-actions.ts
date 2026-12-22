@@ -111,8 +111,12 @@ export async function reemitirNotaFiscal(notaId: string): Promise<{ ok: true } |
 
   await supabase.from("notas_fiscais").update({ status: "pendente", erro_mensagem: null }).eq("id", notaId);
   await tentarEmitir(notaId, {
-    clienteNome: nota.cliente_nome,
-    clienteDocumento: nota.cliente_documento,
+    // nota.cliente_nome/cliente_documento são o retrato gravado na criação
+    // da nota (podem estar vazios, se faltava CPF na hora). Reemissão deve
+    // olhar o cadastro atual do cliente, senão uma correção no cadastro
+    // nunca se reflete na reemissão.
+    clienteNome: ehAutorizada ? nota.cliente_nome : (endereco?.nome ?? nota.cliente_nome),
+    clienteDocumento: ehAutorizada ? nota.cliente_documento : (endereco?.cpf_cnpj ?? nota.cliente_documento),
     clienteEndereco: ehAutorizada ? nota.tomador_logradouro : (endereco?.endereco ?? null),
     clienteNumero: ehAutorizada ? nota.tomador_numero : null,
     clienteComplemento: ehAutorizada ? nota.tomador_complemento : null,
