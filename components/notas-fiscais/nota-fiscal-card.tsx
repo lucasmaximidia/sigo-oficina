@@ -16,6 +16,7 @@ import {
   sincronizarNumeroNotaFiscal,
 } from "@/lib/notas-fiscais-actions";
 import { EditarNotaFiscalDialog } from "@/components/notas-fiscais/editar-nota-fiscal-dialog";
+import { SubstituirNotaFiscalDialog } from "@/components/notas-fiscais/substituir-nota-fiscal-dialog";
 import type { NotaFiscal } from "@/types";
 
 const origemInfo: Record<NotaFiscal["origem"], { label: string; icon: typeof Wrench }> = {
@@ -116,6 +117,10 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
 
       <p className="text-xs text-muted-foreground">{notaFiscalMotivoLabel[nota.motivo]}</p>
 
+      {nota.substitui_nota_id && (
+        <p className="text-xs text-muted-foreground">Nota substituta de outra emissão anterior</p>
+      )}
+
       {nota.observacoes && (
         <p className="rounded-lg border border-border bg-secondary/40 p-2.5 text-xs text-secondary-foreground">
           {nota.observacoes}
@@ -167,10 +172,13 @@ export function NotaFiscalCard({ nota }: { nota: NotaFiscal }) {
           </Button>
         )}
         {nota.status === "emitida" && (
-          <Button type="button" variant="outline" size="sm" onClick={cancelar} disabled={isPending}>
-            <Ban className="size-3.5" />
-            Cancelar
-          </Button>
+          <>
+            <SubstituirNotaFiscalDialog notaId={nota.id} />
+            <Button type="button" variant="outline" size="sm" onClick={cancelar} disabled={isPending}>
+              <Ban className="size-3.5" />
+              Cancelar
+            </Button>
+          </>
         )}
         {nota.status === "nao_emitir" && (
           <Button type="button" variant="outline" size="sm" onClick={marcarDesejada} disabled={isPending}>

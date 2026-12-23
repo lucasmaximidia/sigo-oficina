@@ -31,3 +31,14 @@ export const notaFiscalMotivoLabel: Record<NotaFiscalMotivo, string> = {
   opcional_cliente_sim: "Opcional — cliente pediu",
   opcional_cliente_nao: "Opcional — cliente não quis",
 };
+
+// Tabela de motivos da Substituição de NFS-e no Padrão Nacional (SNNFSE),
+// conforme a Notaas documenta — "99" exige o texto livre (motivo/xMotivo).
+export const MOTIVOS_SUBSTITUICAO_NFSE = [
+  { codigo: "01", label: "Desenquadramento do Simples Nacional" },
+  { codigo: "02", label: "Enquadramento no Simples Nacional" },
+  { codigo: "03", label: "Inclusão retroativa de imunidade/isenção" },
+  { codigo: "04", label: "Exclusão retroativa de imunidade/isenção" },
+  { codigo: "05", label: "Rejeição pelo tomador/intermediário" },
+  { codigo: "99", label: "Outros" },
+] as const;

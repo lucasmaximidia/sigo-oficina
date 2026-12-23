@@ -145,6 +145,118 @@ export async function reemitirNotaFiscal(notaId: string): Promise<{ ok: true } |
   return { ok: true };
 }
 
+// Substituição de NFS-e no Padrão Nacional (SNNFSE): emite uma nota nova,
+// com os mesmos dados da original, vinculada a ela pelo invoiceId da
+// Notaas — a Notaas é quem gera o evento e105102 e cancela a original do
+// lado dela. Só funciona numa nota já emitida de verdade (precisa do
+// provider_id). Reaproveita o endereço/documento atuais do cliente, igual
+// reemitirNotaFiscal, pro mesmo caso de o cadastro ter sido corrigido
+// depois da emissão original.
+export async function substituirNotaFiscalAction(
+  notaId: string,
+  input: { codigoMotivo: string; motivo?: string | null }
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  if (input.codigoMotivo === "99" && !(input.motivo && input.motivo.trim().length >= 15)) {
+    return { ok: false, erro: "Pra motivo \"Outros\", informe o motivo (15 a 255 caracteres)" };
+  }
+
+  const supabase = await createClient();
+  const { data: nota, error } = await supabase
+    .from("notas_fiscais")
+    .select(
+      "origem, os_id, venda_id, cliente_id, cliente_nome, cliente_documento, descricao_servico, valor, motivo, status, provider_id, observacoes, tomador_inscricao_municipal, tomador_telefone, tomador_email, tomador_logradouro, tomador_numero, tomador_complemento, tomador_bairro, tomador_cidade, tomador_uf, tomador_cep, competencia, codigo_tributacao_nacional, nbs, local_prestacao_codigo_ibge"
+    )
+    .eq("id", notaId)
+    .single();
+  if (error || !nota) return { ok: false, erro: "Nota fiscal não encontrada" };
+  if (nota.status !== "emitida" || !nota.provider_id) {
+    return { ok: false, erro: "Só dá pra substituir uma nota já emitida" };
+  }
+
+  const ehAutorizada = nota.origem === "autorizada";
+  const [{ data: config }, endereco] = await Promise.all([
+    supabase.from("configuracoes").select("nfse_codigo_servico, nfse_aliquota_iss").eq("id", 1).single(),
+    !ehAutorizada && nota.cliente_id ? getClienteEndereco(nota.cliente_id) : Promise.resolve(null),
+  ]);
+
+  const { data: novaNota, error: insertError } = await supabase
+    .from("notas_fiscais")
+    .insert({
+      origem: nota.origem,
+      os_id: nota.os_id,
+      venda_id: nota.venda_id,
+      cliente_id: nota.cliente_id,
+      cliente_nome: ehAutorizada ? nota.cliente_nome : (endereco?.nome ?? nota.cliente_nome),
+      cliente_documento: ehAutorizada ? nota.cliente_documento : (endereco?.cpf_cnpj ?? nota.cliente_documento),
+      descricao_servico: nota.descricao_servico,
+      valor: nota.valor,
+      motivo: nota.motivo,
+      observacoes: nota.observacoes,
+      status: "pendente",
+      tomador_inscricao_municipal: nota.tomador_inscricao_municipal,
+      tomador_telefone: nota.tomador_telefone,
+      tomador_email: nota.tomador_email,
+      tomador_logradouro: nota.tomador_logradouro,
+      tomador_numero: nota.tomador_numero,
+      tomador_complemento: nota.tomador_complemento,
+      tomador_bairro: nota.tomador_bairro,
+      tomador_cidade: nota.tomador_cidade,
+      tomador_uf: nota.tomador_uf,
+      tomador_cep: nota.tomador_cep,
+      competencia: nota.competencia,
+      codigo_tributacao_nacional: nota.codigo_tributacao_nacional,
+      nbs: nota.nbs,
+      local_prestacao_codigo_ibge: nota.local_prestacao_codigo_ibge,
+      substitui_nota_id: notaId,
+      substituicao_codigo_motivo: input.codigoMotivo,
+    })
+    .select("id")
+    .single();
+  if (insertError || !novaNota) return { ok: false, erro: insertError?.message ?? "Erro ao criar nota substituta" };
+
+  await tentarEmitir(novaNota.id, {
+    clienteNome: ehAutorizada ? nota.cliente_nome : (endereco?.nome ?? nota.cliente_nome),
+    clienteDocumento: ehAutorizada ? nota.cliente_documento : (endereco?.cpf_cnpj ?? nota.cliente_documento),
+    clienteEndereco: ehAutorizada ? nota.tomador_logradouro : (endereco?.endereco ?? null),
+    clienteNumero: ehAutorizada ? nota.tomador_numero : null,
+    clienteComplemento: ehAutorizada ? nota.tomador_complemento : null,
+    clienteBairro: ehAutorizada ? nota.tomador_bairro : (endereco?.bairro ?? null),
+    clienteCidade: ehAutorizada ? nota.tomador_cidade : (endereco?.cidade ?? null),
+    clienteEstado: ehAutorizada ? nota.tomador_uf : (endereco?.estado ?? null),
+    clienteCep: ehAutorizada ? nota.tomador_cep : (endereco?.cep ?? null),
+    clientePais: ehAutorizada ? "BR" : null,
+    clienteInscricaoEstadual: ehAutorizada ? null : (endereco?.inscricao_estadual ?? null),
+    tomadorInscricaoMunicipal: ehAutorizada ? nota.tomador_inscricao_municipal : null,
+    tomadorTelefone: ehAutorizada ? nota.tomador_telefone : null,
+    tomadorEmail: ehAutorizada ? nota.tomador_email : null,
+    descricaoServico: nota.descricao_servico,
+    valor: nota.valor,
+    codigoServico: ehAutorizada ? nota.codigo_tributacao_nacional : (config?.nfse_codigo_servico ?? null),
+    aliquotaIss: config?.nfse_aliquota_iss ?? null,
+    observacoes: nota.observacoes,
+    nbs: ehAutorizada ? nota.nbs : null,
+    localPrestacaoCodigoIbge: ehAutorizada ? nota.local_prestacao_codigo_ibge : null,
+    issRetido: ehAutorizada ? false : undefined,
+    destacarTributosAproximados: ehAutorizada ? false : undefined,
+    competencia: ehAutorizada ? nota.competencia : null,
+    substituicao: { invoiceId: nota.provider_id, codigoMotivo: input.codigoMotivo, motivo: input.motivo },
+  });
+
+  const { data: resultadoNova } = await supabase.from("notas_fiscais").select("status, erro_mensagem").eq("id", novaNota.id).single();
+  if (resultadoNova?.status === "erro") {
+    return { ok: false, erro: resultadoNova.erro_mensagem ?? "Falha ao emitir a nota substituta" };
+  }
+
+  // A Notaas já cancela a original do lado dela (evento e105102) quando a
+  // substituta é autorizada — reflete isso aqui também, senão a nota antiga
+  // fica com status "emitida" pra sempre, incoerente com o que a Notaas já
+  // fez.
+  await supabase.from("notas_fiscais").update({ status: "cancelada" }).eq("id", notaId);
+
+  revalidatePath("/notas-fiscais");
+  return { ok: true };
+}
+
 // Nota pra autorizada: CNPJ digitado na hora (nunca ligado ao cadastro de
 // clientes), com os campos fiscais da Reforma Tributária que o fluxo
 // avulsa/OS não precisa. Regras fixas (Brasil, sem IBS/CBS, local de

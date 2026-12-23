@@ -737,6 +737,8 @@ export interface Database {
           codigo_tributacao_nacional: string | null;
           nbs: string | null;
           local_prestacao_codigo_ibge: string | null;
+          substitui_nota_id: string | null;
+          substituicao_codigo_motivo: string | null;
           created_at: string;
           emitida_em: string | null;
         };
@@ -775,6 +777,8 @@ export interface Database {
           codigo_tributacao_nacional?: string | null;
           nbs?: string | null;
           local_prestacao_codigo_ibge?: string | null;
+          substitui_nota_id?: string | null;
+          substituicao_codigo_motivo?: string | null;
           created_at?: string;
           emitida_em?: string | null;
         };
@@ -813,6 +817,8 @@ export interface Database {
           codigo_tributacao_nacional?: string | null;
           nbs?: string | null;
           local_prestacao_codigo_ibge?: string | null;
+          substitui_nota_id?: string | null;
+          substituicao_codigo_motivo?: string | null;
           created_at?: string;
           emitida_em?: string | null;
         };
