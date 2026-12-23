@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, ClipboardList, Mail, MapPin, Phone, Search, Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, ClipboardList, Mail, MapPin, Phone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ClienteFormDialog } from "@/components/clientes/cliente-form-dialog";
 import { EquipamentoDialog } from "@/components/clientes/equipamento-dialog";
 import { ExportarCsvButton } from "@/components/ui/exportar-csv-button";
 import { WhatsappButton } from "@/components/ui/whatsapp-button";
+import { ListaBuscaClientes } from "@/components/ui/lista-busca-clientes";
 import { osStatusMap } from "@/lib/status";
-import { formatDate, cn } from "@/lib/utils";
+import { formatDate, cn, iniciaisNome } from "@/lib/utils";
 import { getUnidadeAtual } from "@/lib/unidade";
 import type { OsStatus } from "@/types";
 
@@ -38,28 +38,19 @@ interface HistoricoOsItem {
   equipamentoDescricao: string;
 }
 
-function iniciais(nome: string) {
-  return nome
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
-}
-
 export default async function ClientesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string; q?: string }>;
+  searchParams: Promise<{ id?: string }>;
 }) {
   const supabase = await createClient();
   const unidade = await getUnidadeAtual();
   const params = await searchParams;
 
-  const clientesQuery = supabase.from("clientes").select("id, nome, telefone, cpf_cnpj").order("nome", { ascending: true });
-  const { data: clientes } = params.q
-    ? await clientesQuery.ilike("nome", `%${params.q}%`)
-    : await clientesQuery;
+  const { data: clientes } = await supabase
+    .from("clientes")
+    .select("id, nome, telefone, cpf_cnpj")
+    .order("nome", { ascending: true });
 
   const clienteId = params.id ?? clientes?.[0]?.id;
 
@@ -132,41 +123,12 @@ export default async function ClientesPage({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_1fr]">
         <Card className={cn("overflow-hidden p-0", clienteId && "hidden lg:block")}>
-          <div className="border-b border-border p-3">
-            <form action="/clientes" className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="search"
-                name="q"
-                defaultValue={params.q}
-                placeholder="Buscar por nome ou CPF..."
-                className="h-10 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
-              />
-            </form>
-          </div>
-          <div className="flex max-h-[70vh] flex-col divide-y divide-border overflow-y-auto">
-            {(clientes ?? []).map((c) => (
-              <Link
-                key={c.id}
-                href={`/clientes?id=${c.id}`}
-                className={cn(
-                  "flex items-center gap-3 p-3.5 transition-colors hover:bg-secondary/60",
-                  c.id === clienteId && "bg-accent"
-                )}
-              >
-                <Avatar>
-                  <AvatarFallback>{iniciais(c.nome)}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">{c.nome}</p>
-                  <p className="truncate text-xs text-muted-foreground">{c.telefone || c.cpf_cnpj || ""}</p>
-                </div>
-              </Link>
-            ))}
-            {(clientes ?? []).length === 0 && (
-              <EmptyState icon={<Users className="size-5" />} title="Nenhum cliente encontrado" />
-            )}
-          </div>
+          <ListaBuscaClientes
+            itens={(clientes ?? []).map((c) => ({ id: c.id, nome: c.nome, subtitulo: c.telefone || c.cpf_cnpj }))}
+            hrefBase="/clientes"
+            selectedId={clienteId}
+            placeholder="Buscar por nome, telefone ou CPF..."
+          />
         </Card>
 
         <div className={cn(!clienteId && "hidden lg:block")}>
@@ -181,7 +143,7 @@ export default async function ClientesPage({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <Avatar className="size-12">
-                      <AvatarFallback className="text-base">{iniciais(clienteDetalhe.nome)}</AvatarFallback>
+                      <AvatarFallback className="text-base">{iniciaisNome(clienteDetalhe.nome)}</AvatarFallback>
                     </Avatar>
                     <div>
                       <p className="text-lg font-semibold text-foreground">{clienteDetalhe.nome}</p>

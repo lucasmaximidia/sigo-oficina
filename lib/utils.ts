@@ -143,6 +143,21 @@ export function slugify(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+// Normaliza texto pra comparação em busca: sem acento, minúsculo — assim
+// "jose" encontra "José" e vice-versa.
+export function normalizarBusca(value: string) {
+  return value.normalize("NFD").replace(COMBINING_DIACRITICS, "").toLowerCase();
+}
+
+export function iniciaisNome(nome: string) {
+  return nome
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
 // Data em que o lembrete de uma conta a vencer deve aparecer: no próprio
 // vencimento, ou antecipado para a sexta-feira quando o vencimento cai num
 // sábado ou domingo (o estabelecimento não abre no fim de semana).
