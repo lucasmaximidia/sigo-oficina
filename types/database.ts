@@ -3296,7 +3296,7 @@ export interface Database {
         }[];
       };
       consultar_garantias_por_telefone: {
-        Args: { p_telefone: string };
+        Args: { p_telefone: string; p_ip: string };
         Returns: {
           os_id: string;
           numero: number;

@@ -43,7 +43,11 @@ export default async function ConsultarGarantiaPage({
     const ip = (forwardedFor ? forwardedFor.split(",")[0].trim() : h.get("x-real-ip")) ?? "desconhecido";
     const { data: permitido } = await supabase.rpc("registrar_tentativa_consulta_garantia", { p_ip: ip });
     if (!permitido) return { bloqueado: true, garantias: null };
-    const { data } = await supabase.rpc("consultar_garantias_por_telefone", { p_telefone: telefoneDigits });
+    // consultar_garantias_por_telefone também aplica o rate-limit por IP
+    // internamente (defesa contra chamada direta do RPC, fora desta
+    // página) — a verificação acima continua aqui só pra mostrar a tela de
+    // "bloqueado" antes mesmo de tentar a busca.
+    const { data } = await supabase.rpc("consultar_garantias_por_telefone", { p_telefone: telefoneDigits, p_ip: ip });
     return { bloqueado: false, garantias: data };
   }
   const { bloqueado, garantias } = await buscarGarantias();
