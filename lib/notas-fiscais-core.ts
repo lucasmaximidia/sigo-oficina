@@ -256,6 +256,7 @@ export async function tentarEmitir(
     issRetido?: boolean;
     destacarTributosAproximados?: boolean;
     competencia?: string | null;
+    substituicao?: { invoiceId: string; codigoMotivo: string; motivo?: string | null };
   }
 ) {
   const supabase = await createClient();
@@ -303,6 +304,7 @@ export async function tentarEmitir(
     issRetido: dados.issRetido,
     destacarTributosAproximados: dados.destacarTributosAproximados,
     competencia: dados.competencia,
+    substituicao: dados.substituicao,
   });
 
   if (!resultado.ok) {

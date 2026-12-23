@@ -53,6 +53,16 @@ export interface NotaasEmissaoInput {
   issRetido?: boolean;
   destacarTributosAproximados?: boolean;
   competencia?: string | null;
+  // Substituição de NFS-e no Padrão Nacional (SNNFSE): vincula essa emissão
+  // como substituta de uma nota anterior — a Notaas cuida de gerar o evento
+  // e105102 e cancelar a original do lado dela. invoiceId é o identificador
+  // da nota original na Notaas; motivo só é obrigatório quando
+  // codigoMotivo === "99" (ver docs.notaas.com.br/docs/substituicao-nfse).
+  substituicao?: {
+    invoiceId: string;
+    codigoMotivo: string;
+    motivo?: string | null;
+  };
 }
 
 export interface NotaasNota {
@@ -223,6 +233,15 @@ export async function emitirNfse(input: NotaasEmissaoInput): Promise<NotaasResul
           : {}),
       },
       competencia,
+      ...(input.substituicao
+        ? {
+            substituicao: {
+              invoiceId: input.substituicao.invoiceId,
+              codigoMotivo: input.substituicao.codigoMotivo,
+              motivo: input.substituicao.motivo || undefined,
+            },
+          }
+        : {}),
     }),
   });
   if (!resultado.ok) return resultado;
