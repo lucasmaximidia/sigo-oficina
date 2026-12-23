@@ -19,11 +19,70 @@ import {
 import { createCliente, updateCliente } from "@/lib/actions";
 import type { Cliente } from "@/types";
 
+// Busca pública do ViaCEP (sem autenticação) — só preenche os campos que o
+// operador ainda não tiver digitado, pra nunca sobrescrever algo já
+// corrigido manualmente (comum em endereço de zona rural, onde o CEP é só
+// o do município, e o resto do endereço precisa ficar como foi digitado).
+async function buscarEnderecoPorCep(cep: string): Promise<{
+  logradouro: string;
+  bairro: string;
+  localidade: string;
+  uf: string;
+} | null> {
+  const digitos = cep.replace(/\D/g, "");
+  if (digitos.length !== 8) return null;
+  try {
+    const res = await fetch(`https://viacep.com.br/ws/${digitos}/json/`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data.erro) return null;
+    return {
+      logradouro: data.logradouro ?? "",
+      bairro: data.bairro ?? "",
+      localidade: data.localidade ?? "",
+      uf: data.uf ?? "",
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function ClienteFormDialog({ cliente }: { cliente?: Cliente }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [cep, setCep] = useState(cliente?.cep ?? "");
+  const [endereco, setEndereco] = useState(cliente?.endereco ?? "");
+  const [bairro, setBairro] = useState(cliente?.bairro ?? "");
+  const [cidade, setCidade] = useState(cliente?.cidade ?? "");
+  const [estado, setEstado] = useState(cliente?.estado ?? "");
   const router = useRouter();
   const isEdit = Boolean(cliente);
+
+  function resetEndereco() {
+    setCep(cliente?.cep ?? "");
+    setEndereco(cliente?.endereco ?? "");
+    setBairro(cliente?.bairro ?? "");
+    setCidade(cliente?.cidade ?? "");
+    setEstado(cliente?.estado ?? "");
+  }
+
+  async function handleCepChange(valor: string) {
+    setCep(valor);
+    const digitos = valor.replace(/\D/g, "");
+    if (digitos.length !== 8) return;
+    setBuscandoCep(true);
+    const resultado = await buscarEnderecoPorCep(valor);
+    setBuscandoCep(false);
+    if (!resultado) {
+      toast.error("CEP não encontrado");
+      return;
+    }
+    if (!endereco.trim() && resultado.logradouro) setEndereco(resultado.logradouro.toUpperCase());
+    if (!bairro.trim() && resultado.bairro) setBairro(resultado.bairro.toUpperCase());
+    if (!cidade.trim() && resultado.localidade) setCidade(resultado.localidade.toUpperCase());
+    if (!estado.trim() && resultado.uf) setEstado(resultado.uf.toUpperCase());
+  }
 
   function handleSubmit(formData: FormData) {
     startTransition(async () => {
@@ -45,7 +104,13 @@ export function ClienteFormDialog({ cliente }: { cliente?: Cliente }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v);
+        if (v) resetEndereco();
+      }}
+    >
       <DialogTrigger asChild>
         {isEdit ? (
           <Button variant="outline" size="sm">
@@ -108,13 +173,19 @@ export function ClienteFormDialog({ cliente }: { cliente?: Cliente }) {
               <Label htmlFor="endereco" className="mb-1.5 block">
                 Endereço
               </Label>
-              <Input id="endereco" name="endereco" defaultValue={cliente?.endereco ?? ""} className="uppercase" />
+              <Input
+                id="endereco"
+                name="endereco"
+                value={endereco}
+                onChange={(e) => setEndereco(e.target.value)}
+                className="uppercase"
+              />
             </div>
             <div>
               <Label htmlFor="cep" className="mb-1.5 block">
-                CEP
+                CEP {buscandoCep && <span className="font-normal text-muted-foreground">(buscando...)</span>}
               </Label>
-              <Input id="cep" name="cep" defaultValue={cliente?.cep ?? ""} />
+              <Input id="cep" name="cep" value={cep} onChange={(e) => handleCepChange(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4">
@@ -122,13 +193,25 @@ export function ClienteFormDialog({ cliente }: { cliente?: Cliente }) {
               <Label htmlFor="bairro" className="mb-1.5 block">
                 Bairro
               </Label>
-              <Input id="bairro" name="bairro" defaultValue={cliente?.bairro ?? ""} className="uppercase" />
+              <Input
+                id="bairro"
+                name="bairro"
+                value={bairro}
+                onChange={(e) => setBairro(e.target.value)}
+                className="uppercase"
+              />
             </div>
             <div>
               <Label htmlFor="cidade" className="mb-1.5 block">
                 Cidade
               </Label>
-              <Input id="cidade" name="cidade" defaultValue={cliente?.cidade ?? ""} className="uppercase" />
+              <Input
+                id="cidade"
+                name="cidade"
+                value={cidade}
+                onChange={(e) => setCidade(e.target.value)}
+                className="uppercase"
+              />
             </div>
             <div>
               <Label htmlFor="estado" className="mb-1.5 block">
@@ -138,7 +221,8 @@ export function ClienteFormDialog({ cliente }: { cliente?: Cliente }) {
                 id="estado"
                 name="estado"
                 maxLength={2}
-                defaultValue={cliente?.estado ?? ""}
+                value={estado}
+                onChange={(e) => setEstado(e.target.value)}
                 className="uppercase"
               />
             </div>
