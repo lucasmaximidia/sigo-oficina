@@ -1,11 +1,9 @@
-import { Wallet, Clock, AlertTriangle, Bike } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSaldoEmCaixa } from "@/lib/locacao-caixa";
+import { agoraMs } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
-import { StatCard } from "@/components/dashboard/stat-card";
-import { VeiculosGrid } from "@/components/locacao/veiculos-grid";
+import { LocacaoPainel, type InfoVeiculo } from "@/components/locacao/locacao-painel";
 import { VeiculoDialog } from "@/components/locacao/veiculo-dialog";
-import { formatCurrency } from "@/lib/utils";
 import type { AluguelAtivo } from "@/components/locacao/veiculo-card";
 
 export const dynamic = "force-dynamic";
@@ -36,10 +34,10 @@ export default async function LocacaoPage() {
   }
 
   const alugueisPorVeiculo: Record<string, AluguelAtivo> = {};
+  const infoPorVeiculo: Record<string, InfoVeiculo> = {};
   let aReceber = 0;
   let emAtraso = 0;
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
+  const agora = agoraMs();
 
   for (const a of alugueisAbertos ?? []) {
     const cliente = a.locacao_clientes as unknown as { nome: string; telefone: string | null } | null;
@@ -54,11 +52,31 @@ export default async function LocacaoPage() {
       valor: a.valor,
       diarias_extras_atraso: a.diarias_extras_atraso,
     };
-    if (a.status_pagamento !== "pago") aReceber += a.valor - a.valor_pago;
-    const prevista = new Date(a.data_prevista_devolucao);
-    prevista.setHours(0, 0, 0, 0);
-    if (prevista.getTime() < hoje.getTime()) emAtraso += 1;
+
+    const atrasado = new Date(a.data_prevista_devolucao).getTime() < agora;
+    const pendente = a.status_pagamento !== "pago";
+    infoPorVeiculo[a.veiculo_id] = { temAluguel: true, atrasado, pendente };
+
+    if (pendente) aReceber += a.valor - a.valor_pago;
+    if (atrasado) emAtraso += 1;
   }
+
+  // Mais urgente primeiro: atrasado > pagamento pendente > alugado em dia >
+  // disponível > manutenção > inativo. Dentro do mesmo grupo, mantém a ordem
+  // de cadastro (sort é estável).
+  function prioridade(id: string, status: string): number {
+    const info = infoPorVeiculo[id];
+    if (info?.atrasado) return 0;
+    if (info?.pendente) return 1;
+    if (info?.temAluguel) return 2;
+    if (status === "disponivel") return 3;
+    if (status === "manutencao") return 4;
+    return 5;
+  }
+
+  const veiculosOrdenados = [...(veiculos ?? [])].sort(
+    (a, b) => prioridade(a.id, a.status) - prioridade(b.id, b.status)
+  );
 
   return (
     <div className="pb-10">
@@ -68,24 +86,17 @@ export default async function LocacaoPage() {
         actions={<VeiculoDialog icones={icones ?? []} />}
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard
-          icon={Wallet}
-          label="Saldo em caixa"
-          value={formatCurrency(saldoCaixa.saldo)}
-          tone={saldoCaixa.saldo >= 0 ? "success" : "danger"}
-        />
-        <StatCard icon={Clock} label="A receber" value={formatCurrency(aReceber)} tone="highlight" />
-        <StatCard icon={AlertTriangle} label="Em atraso" value={emAtraso} tone={emAtraso > 0 ? "danger" : "default"} />
-        <StatCard icon={Bike} label="Aluguéis ativos" value={alugueisAbertos?.length ?? 0} />
-      </div>
-
-      <VeiculosGrid
-        veiculos={veiculos ?? []}
+      <LocacaoPainel
+        veiculos={veiculosOrdenados}
+        infoPorVeiculo={infoPorVeiculo}
         alugueisPorVeiculo={alugueisPorVeiculo}
         kmPorVeiculo={kmPorVeiculo}
         clientes={clientes ?? []}
         icones={icones ?? []}
+        saldoCaixa={saldoCaixa.saldo}
+        aReceber={aReceber}
+        emAtraso={emAtraso}
+        aluguelAtivosCount={alugueisAbertos?.length ?? 0}
       />
     </div>
   );

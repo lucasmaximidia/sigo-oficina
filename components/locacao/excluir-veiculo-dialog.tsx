@@ -29,7 +29,7 @@ export function ExcluirVeiculoDialog({ veiculoId, nome }: { veiculoId: string; n
         <button
           type="button"
           aria-label="Excluir veículo"
-          className="-m-2 shrink-0 rounded-md p-2 text-muted-foreground hover:text-destructive"
+          className="-m-2.5 shrink-0 rounded-md p-2.5 text-muted-foreground hover:text-destructive"
         >
           <Trash2 className="size-4" />
         </button>

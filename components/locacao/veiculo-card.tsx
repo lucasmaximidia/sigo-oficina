@@ -11,6 +11,7 @@ import { RenovarAluguelDialog } from "@/components/locacao/renovar-aluguel-dialo
 import { ExcluirVeiculoDialog } from "@/components/locacao/excluir-veiculo-dialog";
 import { updateVeiculoStatus } from "@/lib/locacao-actions";
 import { corVeiculo } from "@/lib/locacao-cores";
+import { WhatsappButton } from "@/components/ui/whatsapp-button";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { LocacaoIcone, LocacaoVeiculo } from "@/types";
 
@@ -178,15 +179,30 @@ export function VeiculoCard({
   const cor = corVeiculo(veiculo.cor);
   const estado = calcularEstado(veiculo, aluguel, agora, kmAtual);
   const atrasado = estado.anelCor === "var(--destructive)";
+  const pendente = !atrasado && !!aluguel && aluguel.status_pagamento !== "pago";
+
+  // Cor do card inteiro conforme a situação — bate uma olhada na tela toda e
+  // já identifica o que precisa de atenção, sem depender só do anel/badge.
+  const corCard = atrasado
+    ? "border-destructive/40 bg-destructive/10"
+    : pendente
+      ? "border-warning/30 bg-warning/10"
+      : aluguel
+        ? "border-info/30 bg-info/10"
+        : veiculo.status === "manutencao"
+          ? "border-warning/30 bg-warning/10"
+          : veiculo.status === "inativo"
+            ? "border-border bg-muted/40"
+            : "border-success/30 bg-success/10";
 
   return (
     <div
       className={cn(
-        "relative flex flex-col items-center gap-2.5 rounded-2xl border bg-card p-4 text-center shadow-sm transition-colors",
-        atrasado ? "border-destructive/40" : "border-border"
+        "relative flex flex-col items-center gap-2.5 rounded-2xl border p-4 text-center shadow-sm transition-colors",
+        corCard
       )}
     >
-      <div className="absolute right-2.5 top-2.5 flex items-center gap-0.5">
+      <div className="absolute right-2.5 top-2.5 flex items-center gap-1">
         <VeiculoDialog veiculo={veiculo} icones={icones} />
         {veiculo.status !== "alugado" && (
           <ExcluirVeiculoDialog veiculoId={veiculo.id} nome={`${veiculo.marca} ${veiculo.modelo}`} />
@@ -229,8 +245,11 @@ export function VeiculoCard({
       </div>
 
       {aluguel && (
-        <p className="text-xs text-muted-foreground">
-          Com <span className="font-medium text-foreground">{aluguel.cliente_nome}</span>
+        <p className="flex min-w-0 max-w-full items-center gap-1 text-xs text-muted-foreground">
+          <span className="truncate">
+            Com <span className="font-medium text-foreground">{aluguel.cliente_nome}</span>
+          </span>
+          {(atrasado || pendente) && <WhatsappButton telefone={aluguel.cliente_telefone} className="size-5 shrink-0" />}
         </p>
       )}
       {!aluguel && veiculo.observacoes && <p className="text-xs text-muted-foreground">{veiculo.observacoes}</p>}

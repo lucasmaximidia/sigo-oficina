@@ -51,7 +51,7 @@ export function VeiculoDialog({ veiculo, icones }: { veiculo?: LocacaoVeiculo; i
           <button
             type="button"
             aria-label="Editar veículo"
-            className="-m-2 shrink-0 rounded-md p-2 text-muted-foreground hover:text-foreground"
+            className="-m-2.5 shrink-0 rounded-md p-2.5 text-muted-foreground hover:text-foreground"
           >
             <Pencil className="size-4" />
           </button>
