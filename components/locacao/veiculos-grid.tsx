@@ -10,12 +10,16 @@ export function VeiculosGrid({
   kmPorVeiculo,
   clientes,
   icones,
+  mensagemVazio = "Nenhum veículo cadastrado ainda.",
+  mostrarBotaoCadastro = true,
 }: {
   veiculos: LocacaoVeiculo[];
   alugueisPorVeiculo: Record<string, AluguelAtivo>;
   kmPorVeiculo: Record<string, number>;
   clientes: { id: string; nome: string; telefone: string | null }[];
   icones: LocacaoIcone[];
+  mensagemVazio?: string;
+  mostrarBotaoCadastro?: boolean;
 }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -31,8 +35,8 @@ export function VeiculosGrid({
       ))}
       {veiculos.length === 0 && (
         <div className="col-span-full flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-10 text-center">
-          <p className="text-sm text-muted-foreground">Nenhum veículo cadastrado ainda.</p>
-          <VeiculoDialog icones={icones} />
+          <p className="text-sm text-muted-foreground">{mensagemVazio}</p>
+          {mostrarBotaoCadastro && <VeiculoDialog icones={icones} />}
         </div>
       )}
     </div>
