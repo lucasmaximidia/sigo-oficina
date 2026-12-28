@@ -37,7 +37,9 @@ export function ContratoAceiteForm({ aluguelId }: { aluguelId: string }) {
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [ciente, setCiente] = useState(false);
-  const [cienteOrientacoes, setCienteOrientacoes] = useState(false);
+  const [cienteDanos, setCienteDanos] = useState(false);
+  const [cienteEmprestimo, setCienteEmprestimo] = useState(false);
+  const [cienteAtraso, setCienteAtraso] = useState(false);
   const [cienteRastreamento, setCienteRastreamento] = useState(false);
   const [localizacaoAutorizada, setLocalizacaoAutorizada] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -54,7 +56,14 @@ export function ContratoAceiteForm({ aluguelId }: { aluguelId: string }) {
   const nomeValido = nome.trim().split(/\s+/).filter(Boolean).length >= 2;
   const telefoneValido = telefone.replace(/\D/g, "").length >= 10;
   const valido =
-    ciente && cienteOrientacoes && cienteRastreamento && nomeValido && telefoneValido && localizacaoAutorizada;
+    ciente &&
+    cienteDanos &&
+    cienteEmprestimo &&
+    cienteAtraso &&
+    cienteRastreamento &&
+    nomeValido &&
+    telefoneValido &&
+    localizacaoAutorizada;
 
   async function handleEnviar(e: React.MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
@@ -97,13 +106,40 @@ export function ContratoAceiteForm({ aluguelId }: { aluguelId: string }) {
         <input
           type="checkbox"
           required
-          checked={cienteOrientacoes}
-          onChange={(e) => setCienteOrientacoes(e.target.checked)}
+          checked={cienteDanos}
+          onChange={(e) => setCienteDanos(e.target.checked)}
           style={{ marginTop: 2, width: 16, height: 16, accentColor: "#1a7a3c", flexShrink: 0 }}
         />
         <span style={{ fontSize: 12, color: "#3a4246", lineHeight: 1.4 }}>
-          Recebi orientações sobre a utilização e o carregamento correto do equipamento e estou ciente das regras de
-          uso.
+          <strong>Sou responsável por qualquer dano ao equipamento</strong> (fora o desgaste natural) e vou pagar o
+          conserto necessário.
+        </span>
+      </label>
+
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer", marginTop: 10 }}>
+        <input
+          type="checkbox"
+          required
+          checked={cienteEmprestimo}
+          onChange={(e) => setCienteEmprestimo(e.target.checked)}
+          style={{ marginTop: 2, width: 16, height: 16, accentColor: "#1a7a3c", flexShrink: 0 }}
+        />
+        <span style={{ fontSize: 12, color: "#3a4246", lineHeight: 1.4 }}>
+          <strong>Não vou emprestar, sublocar ou repassar o equipamento a terceiros</strong> — o uso é exclusivamente
+          meu.
+        </span>
+      </label>
+
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer", marginTop: 10 }}>
+        <input
+          type="checkbox"
+          required
+          checked={cienteAtraso}
+          onChange={(e) => setCienteAtraso(e.target.checked)}
+          style={{ marginTop: 2, width: 16, height: 16, accentColor: "#1a7a3c", flexShrink: 0 }}
+        />
+        <span style={{ fontSize: 12, color: "#3a4246", lineHeight: 1.4 }}>
+          <strong>Sei que atraso na devolução gera diária adicional, multa e juros</strong>, conforme o contrato.
         </span>
       </label>
 

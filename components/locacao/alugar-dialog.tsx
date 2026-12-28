@@ -156,7 +156,7 @@ export function AlugarDialog({
     const link = `${window.location.origin}/locacao/contrato/${criado.aluguelId}`;
     const telefone = criado.clienteTelefone?.replace(/\D/g, "");
     const mensagem = encodeURIComponent(
-      `Olá ${criado.clienteNome}!\nAqui está o contrato da sua locação na VoltCity.\nDá uma lida e se concordar, clique em "Aceitar contrato", preencha com seu nome e telefone para confirmar.\n\n${link}`
+      `Olá ${criado.clienteNome}!\nAqui está o contrato da sua locação na VoltCity.\n\nAntes de aceitar, lembre das regras principais:\n• Dano ao equipamento (fora desgaste natural) é de sua responsabilidade — o conserto é cobrado à parte.\n• Não é permitido emprestar, sublocar ou repassar o equipamento a terceiros.\n• Atraso na devolução gera diária adicional, multa e juros.\n\nDá uma lida no contrato completo e, se concordar, clique em "Aceitar contrato", preencha seu nome e telefone para confirmar.\n\n${link}`
     );
     const url = telefone ? `https://wa.me/55${telefone}?text=${mensagem}` : `https://wa.me/?text=${mensagem}`;
     window.open(url, "_blank");

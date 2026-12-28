@@ -36,7 +36,7 @@ export default async function ContratoLocacaoPublicoPage({ params }: { params: P
     supabase.rpc("obter_contrato_aceite_completo_v2", { p_aluguel_id: aluguelId }).maybeSingle(),
   ]);
 
-  const { clausulas } = getContratoTexto((contrato?.veiculo_tipo_contrato as LocacaoTipoContrato) ?? "padrao");
+  const { resumo, clausulas } = getContratoTexto((contrato?.veiculo_tipo_contrato as LocacaoTipoContrato) ?? "padrao");
 
   const formatarDataHora = (iso: string) =>
     new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(
@@ -92,6 +92,48 @@ export default async function ContratoLocacaoPublicoPage({ params }: { params: P
             com sede em {contrato.locadora_endereco}, doravante LOCADORA; e de outro lado o LOCATÁRIO acima qualificado;
             têm entre si justo e contratado o presente instrumento, regido pelas cláusulas seguintes.
           </p>
+        </div>
+
+        <div style={{ background: "#ffffff", borderRadius: 16, padding: 24, boxShadow: "0 1px 2px rgba(15,23,42,0.06), 0 8px 24px rgba(15,23,42,0.08)" }}>
+          <h2 style={{ fontSize: 15, fontWeight: 800, color: "#191c1e", margin: "0 0 4px" }}>Resumo das principais regras</h2>
+          <p style={{ fontSize: 11.5, color: "#5b6b70", margin: "0 0 14px" }}>
+            Leia com atenção — o contrato completo, com todas as cláusulas, está logo abaixo.
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {resumo.map((item) => (
+              <div
+                key={item.titulo}
+                style={{
+                  background: item.destaque ? "#fff3cd" : "#f3f6f4",
+                  border: item.destaque ? "1px solid #f0c36d" : "1px solid #e4e9e7",
+                  borderRadius: 10,
+                  padding: 12,
+                }}
+              >
+                <p
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    color: item.destaque ? "#7a5b00" : "#191c1e",
+                    margin: "0 0 2px",
+                  }}
+                >
+                  {item.titulo}
+                </p>
+                <p
+                  style={{
+                    fontSize: 12,
+                    color: item.destaque ? "#7a5b00" : "#3a4246",
+                    fontWeight: item.destaque ? 700 : 400,
+                    margin: 0,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {item.texto}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div style={{ background: "#ffffff", borderRadius: 16, padding: 24, boxShadow: "0 1px 2px rgba(15,23,42,0.06), 0 8px 24px rgba(15,23,42,0.08)", display: "flex", flexDirection: "column", gap: 16 }}>
