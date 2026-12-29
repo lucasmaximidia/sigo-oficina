@@ -2074,6 +2074,7 @@ export interface Database {
           aceite_online_fuso_horario: string | null;
           aceite_online_latitude: number | null;
           aceite_online_longitude: number | null;
+          contrato_codigo_confirmacao: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -2102,6 +2103,7 @@ export interface Database {
           aceite_online_fuso_horario?: string | null;
           aceite_online_latitude?: number | null;
           aceite_online_longitude?: number | null;
+          contrato_codigo_confirmacao?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -2130,6 +2132,7 @@ export interface Database {
           aceite_online_fuso_horario?: string | null;
           aceite_online_latitude?: number | null;
           aceite_online_longitude?: number | null;
+          contrato_codigo_confirmacao?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -3329,7 +3332,12 @@ export interface Database {
           locadora_razao_social: string | null;
           locadora_cnpj: string | null;
           locadora_endereco: string | null;
+          codigo_confirmacao_necessario: boolean;
         }[];
+      };
+      gerar_codigo_confirmacao_contrato: {
+        Args: { p_aluguel_id: string };
+        Returns: string;
       };
       obter_renovacao_locacao: {
         Args: { p_token: string };
@@ -3405,6 +3413,7 @@ export interface Database {
           p_fuso_horario: string;
           p_latitude: number | null;
           p_longitude: number | null;
+          p_codigo?: string | null;
         };
         Returns: { sucesso: boolean; mensagem: string }[];
       };

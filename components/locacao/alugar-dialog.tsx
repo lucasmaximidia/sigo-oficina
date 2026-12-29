@@ -18,7 +18,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Switch } from "@/components/ui/switch";
 import { ClienteCombobox } from "@/components/clientes/cliente-combobox";
 import { cn } from "@/lib/utils";
-import { criarAluguel } from "@/lib/locacao-actions";
+import { criarAluguel, gerarCodigoConfirmacaoContrato } from "@/lib/locacao-actions";
 import type { LocacaoFormaPagamento, LocacaoVeiculo } from "@/types";
 
 const formasPagamento: { value: LocacaoFormaPagamento; label: string; icon: typeof Wallet }[] = [
@@ -151,15 +151,31 @@ export function AlugarDialog({
     });
   }
 
-  function enviarContratoOnline() {
+  const [enviandoContrato, setEnviandoContrato] = useState(false);
+
+  async function enviarContratoOnline() {
     if (!criado) return;
-    const link = `${window.location.origin}/locacao/contrato/${criado.aluguelId}`;
-    const telefone = criado.clienteTelefone?.replace(/\D/g, "");
-    const mensagem = encodeURIComponent(
-      `Olá ${criado.clienteNome}!\nAqui está o contrato da sua locação na VoltCity.\n\nAntes de aceitar, lembre das regras principais:\n• Dano ao equipamento (fora desgaste natural) é de sua responsabilidade — o conserto é cobrado à parte.\n• Não é permitido emprestar, sublocar ou repassar o equipamento a terceiros.\n• Atraso na devolução gera diária adicional, multa e juros.\n\nDá uma lida no contrato completo e, se concordar, clique em "Aceitar contrato", preencha seu nome e telefone para confirmar.\n\n${link}`
-    );
-    const url = telefone ? `https://wa.me/55${telefone}?text=${mensagem}` : `https://wa.me/?text=${mensagem}`;
-    window.open(url, "_blank");
+    // Abre a aba em branco já no clique (síncrono) — se esperasse o código
+    // vir do servidor pra só então abrir, o navegador trataria como popup
+    // não solicitado e bloquearia, principalmente no celular.
+    const janela = window.open("", "_blank");
+    setEnviandoContrato(true);
+    try {
+      const codigo = await gerarCodigoConfirmacaoContrato(criado.aluguelId);
+      const link = `${window.location.origin}/locacao/contrato/${criado.aluguelId}`;
+      const telefone = criado.clienteTelefone?.replace(/\D/g, "");
+      const mensagem = encodeURIComponent(
+        `Olá ${criado.clienteNome}!\nAqui está o contrato da sua locação na VoltCity.\n\nSeu código de confirmação é *${codigo}* — você vai precisar informar esse código pra aceitar o contrato.\n\nAntes de aceitar, lembre das regras principais:\n• Dano ao equipamento (fora desgaste natural) é de sua responsabilidade — o conserto é cobrado à parte.\n• Não é permitido emprestar, sublocar ou repassar o equipamento a terceiros.\n• Atraso na devolução gera diária adicional, multa e juros.\n\nDá uma lida no contrato completo e, se concordar, clique em "Aceitar contrato", preencha seu nome, telefone e o código acima para confirmar.\n\n${link}`
+      );
+      const url = telefone ? `https://wa.me/55${telefone}?text=${mensagem}` : `https://wa.me/?text=${mensagem}`;
+      if (janela) janela.location.href = url;
+      else window.open(url, "_blank");
+    } catch (error) {
+      janela?.close();
+      toast.error(error instanceof Error ? error.message : "Erro ao gerar código de confirmação");
+    } finally {
+      setEnviandoContrato(false);
+    }
   }
 
   if (criado) {
@@ -184,14 +200,19 @@ export function AlugarDialog({
               <Printer className="size-4" />
               Imprimir contrato
             </Button>
-            <Button type="button" className="justify-start gap-2" onClick={enviarContratoOnline}>
+            <Button
+              type="button"
+              className="justify-start gap-2"
+              disabled={enviandoContrato}
+              onClick={enviarContratoOnline}
+            >
               <Send className="size-4" />
-              Enviar link online (WhatsApp)
+              {enviandoContrato ? "Gerando código..." : "Enviar link online (WhatsApp)"}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            No link online, o cliente lê o contrato, confirma o nome e aceita — e já vê se o pagamento está pendente ou
-            confirmado.
+            No link online, o cliente lê o contrato, confirma o nome, telefone e o código de confirmação enviado na
+            mensagem — e já vê se o pagamento está pendente ou confirmado.
           </p>
 
           <DialogFooter>

@@ -14,6 +14,7 @@ import { enviarPushParaTodos } from "@/lib/push";
 export async function aceitarContratoPublica(aluguelId: string, formData: FormData) {
   const nome = String(formData.get("nome") ?? "");
   const telefone = String(formData.get("telefone") ?? "");
+  const codigo = String(formData.get("codigo") ?? "");
   const fusoHorario = String(formData.get("fusoHorario") ?? "");
   // Latitude/longitude só vêm preenchidas se o navegador do cliente
   // conseguiu obter e autorizar a localização — não é obrigatório pra
@@ -41,6 +42,7 @@ export async function aceitarContratoPublica(aluguelId: string, formData: FormDa
       p_fuso_horario: fusoHorario,
       p_latitude: latitude,
       p_longitude: longitude,
+      p_codigo: codigo,
     })
     .maybeSingle();
 
@@ -53,6 +55,13 @@ export async function aceitarContratoPublica(aluguelId: string, formData: FormDa
         url: "/locacao/alugueis",
       });
     }
+  }
+
+  // Se não deu certo (ex.: código de confirmação errado), manda o motivo na
+  // própria URL pra página mostrar — sem isso, o cliente só via o
+  // formulário recarregado do zero, sem saber por que não aceitou.
+  if (!data?.sucesso) {
+    redirect(`/locacao/contrato/${aluguelId}?erro=${encodeURIComponent(data?.mensagem ?? "Não foi possível registrar o aceite")}`);
   }
 
   redirect(`/locacao/contrato/${aluguelId}`);

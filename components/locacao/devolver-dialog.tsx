@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Wrench } from "lucide-react";
+import { CheckCircle2, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +15,8 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { registrarDevolucao } from "@/lib/locacao-actions";
+import { CAUCAO_VALOR_PADRAO } from "@/lib/locacao-contrato-texto";
+import { formatCurrency } from "@/lib/utils";
 
 // Formata em horário local (não UTC) no formato que <input type="datetime-local">
 // espera — new Date(valorDoInput) depois interpreta de volta como horário local.
@@ -70,6 +72,12 @@ export function DevolverDialog({
           <DialogTitle>Registrar devolução</DialogTitle>
           <DialogDescription>Informe o KM final e em que condição o veículo foi devolvido.</DialogDescription>
         </DialogHeader>
+
+        <p className="flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs font-medium text-warning-foreground">
+          <Wallet className="size-4 shrink-0" />
+          Lembre-se de devolver a caução de {formatCurrency(CAUCAO_VALOR_PADRAO)} (via PIX ou estorno no cartão), se
+          não houver dano, atraso ou outro valor em aberto.
+        </p>
 
         <div>
           <Label htmlFor="data_devolucao" className="mb-1.5 block">

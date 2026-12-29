@@ -12,6 +12,12 @@
 
 import type { LocacaoTipoContrato } from "@/types";
 
+// Valor da caução cobrada na retirada (PIX ou cartão, com estorno) e
+// devolvida na entrega — ver Cláusula 4-A / 5-A. Não é rastreado como
+// cobrança no sistema (é pago e devolvido na mão), só usado pra exibir o
+// lembrete na tela de devolução.
+export const CAUCAO_VALOR_PADRAO = 250;
+
 export interface ContratoTextoItem {
   titulo: string;
   texto: string;
@@ -22,9 +28,14 @@ export interface ContratoTextoItem {
 
 export const RESUMO_CONTRATO: ContratoTextoItem[] = [
   {
-    titulo: "Multa por atraso",
+    titulo: "Caução",
     texto:
-      "Diária adicional por dia de atraso, mais multa de 10% sobre o valor total do contrato e juros de 1% ao mês.",
+      "R$ 250,00 pagos via PIX ou cartão de crédito (com estorno) na retirada, devolvidos na entrega após vistoria visual, caso não haja dano, atraso ou outro valor em aberto.",
+    destaque: true,
+  },
+  {
+    titulo: "Multa por atraso",
+    texto: "Diária adicional por dia de atraso, mais multa de 2% sobre o valor total do contrato e juros de 1% ao mês.",
   },
   {
     titulo: "Responsabilidade do locatário",
@@ -70,7 +81,12 @@ export const CLAUSULAS_CONTRATO: ContratoTextoItem[] = [
   {
     titulo: "4. DO VALOR, PAGAMENTO E GARANTIA",
     texto:
-      "O valor, a forma de pagamento e a situação constam do Termo, devido antecipadamente à retirada, salvo ajuste diverso. Em devolução antecipada por conveniência do LOCATÁRIO, não há restituição proporcional, salvo acordo em contrário. A LOCADORA poderá exigir caução em dinheiro ou pré-autorização em cartão, restituída após a devolução e verificação de integridade do bem, deduzidos danos, multas ou encargos devidos.",
+      "O valor, a forma de pagamento e a situação constam do Termo, devido antecipadamente à retirada, salvo ajuste diverso. Em devolução antecipada por conveniência do LOCATÁRIO, não há restituição proporcional, salvo acordo em contrário.",
+  },
+  {
+    titulo: "4-A. DA CAUÇÃO",
+    texto:
+      "Como garantia pelo cumprimento das obrigações relativas à integridade do equipamento, será exigida do LOCATÁRIO caução no valor de R$ 250,00 (duzentos e cinquenta reais), paga no momento da retirada via PIX ou cartão de crédito, à escolha do LOCATÁRIO. A caução será integralmente devolvida — via PIX ou mediante estorno no cartão, conforme a forma utilizada — no momento da devolução do equipamento, após vistoria visual realizada pela LOCADORA na presença do LOCATÁRIO, desde que constatada a ausência de danos a ele imputáveis (ressalvado o desgaste natural), de atraso não quitado ou de qualquer outro valor em aberto decorrente deste Contrato. Constatado dano, atraso ou outro valor devido, a LOCADORA poderá reter, total ou parcialmente, o valor da caução, comunicando ao LOCATÁRIO o valor apurado e sua justificativa; o LOCATÁRIO poderá contestar o valor apurado em até 48 (quarenta e oito) horas da comunicação. Caso o prejuízo apurado seja superior ao valor da caução, a LOCADORA poderá cobrar a diferença pelas vias cabíveis, nos termos da Cláusula 9. A caução não constitui sinal, arras ou antecipação do valor da locação, não se confundindo com o aluguel em si.",
   },
   {
     titulo: "5. DA UTILIZAÇÃO DO EQUIPAMENTO",
@@ -90,12 +106,12 @@ export const CLAUSULAS_CONTRATO: ContratoTextoItem[] = [
   {
     titulo: "8. DOS DANOS, MANUTENÇÃO, CONSERVAÇÃO E DEVOLUÇÃO",
     texto:
-      "O equipamento deve ser devolvido no mesmo estado em que foi recebido, ressalvado o desgaste natural. Danos por mau uso, negligência, imprudência ou imperícia do LOCATÁRIO serão por ele integralmente suportados, conforme apuração da LOCADORA na devolução. É vedado ao LOCATÁRIO realizar reparos ou intervenção técnica sem autorização prévia da LOCADORA, devendo usar exclusivamente o carregador fornecido; não é recomendada a lavagem do equipamento, devendo eventual limpeza com água ser previamente comunicada à LOCADORA. Em caso de furto, roubo, perda ou desaparecimento, o LOCATÁRIO deve comunicar imediatamente a LOCADORA e apresentar boletim de ocorrência em até 24h, sob pena de ressarcimento integral do valor do equipamento e demais perdas e danos. Na devolução, a LOCADORA vistoriará o equipamento, preferencialmente na presença do LOCATÁRIO; havendo divergência, o LOCATÁRIO pode contestar por escrito em até 48h, sob pena de aceitação tácita.",
+      "O LOCATÁRIO declara ter vistoriado o equipamento no ato da retirada e relatado, na ocasião, qualquer avaria, defeito ou dano pré-existente; avarias não relatadas presumem-se inexistentes naquele momento, cabendo ao LOCATÁRIO o ônus de comprovar o contrário. O equipamento deve ser devolvido no mesmo estado em que foi recebido, ressalvado o desgaste natural. Danos por mau uso, negligência, imprudência ou imperícia do LOCATÁRIO serão por ele integralmente suportados, conforme apurado na vistoria visual de devolução. É vedado ao LOCATÁRIO realizar reparos ou intervenção técnica sem autorização prévia da LOCADORA, devendo usar exclusivamente o carregador fornecido; não é recomendada a lavagem do equipamento, devendo eventual limpeza com água ser previamente comunicada à LOCADORA. Em caso de furto, roubo, perda ou desaparecimento, o LOCATÁRIO deve comunicar imediatamente a LOCADORA e apresentar boletim de ocorrência em até 24h, sob pena de ressarcimento integral do valor do equipamento e demais perdas e danos. Na devolução, a LOCADORA realizará vistoria visual do equipamento na presença do LOCATÁRIO; havendo divergência, o LOCATÁRIO pode contestar por escrito em até 48h, sob pena de aceitação tácita.",
   },
   {
     titulo: "9. DA MULTA POR ATRASO E DO INADIMPLEMENTO",
     texto:
-      "A não devolução no prazo sujeita o LOCATÁRIO a diária adicional (valor informado pela LOCADORA) por dia/fração de atraso, mais multa moratória de 10% sobre o valor total do contrato e juros de mora de 1% ao mês, pro rata die, sem prejuízo de medidas cabíveis, inclusive judiciais, para recuperação do bem. O inadimplemento de qualquer obrigação pecuniária autoriza cobrança extrajudicial e/ou judicial, acrescida dos encargos legais e contratuais, e a inclusão do nome do LOCATÁRIO em cadastros de proteção ao crédito, observado o devido processo legal.",
+      "A não devolução no prazo sujeita o LOCATÁRIO a diária adicional (valor informado pela LOCADORA) por dia/fração de atraso, mais multa moratória de 2% sobre o valor total do contrato e juros de mora de 1% ao mês, pro rata die, sem prejuízo de medidas cabíveis, inclusive judiciais, para recuperação do bem. O inadimplemento de qualquer obrigação pecuniária autoriza cobrança extrajudicial e/ou judicial, acrescida dos encargos legais e contratuais, e a inclusão do nome do LOCATÁRIO em cadastros de proteção ao crédito, observado o devido processo legal.",
   },
   {
     titulo: "10. DAS MULTAS DE TRÂNSITO",
@@ -105,7 +121,7 @@ export const CLAUSULAS_CONTRATO: ContratoTextoItem[] = [
   {
     titulo: "11. DA RESCISÃO",
     texto:
-      "O Contrato pode ser rescindido por mútuo acordo, por descumprimento de cláusula contratual, ou por uso indevido/ilícito que coloque em risco o equipamento ou terceiros. A rescisão por culpa do LOCATÁRIO não o exime do pagamento devido até a efetiva devolução, nem das penalidades contratuais aplicáveis.",
+      "O Contrato pode ser rescindido por mútuo acordo ou por descumprimento de cláusula contratual, mediante prévia notificação ao LOCATÁRIO com prazo razoável para regularização, exceto nas hipóteses de uso indevido/ilícito que coloque em risco iminente o equipamento, o próprio LOCATÁRIO ou terceiros, caso em que a LOCADORA poderá exigir a devolução imediata. A rescisão por culpa do LOCATÁRIO não o exime do pagamento devido até a efetiva devolução, nem das penalidades contratuais aplicáveis.",
   },
   {
     titulo: "12. DISPOSIÇÕES GERAIS, ASSINATURA ELETRÔNICA E FORO",
@@ -122,9 +138,14 @@ export const CLAUSULAS_CONTRATO: ContratoTextoItem[] = [
 // e peso máximo.
 export const RESUMO_CONTRATO_INFANTIL: ContratoTextoItem[] = [
   {
-    titulo: "Multa por atraso",
+    titulo: "Caução",
     texto:
-      "Diária adicional por dia de atraso, mais multa de 10% sobre o valor total do contrato e juros de 1% ao mês.",
+      "R$ 250,00 pagos via PIX ou cartão de crédito (com estorno) na entrega/retirada, devolvidos no momento da devolução após vistoria visual, caso não haja dano, atraso ou outro valor em aberto.",
+    destaque: true,
+  },
+  {
+    titulo: "Multa por atraso",
+    texto: "Diária adicional por dia de atraso, mais multa de 2% sobre o valor total do contrato e juros de 1% ao mês.",
   },
   {
     titulo: "Faixa etária e peso máximo",
@@ -191,7 +212,12 @@ export const CLAUSULAS_CONTRATO_INFANTIL: ContratoTextoItem[] = [
   {
     titulo: "5. DO VALOR, PAGAMENTO E GARANTIA",
     texto:
-      "O valor, a forma de pagamento e a situação constam do Termo, devido antecipadamente à entrega/retirada, salvo ajuste diverso. Em devolução antecipada por conveniência do RESPONSÁVEL, não há restituição proporcional, salvo acordo em contrário. A LOCADORA poderá exigir caução em dinheiro ou pré-autorização em cartão, restituída após a devolução e verificação de integridade do bem, deduzidos danos, multas ou encargos devidos.",
+      "O valor, a forma de pagamento e a situação constam do Termo, devido antecipadamente à entrega/retirada, salvo ajuste diverso. Em devolução antecipada por conveniência do RESPONSÁVEL, não há restituição proporcional, salvo acordo em contrário.",
+  },
+  {
+    titulo: "5-A. DA CAUÇÃO",
+    texto:
+      "Como garantia pelo cumprimento das obrigações relativas à integridade do equipamento, será exigida do RESPONSÁVEL caução no valor de R$ 250,00 (duzentos e cinquenta reais), paga no momento da entrega/retirada via PIX ou cartão de crédito, à escolha do RESPONSÁVEL. A caução será integralmente devolvida — via PIX ou mediante estorno no cartão, conforme a forma utilizada — no momento da devolução do equipamento, após vistoria visual realizada pela LOCADORA na presença do RESPONSÁVEL, desde que constatada a ausência de danos a ele imputáveis (ressalvado o desgaste natural), de atraso não quitado ou de qualquer outro valor em aberto decorrente deste Contrato. Constatado dano, atraso ou outro valor devido, a LOCADORA poderá reter, total ou parcialmente, o valor da caução, comunicando ao RESPONSÁVEL o valor apurado e sua justificativa; o RESPONSÁVEL poderá contestar o valor apurado em até 48 (quarenta e oito) horas da comunicação. Caso o prejuízo apurado seja superior ao valor da caução, a LOCADORA poderá cobrar a diferença pelas vias cabíveis, nos termos da Cláusula 10. A caução não constitui sinal, arras ou antecipação do valor da locação, não se confundindo com o aluguel em si.",
   },
   {
     titulo: "6. DA UTILIZAÇÃO DO EQUIPAMENTO E DA SUPERVISÃO",
@@ -211,17 +237,17 @@ export const CLAUSULAS_CONTRATO_INFANTIL: ContratoTextoItem[] = [
   {
     titulo: "9. DOS DANOS, MANUTENÇÃO, CONSERVAÇÃO E DEVOLUÇÃO",
     texto:
-      "O equipamento deve ser devolvido no mesmo estado em que foi recebido, ressalvado o desgaste natural. Danos por mau uso, negligência, imprudência ou descumprimento das regras de supervisão serão integralmente suportados pelo RESPONSÁVEL, conforme apuração da LOCADORA na devolução. Em caso de furto, roubo, perda ou desaparecimento, o RESPONSÁVEL deve comunicar imediatamente a LOCADORA e apresentar boletim de ocorrência em até 24h, sob pena de ressarcimento integral do valor do equipamento e demais perdas e danos. Na devolução, a LOCADORA vistoriará o equipamento, preferencialmente na presença do RESPONSÁVEL; havendo divergência, o RESPONSÁVEL pode contestar por escrito em até 48h, sob pena de aceitação tácita.",
+      "O RESPONSÁVEL declara ter vistoriado o equipamento no ato da entrega/retirada e relatado, na ocasião, qualquer avaria, defeito ou dano pré-existente; avarias não relatadas presumem-se inexistentes naquele momento, cabendo ao RESPONSÁVEL o ônus de comprovar o contrário. O equipamento deve ser devolvido no mesmo estado em que foi recebido, ressalvado o desgaste natural. Danos por mau uso, negligência, imprudência ou descumprimento das regras de supervisão serão integralmente suportados pelo RESPONSÁVEL, conforme apurado na vistoria visual de devolução. Em caso de furto, roubo, perda ou desaparecimento, o RESPONSÁVEL deve comunicar imediatamente a LOCADORA e apresentar boletim de ocorrência em até 24h, sob pena de ressarcimento integral do valor do equipamento e demais perdas e danos. Na devolução, a LOCADORA realizará vistoria visual do equipamento na presença do RESPONSÁVEL; havendo divergência, o RESPONSÁVEL pode contestar por escrito em até 48h, sob pena de aceitação tácita.",
   },
   {
     titulo: "10. DA MULTA POR ATRASO E DO INADIMPLEMENTO",
     texto:
-      "A não devolução no prazo sujeita o RESPONSÁVEL a diária adicional por dia/fração de atraso, mais multa moratória de 10% sobre o valor total do contrato e juros de mora de 1% ao mês, pro rata die, sem prejuízo de medidas cabíveis para recuperação do bem. O inadimplemento de qualquer obrigação pecuniária autoriza cobrança extrajudicial e/ou judicial, acrescida dos encargos legais e contratuais, e a inclusão do nome do RESPONSÁVEL em cadastros de proteção ao crédito, observado o devido processo legal.",
+      "A não devolução no prazo sujeita o RESPONSÁVEL a diária adicional por dia/fração de atraso, mais multa moratória de 2% sobre o valor total do contrato e juros de mora de 1% ao mês, pro rata die, sem prejuízo de medidas cabíveis para recuperação do bem. O inadimplemento de qualquer obrigação pecuniária autoriza cobrança extrajudicial e/ou judicial, acrescida dos encargos legais e contratuais, e a inclusão do nome do RESPONSÁVEL em cadastros de proteção ao crédito, observado o devido processo legal.",
   },
   {
     titulo: "11. DA RESCISÃO",
     texto:
-      "O Contrato pode ser rescindido por mútuo acordo, por descumprimento de cláusula contratual, ou por uso indevido que coloque em risco a criança, o equipamento ou terceiros. A rescisão por culpa do RESPONSÁVEL não o exime do pagamento devido até a efetiva devolução, nem das penalidades contratuais aplicáveis.",
+      "O Contrato pode ser rescindido por mútuo acordo ou por descumprimento de cláusula contratual, mediante prévia notificação ao RESPONSÁVEL com prazo razoável para regularização, exceto nas hipóteses de uso indevido que coloque em risco iminente a criança, o equipamento ou terceiros, caso em que a LOCADORA poderá exigir a devolução imediata. A rescisão por culpa do RESPONSÁVEL não o exime do pagamento devido até a efetiva devolução, nem das penalidades contratuais aplicáveis.",
   },
   {
     titulo: "12. DISPOSIÇÕES GERAIS, ASSINATURA ELETRÔNICA E FORO",

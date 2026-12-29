@@ -374,6 +374,18 @@ export async function criarAluguel(input: {
   }
 }
 
+// Gera (ou renova) o código de confirmação de 4 dígitos enviado junto da
+// mensagem de WhatsApp com o link do contrato — ver gerar_codigo_
+// confirmacao_contrato no banco. Só é chamado ao clicar em "Enviar link
+// online"; quem recebe o link só pelo QR code do PDF impresso nunca tem um
+// código gerado, e o aceite online não exige nada nesse caso.
+export async function gerarCodigoConfirmacaoContrato(aluguelId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("gerar_codigo_confirmacao_contrato", { p_aluguel_id: aluguelId });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export async function atualizarAluguel(
   id: string,
   input: {

@@ -33,9 +33,16 @@ function obterLocalizacao(): Promise<{ lat: number; lng: number } | null> {
   });
 }
 
-export function ContratoAceiteForm({ aluguelId }: { aluguelId: string }) {
+export function ContratoAceiteForm({
+  aluguelId,
+  codigoNecessario,
+}: {
+  aluguelId: string;
+  codigoNecessario: boolean;
+}) {
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
+  const [codigo, setCodigo] = useState("");
   const [ciente, setCiente] = useState(false);
   const [cienteDanos, setCienteDanos] = useState(false);
   const [cienteEmprestimo, setCienteEmprestimo] = useState(false);
@@ -55,6 +62,7 @@ export function ContratoAceiteForm({ aluguelId }: { aluguelId: string }) {
   // verdade acontece no servidor.
   const nomeValido = nome.trim().split(/\s+/).filter(Boolean).length >= 2;
   const telefoneValido = telefone.replace(/\D/g, "").length >= 10;
+  const codigoValido = !codigoNecessario || codigo.trim().length === 4;
   const valido =
     ciente &&
     cienteDanos &&
@@ -63,6 +71,7 @@ export function ContratoAceiteForm({ aluguelId }: { aluguelId: string }) {
     cienteRastreamento &&
     nomeValido &&
     telefoneValido &&
+    codigoValido &&
     localizacaoAutorizada;
 
   async function handleEnviar(e: React.MouseEvent<HTMLButtonElement>) {
@@ -206,6 +215,35 @@ export function ContratoAceiteForm({ aluguelId }: { aluguelId: string }) {
         />
       </label>
 
+      {codigoNecessario && (
+        <label style={{ display: "block", marginTop: 12 }}>
+          <span style={{ fontSize: 10, color: "#9aa5a9", textTransform: "uppercase", letterSpacing: 0.3 }}>
+            Código de confirmação (enviado por WhatsApp)
+          </span>
+          <input
+            type="text"
+            name="codigo"
+            required
+            inputMode="numeric"
+            maxLength={4}
+            placeholder="0000"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            style={{
+              display: "block",
+              width: "100%",
+              marginTop: 4,
+              border: "1px solid #d7dee1",
+              borderRadius: 10,
+              padding: "10px 12px",
+              fontSize: 14,
+              color: "#191c1e",
+              letterSpacing: 4,
+            }}
+          />
+        </label>
+      )}
+
       <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer", marginTop: 14 }}>
         <input
           type="checkbox"
@@ -242,7 +280,7 @@ export function ContratoAceiteForm({ aluguelId }: { aluguelId: string }) {
       </button>
       {!valido && (
         <p style={{ fontSize: 10.5, color: "#9aa5a9", textAlign: "center", margin: "8px 0 0" }}>
-          Marque as declarações acima, preencha nome completo e telefone, e autorize a localização pra habilitar.
+          Marque as declarações acima, preencha nome completo, telefone{codigoNecessario && " e o código de confirmação"}, e autorize a localização pra habilitar.
         </p>
       )}
     </form>
