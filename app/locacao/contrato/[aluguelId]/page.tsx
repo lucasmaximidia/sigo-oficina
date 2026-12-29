@@ -21,9 +21,16 @@ const FORMA_LABEL: Record<string, string> = {
   transferencia: "Transferência",
 };
 
-export default async function ContratoLocacaoPublicoPage({ params }: { params: Promise<{ aluguelId: string }> }) {
+export default async function ContratoLocacaoPublicoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ aluguelId: string }>;
+  searchParams: Promise<{ erro?: string }>;
+}) {
   const supabase = await createClient();
   const { aluguelId } = await params;
+  const { erro } = await searchParams;
 
   // Página pública (acessada via QR code no contrato em PDF, sem login) —
   // mesmo padrão de /garantias/verificar: funções com privilégio elevado
@@ -159,7 +166,24 @@ export default async function ContratoLocacaoPublicoPage({ params }: { params: P
 
         <div style={{ background: "#ffffff", borderRadius: 16, padding: 24, boxShadow: "0 1px 2px rgba(15,23,42,0.06), 0 8px 24px rgba(15,23,42,0.08)" }}>
           {!aceite?.aceite_online_em ? (
-            <ContratoAceiteForm aluguelId={aluguelId} />
+            <>
+              {erro && (
+                <p
+                  style={{
+                    background: "#fdecea",
+                    border: "1px solid #f3b7b0",
+                    borderRadius: 10,
+                    padding: "10px 12px",
+                    fontSize: 12.5,
+                    color: "#b3261e",
+                    margin: "0 0 14px",
+                  }}
+                >
+                  {erro}
+                </p>
+              )}
+              <ContratoAceiteForm aluguelId={aluguelId} codigoNecessario={contrato?.codigo_confirmacao_necessario ?? false} />
+            </>
           ) : (
             <>
               <p style={{ fontSize: 13, color: "#1a7a3c", fontWeight: 700, margin: 0 }}>
