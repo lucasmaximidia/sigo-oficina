@@ -2,7 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import type { LocacaoFormaPagamento, LocacaoStatusPagamento, LocacaoVeiculoStatus, LocacaoVeiculoTipo, LocacaoTipoContrato } from "@/types";
+import type {
+  LocacaoFormaPagamento,
+  LocacaoCaucaoFormaPagamento,
+  LocacaoStatusPagamento,
+  LocacaoVeiculoStatus,
+  LocacaoVeiculoTipo,
+  LocacaoTipoContrato,
+} from "@/types";
 import { hojeBR } from "@/lib/utils";
 import { cpfValido } from "@/lib/cpf";
 
@@ -622,6 +629,58 @@ export async function deletePagamentoAluguel(id: string, aluguelId: string) {
   if (error) throw new Error(error.message);
 
   await recalcularPagamentoAluguel(aluguelId);
+  revalidarLocacao();
+}
+
+// ---------- Caução ----------
+// Comprovante interno de que a caução (Cláusula 4-A/5-A do contrato) foi
+// paga e de como foi devolvida/retida na entrega. Não é uma cobrança/dívida
+// do cliente — não entra em saldo em caixa, a receber ou relatórios
+// financeiros, só fica registrado pra consulta em caso de contestação.
+export async function registrarCaucaoAluguel(
+  aluguelId: string,
+  input: { valor: number; formaPagamento: LocacaoCaucaoFormaPagamento; idTransacao?: string | null }
+) {
+  if (input.valor <= 0) throw new Error("Informe um valor válido");
+  const supabase = await createClient();
+  const { error } = await supabase.from("locacao_caucoes").upsert(
+    {
+      aluguel_id: aluguelId,
+      valor: input.valor,
+      forma_pagamento: input.formaPagamento,
+      id_transacao: input.idTransacao?.trim() || null,
+      pago_em: new Date().toISOString(),
+      devolvido_em: null,
+      valor_devolvido: null,
+      motivo_retencao: null,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "aluguel_id" }
+  );
+  if (error) throw new Error(error.message);
+  revalidarLocacao();
+}
+
+export async function devolverCaucaoAluguel(id: string, input: { valorDevolvido: number; motivoRetencao?: string | null }) {
+  if (input.valorDevolvido < 0) throw new Error("Informe um valor válido");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("locacao_caucoes")
+    .update({
+      devolvido_em: new Date().toISOString(),
+      valor_devolvido: input.valorDevolvido,
+      motivo_retencao: input.motivoRetencao?.trim() || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidarLocacao();
+}
+
+export async function deleteCaucaoAluguel(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("locacao_caucoes").delete().eq("id", id);
+  if (error) throw new Error(error.message);
   revalidarLocacao();
 }
 

@@ -7,11 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RegistrarPagamentoDialog } from "@/components/locacao/registrar-pagamento-dialog";
+import { RegistrarCaucaoDialog } from "@/components/locacao/registrar-caucao-dialog";
 import { EditarAluguelDialog } from "@/components/locacao/editar-aluguel-dialog";
 import { EnviarContratoOnlineButton } from "@/components/locacao/enviar-contrato-online-button";
 import { ExcluirAluguelDialog } from "@/components/locacao/excluir-aluguel-dialog";
 import { cn, formatCurrency, formatDate, formatDateTime, diasAPartirDe, hojeBR } from "@/lib/utils";
-import type { LocacaoAluguelPagamento } from "@/types";
+import type { LocacaoAluguelPagamento, LocacaoCaucao } from "@/types";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +78,12 @@ export default async function LocacaoAlugueisPage({
   for (const p of pagamentos ?? []) {
     pagamentosPorAluguel.set(p.aluguel_id, [...(pagamentosPorAluguel.get(p.aluguel_id) ?? []), p]);
   }
+
+  const { data: caucoes } = aluguelIds.length
+    ? await supabase.from("locacao_caucoes").select("*").in("aluguel_id", aluguelIds)
+    : { data: [] as LocacaoCaucao[] };
+  const caucaoPorAluguel = new Map<string, LocacaoCaucao>();
+  for (const c of caucoes ?? []) caucaoPorAluguel.set(c.aluguel_id, c);
 
   return (
     <div>
@@ -185,6 +192,7 @@ export default async function LocacaoAlugueisPage({
                     pagamentos={pagamentosPorAluguel.get(a.id) ?? []}
                   />
                 )}
+                <RegistrarCaucaoDialog aluguelId={a.id} caucao={caucaoPorAluguel.get(a.id) ?? null} />
                 <EditarAluguelDialog aluguel={a} veiculos={veiculos ?? []} clientes={clientes ?? []} />
                 <ExcluirAluguelDialog
                   aluguelId={a.id}
