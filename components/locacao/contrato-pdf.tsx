@@ -102,6 +102,8 @@ const FORMA_LABEL: Record<LocacaoFormaPagamento, string> = {
   transferencia: "Transferência",
 };
 
+const CAUCAO_FORMA_LABEL: Record<string, string> = { pix: "PIX", cartao: "cartão de crédito" };
+
 const TIPO_LABEL: Record<LocacaoVeiculoTipo, string> = {
   scooter: "Scooter Elétrica",
   bicicleta: "Bicicleta Elétrica",
@@ -129,6 +131,11 @@ export function ContratoLocacaoPdf({
   aceiteOnlineFusoHorario,
   aceiteOnlineLatitude,
   aceiteOnlineLongitude,
+  caucaoValor,
+  caucaoFormaPagamento,
+  caucaoPagoEm,
+  caucaoDevolvidoEm,
+  caucaoValorDevolvido,
 }: {
   numero: number;
   cliente: { nome: string; cpf: string | null; telefone: string | null };
@@ -157,6 +164,11 @@ export function ContratoLocacaoPdf({
   aceiteOnlineFusoHorario?: string | null;
   aceiteOnlineLatitude?: number | null;
   aceiteOnlineLongitude?: number | null;
+  caucaoValor?: number | null;
+  caucaoFormaPagamento?: string | null;
+  caucaoPagoEm?: string | null;
+  caucaoDevolvidoEm?: string | null;
+  caucaoValorDevolvido?: number | null;
 }) {
   const formatarDataHora = (iso: string) =>
     new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(
@@ -260,6 +272,26 @@ export function ContratoLocacaoPdf({
                 <Text style={styles.campoLabel}>Saldo devedor</Text>
                 <Text style={styles.campoValor}>{formatCurrency(valor - valorPago)}</Text>
               </View>
+              <View style={styles.col} />
+            </View>
+          )}
+          {caucaoValor != null && (
+            <View style={[styles.row, { marginTop: 6 }]}>
+              <View style={styles.col}>
+                <Text style={styles.campoLabel}>Caução</Text>
+                <Text style={styles.campoValor}>
+                  {formatCurrency(caucaoValor)} via {CAUCAO_FORMA_LABEL[caucaoFormaPagamento ?? ""] ?? caucaoFormaPagamento}
+                  {caucaoPagoEm ? ` em ${formatarDataHora(caucaoPagoEm)}` : ""}
+                </Text>
+              </View>
+              {caucaoDevolvidoEm && (
+                <View style={styles.col}>
+                  <Text style={styles.campoLabel}>Caução devolvida</Text>
+                  <Text style={styles.campoValor}>
+                    {formatCurrency(caucaoValorDevolvido ?? 0)} em {formatarDataHora(caucaoDevolvidoEm)}
+                  </Text>
+                </View>
+              )}
               <View style={styles.col} />
             </View>
           )}

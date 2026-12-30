@@ -34,6 +34,11 @@ interface AluguelComRelacoes {
     chassi: string;
     tipo_contrato: LocacaoTipoContrato;
   } | null;
+  caucao_valor: number | null;
+  caucao_forma_pagamento: string | null;
+  caucao_pago_em: string | null;
+  caucao_devolvido_em: string | null;
+  caucao_valor_devolvido: number | null;
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ aluguelId: string }> }) {
@@ -49,14 +54,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ alug
   if (user) {
     // Equipe logada: acesso direto à tabela, sem exigir contrato já assinado
     // — é assim que a oficina imprime/confere o contrato antes de enviar.
-    const { data } = await supabase
-      .from("locacao_alugueis")
-      .select<string, AluguelComRelacoes>(
-        "numero, data_retirada, data_prevista_devolucao, valor, valor_pago, forma_pagamento, status_pagamento, observacoes, aceite_online_em, aceite_online_nome, aceite_online_telefone, aceite_online_ip, aceite_online_user_agent, aceite_online_fuso_horario, aceite_online_latitude, aceite_online_longitude, locacao_clientes(nome, cpf, telefone), locacao_veiculos(tipo, marca, modelo, cor, chassi, tipo_contrato)"
-      )
-      .eq("id", aluguelId)
-      .maybeSingle();
-    aluguel = data;
+    const [{ data }, { data: caucao }] = await Promise.all([
+      supabase
+        .from("locacao_alugueis")
+        .select<string, AluguelComRelacoes>(
+          "numero, data_retirada, data_prevista_devolucao, valor, valor_pago, forma_pagamento, status_pagamento, observacoes, aceite_online_em, aceite_online_nome, aceite_online_telefone, aceite_online_ip, aceite_online_user_agent, aceite_online_fuso_horario, aceite_online_latitude, aceite_online_longitude, locacao_clientes(nome, cpf, telefone), locacao_veiculos(tipo, marca, modelo, cor, chassi, tipo_contrato)"
+        )
+        .eq("id", aluguelId)
+        .maybeSingle(),
+      supabase
+        .from("locacao_caucoes")
+        .select("valor, forma_pagamento, pago_em, devolvido_em, valor_devolvido")
+        .eq("aluguel_id", aluguelId)
+        .maybeSingle(),
+    ]);
+    aluguel = data && {
+      ...data,
+      caucao_valor: caucao?.valor ?? null,
+      caucao_forma_pagamento: caucao?.forma_pagamento ?? null,
+      caucao_pago_em: caucao?.pago_em ?? null,
+      caucao_devolvido_em: caucao?.devolvido_em ?? null,
+      caucao_valor_devolvido: caucao?.valor_devolvido ?? null,
+    };
   } else {
     // Página pública (sem login): dados vêm das mesmas funções com
     // privilégio elevado usadas em /locacao/contrato/[id], já que a tabela
@@ -100,6 +119,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ alug
         chassi: contrato.veiculo_chassi,
         tipo_contrato: contrato.veiculo_tipo_contrato as LocacaoTipoContrato,
       },
+      caucao_valor: contrato.caucao_valor,
+      caucao_forma_pagamento: contrato.caucao_forma_pagamento,
+      caucao_pago_em: contrato.caucao_pago_em,
+      caucao_devolvido_em: contrato.caucao_devolvido_em,
+      caucao_valor_devolvido: contrato.caucao_valor_devolvido,
     };
   }
 
@@ -133,6 +157,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ alug
       aceiteOnlineFusoHorario: aluguel.aceite_online_fuso_horario,
       aceiteOnlineLatitude: aluguel.aceite_online_latitude,
       aceiteOnlineLongitude: aluguel.aceite_online_longitude,
+      caucaoValor: aluguel.caucao_valor,
+      caucaoFormaPagamento: aluguel.caucao_forma_pagamento,
+      caucaoPagoEm: aluguel.caucao_pago_em,
+      caucaoDevolvidoEm: aluguel.caucao_devolvido_em,
+      caucaoValorDevolvido: aluguel.caucao_valor_devolvido,
     })
   );
 
