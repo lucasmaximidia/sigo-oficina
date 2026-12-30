@@ -37,6 +37,7 @@ export type LocacaoVeiculoTipo = "scooter" | "bicicleta" | "quadriciclo";
 export type LocacaoVeiculoStatus = "disponivel" | "alugado" | "manutencao" | "inativo";
 export type LocacaoTipoContrato = "padrao" | "infantil";
 export type LocacaoFormaPagamento = "pix" | "cartao" | "dinheiro" | "transferencia";
+export type LocacaoCaucaoFormaPagamento = "pix" | "cartao";
 // "manual" = lançado direto na Locação; "voltlab" = gerado sozinho a partir
 // de um pagamento de OS/PDV ou compra de peça da VoltLab (mesmo caixa).
 export type LocacaoOrigem = "manual" | "voltlab";
@@ -2660,6 +2661,48 @@ export interface Database {
           valor?: number;
           data?: string;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      locacao_caucoes: {
+        Row: {
+          id: string;
+          aluguel_id: string;
+          valor: number;
+          forma_pagamento: LocacaoCaucaoFormaPagamento;
+          id_transacao: string | null;
+          pago_em: string;
+          devolvido_em: string | null;
+          valor_devolvido: number | null;
+          motivo_retencao: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          aluguel_id: string;
+          valor?: number;
+          forma_pagamento: LocacaoCaucaoFormaPagamento;
+          id_transacao?: string | null;
+          pago_em?: string;
+          devolvido_em?: string | null;
+          valor_devolvido?: number | null;
+          motivo_retencao?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          aluguel_id?: string;
+          valor?: number;
+          forma_pagamento?: LocacaoCaucaoFormaPagamento;
+          id_transacao?: string | null;
+          pago_em?: string;
+          devolvido_em?: string | null;
+          valor_devolvido?: number | null;
+          motivo_retencao?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };

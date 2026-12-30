@@ -39,6 +39,7 @@ export type LocacaoConfig = Database["public"]["Tables"]["locacao_config"]["Row"
 export type LocacaoAjusteCaixa = Database["public"]["Tables"]["locacao_ajustes_caixa"]["Row"];
 export type LocacaoOutraEntrada = Database["public"]["Tables"]["locacao_outras_entradas"]["Row"];
 export type LocacaoAluguelPagamento = Database["public"]["Tables"]["locacao_aluguel_pagamentos"]["Row"];
+export type LocacaoCaucao = Database["public"]["Tables"]["locacao_caucoes"]["Row"];
 export type LocacaoRenovacao = Database["public"]["Tables"]["locacao_renovacoes"]["Row"];
 export type LocacaoDispositivo = Database["public"]["Tables"]["locacao_dispositivos"]["Row"];
 export type LocacaoDispositivoSessao = Database["public"]["Tables"]["locacao_dispositivo_sessoes"]["Row"];
