@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Bike, Scooter, Car, PlayCircle, Wrench, Send } from "lucide-react";
+import { Bike, Scooter, Car, PlayCircle, Wrench, Send, Eye, EyeOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { VeiculoDialog } from "@/components/locacao/veiculo-dialog";
@@ -204,6 +204,17 @@ export function VeiculoCard({
     >
       <div className="absolute right-2.5 top-2.5 flex items-center gap-1">
         <VeiculoDialog veiculo={veiculo} icones={icones} />
+        {veiculo.status !== "alugado" && (
+          <button
+            type="button"
+            aria-label={veiculo.status === "inativo" ? "Tornar disponível" : "Marcar como indisponível"}
+            title={veiculo.status === "inativo" ? "Tornar disponível" : "Marcar como indisponível"}
+            className="-m-2.5 shrink-0 rounded-md p-2.5 text-muted-foreground hover:text-foreground"
+            onClick={() => updateVeiculoStatus(veiculo.id, veiculo.status === "inativo" ? "disponivel" : "inativo")}
+          >
+            {veiculo.status === "inativo" ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+          </button>
+        )}
         {veiculo.status !== "alugado" && (
           <ExcluirVeiculoDialog veiculoId={veiculo.id} nome={`${veiculo.marca} ${veiculo.modelo}`} />
         )}
