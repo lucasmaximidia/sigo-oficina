@@ -5,10 +5,25 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { deleteDespesa } from "@/lib/locacao-actions";
 
-export function DespesaDeleteButton({ id, origem }: { id: string; origem?: string | null }) {
+export function DespesaDeleteButton({
+  id,
+  origem,
+  permitirVoltlab,
+}: {
+  id: string;
+  origem?: string | null;
+  // Uma saída origem="voltlab" pode ter vindo de uma compra de peça no
+  // Estoque (locacao_despesas.id referenciado por voltlab_compras_pecas.
+  // despesa_id, com ON DELETE CASCADE — apagar aqui apagaria a compra
+  // junto) ou ter sido lançada manualmente (ver DespesaDialog com
+  // origem="voltlab"), sem nenhum vínculo. Só o caller sabe qual é o caso
+  // (teria que consultar voltlab_compras_pecas), por isso esse flag exige
+  // confirmação explícita em vez de um default permissivo.
+  permitirVoltlab?: boolean;
+}) {
   const [isPending, startTransition] = useTransition();
 
-  if (origem === "voltlab") return null;
+  if (origem === "voltlab" && !permitirVoltlab) return null;
 
   return (
     <button

@@ -25,7 +25,13 @@ function hoje() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function DespesaDialog({ veiculos }: { veiculos: Pick<LocacaoVeiculo, "id" | "marca" | "modelo">[] }) {
+export function DespesaDialog({
+  veiculos,
+  origem = "manual",
+}: {
+  veiculos: Pick<LocacaoVeiculo, "id" | "marca" | "modelo">[];
+  origem?: "manual" | "voltlab";
+}) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -52,9 +58,14 @@ export function DespesaDialog({ veiculos }: { veiculos: Pick<LocacaoVeiculo, "id
       <DialogContent className="locacao-theme">
         <DialogHeader>
           <DialogTitle>Nova saída</DialogTitle>
-          <DialogDescription>Despesa da operação de locação (manutenção, compra, aluguel de ponto, etc.).</DialogDescription>
+          <DialogDescription>
+            {origem === "voltlab"
+              ? "Despesa da operação da VoltLab (compra, serviço, etc.)."
+              : "Despesa da operação de locação (manutenção, compra, aluguel de ponto, etc.)."}
+          </DialogDescription>
         </DialogHeader>
         <form action={handleSubmit} className="flex flex-col gap-4">
+          <input type="hidden" name="origem" value={origem} />
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="data" className="mb-1.5 block">
@@ -89,30 +100,32 @@ export function DespesaDialog({ veiculos }: { veiculos: Pick<LocacaoVeiculo, "id
               <Input id="fornecedor" name="fornecedor" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label className="mb-1.5 block">Veículo (opcional)</Label>
-              <Select name="veiculo_id" defaultValue="nenhum">
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="locacao-theme">
-                  <SelectItem value="nenhum">Nenhum</SelectItem>
-                  {veiculos.map((v) => (
-                    <SelectItem key={v.id} value={v.id}>
-                      {v.marca} {v.modelo}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {origem !== "voltlab" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="mb-1.5 block">Veículo (opcional)</Label>
+                <Select name="veiculo_id" defaultValue="nenhum">
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="locacao-theme">
+                    <SelectItem value="nenhum">Nenhum</SelectItem>
+                    {veiculos.map((v) => (
+                      <SelectItem key={v.id} value={v.id}>
+                        {v.marca} {v.modelo}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="km" className="mb-1.5 block">
+                  KM na manutenção (opcional)
+                </Label>
+                <Input id="km" name="km" type="number" inputMode="numeric" placeholder="Ex: 1500" />
+              </div>
             </div>
-            <div>
-              <Label htmlFor="km" className="mb-1.5 block">
-                KM na manutenção (opcional)
-              </Label>
-              <Input id="km" name="km" type="number" inputMode="numeric" placeholder="Ex: 1500" />
-            </div>
-          </div>
+          )}
           <div>
             <Label className="mb-1.5 block">Forma de pagamento</Label>
             <Select name="forma_pagamento" defaultValue="pix">

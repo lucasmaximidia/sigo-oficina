@@ -38,6 +38,10 @@ function revalidarLocacao() {
   revalidatePath("/locacao/alugueis");
   revalidatePath("/locacao/clientes");
   revalidatePath("/locacao/financeiro");
+  // Despesas/entradas com origem "voltlab" aparecem nessas duas telas —
+  // ver components/financeiro/financeiro-voltlab.tsx.
+  revalidatePath("/financeiro");
+  revalidatePath("/dashboard");
 }
 
 // ---------- Veículos ----------
@@ -757,6 +761,7 @@ export async function createDespesa(formData: FormData) {
     veiculo_id: str(formData, "veiculo_id") === "nenhum" ? null : str(formData, "veiculo_id"),
     km: intOuNull(formData, "km"),
     observacoes: str(formData, "observacoes"),
+    origem: str(formData, "origem") === "voltlab" ? "voltlab" : "manual",
   });
   if (error) throw new Error(error.message);
   revalidarLocacao();
