@@ -137,6 +137,8 @@ export default async function LocacaoAlugueisPage({
           const cliente = a.locacao_clientes as unknown as { nome: string; telefone: string | null } | null;
           const aberto = !a.data_devolucao_real;
           const atrasado = aberto && new Date(a.data_prevista_devolucao) < new Date();
+          const caucao = caucaoPorAluguel.get(a.id) ?? null;
+          const caucaoPendenteDevolucao = !aberto && !!caucao && !caucao.devolvido_em;
 
           return (
             <Card key={a.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -158,6 +160,12 @@ export default async function LocacaoAlugueisPage({
                   >
                     {a.status_pagamento === "pago" ? "Pago" : a.status_pagamento === "parcial" ? "Parcial" : "Pendente"}
                   </Badge>
+                  {caucaoPendenteDevolucao && (
+                    <Badge variant="destructive" className="gap-1">
+                      <AlertTriangle className="size-3" />
+                      Caução não devolvida ({formatCurrency(caucao.valor)})
+                    </Badge>
+                  )}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {veiculo ? `${veiculo.marca} ${veiculo.modelo} · ${veiculo.chassi}` : "Veículo"} · Retirada{" "}
@@ -192,7 +200,7 @@ export default async function LocacaoAlugueisPage({
                     pagamentos={pagamentosPorAluguel.get(a.id) ?? []}
                   />
                 )}
-                <RegistrarCaucaoDialog aluguelId={a.id} caucao={caucaoPorAluguel.get(a.id) ?? null} />
+                <RegistrarCaucaoDialog aluguelId={a.id} caucao={caucao} pendenteDevolucao={caucaoPendenteDevolucao} />
                 <EditarAluguelDialog aluguel={a} veiculos={veiculos ?? []} clientes={clientes ?? []} />
                 <ExcluirAluguelDialog
                   aluguelId={a.id}
