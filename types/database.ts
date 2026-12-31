@@ -3376,6 +3376,11 @@ export interface Database {
           locadora_cnpj: string | null;
           locadora_endereco: string | null;
           codigo_confirmacao_necessario: boolean;
+          caucao_valor: number | null;
+          caucao_forma_pagamento: string | null;
+          caucao_pago_em: string | null;
+          caucao_devolvido_em: string | null;
+          caucao_valor_devolvido: number | null;
         }[];
       };
       gerar_codigo_confirmacao_contrato: {

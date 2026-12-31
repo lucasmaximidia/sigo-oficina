@@ -21,6 +21,8 @@ const FORMA_LABEL: Record<string, string> = {
   transferencia: "Transferência",
 };
 
+const CAUCAO_FORMA_LABEL: Record<string, string> = { pix: "PIX", cartao: "cartão de crédito" };
+
 export default async function ContratoLocacaoPublicoPage({
   params,
   searchParams,
@@ -91,6 +93,18 @@ export default async function ContratoLocacaoPublicoPage({
               </>
             )}
             <Campo label="Forma de pagamento" valor={FORMA_LABEL[contrato.forma_pagamento] ?? contrato.forma_pagamento} />
+            {contrato.caucao_valor != null && (
+              <Campo
+                label="Caução"
+                valor={`${formatCurrency(contrato.caucao_valor)} via ${CAUCAO_FORMA_LABEL[contrato.caucao_forma_pagamento ?? ""] ?? contrato.caucao_forma_pagamento} em ${formatarDataHora(contrato.caucao_pago_em!)}`}
+              />
+            )}
+            {contrato.caucao_devolvido_em && (
+              <Campo
+                label="Caução devolvida"
+                valor={`${formatCurrency(contrato.caucao_valor_devolvido ?? 0)} em ${formatarDataHora(contrato.caucao_devolvido_em)}`}
+              />
+            )}
           </div>
 
           <p style={{ fontSize: 11, color: "#5b6b70", margin: "18px 0 0", lineHeight: 1.5 }}>

@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { DespesaDialog } from "@/components/locacao/despesa-dialog";
+import { DespesaDeleteButton } from "@/components/locacao/despesa-delete-button";
 import { agoraBR, formatCurrency, formatDate } from "@/lib/utils";
 
 const FORMA_LABEL: Record<string, string> = {
@@ -16,10 +18,11 @@ const FORMA_LABEL: Record<string, string> = {
 // A VoltLab não tem caixa próprio — pagamentos de OS/PDV e compras de peça
 // entram direto no caixa da Locação (ver lib/locacao-voltlab-sync.ts e
 // lib/voltlab-pecas-actions.ts), marcados com origem = 'voltlab'. Esta
-// tela só mostra a fatia da VoltLab dentro desse caixa compartilhado — por
-// isso é só leitura: editar ou apagar um lançamento daqui exigiria mexer
-// no pagamento/compra de origem, o que já acontece na tela de onde ele
-// veio (OS, PDV ou Comprar peça no Estoque).
+// tela mostra a fatia da VoltLab dentro desse caixa compartilhado. As
+// entradas continuam só leitura (vêm de OS/PDV — editar exigiria mexer no
+// pagamento de origem, na tela de onde ele veio); já uma saída avulsa (ex.:
+// aluguel do ponto, conta de luz) pode ser lançada direto por aqui, igual
+// ao botão equivalente da Locação, só que marcada como origem = 'voltlab'.
 export async function FinanceiroVoltlab() {
   const supabase = await createClient();
   const { ano: anoAtual, mes: mesAtual } = agoraBR();
@@ -30,6 +33,16 @@ export async function FinanceiroVoltlab() {
     supabase.from("locacao_despesas").select("*").eq("origem", "voltlab").order("data", { ascending: false }),
   ]);
 
+  const despesaIds = (despesas ?? []).map((d) => d.id);
+  // Uma saída origem="voltlab" pode ter sido criada por uma compra de peça
+  // no Estoque (locacao_despesas.id referenciado em voltlab_compras_pecas.
+  // despesa_id, ON DELETE CASCADE) — essa não pode ser apagada por aqui, só
+  // pela tela de Estoque, senão a compra junto some.
+  const { data: comprasVinculadas } = despesaIds.length
+    ? await supabase.from("voltlab_compras_pecas").select("despesa_id").in("despesa_id", despesaIds)
+    : { data: [] as { despesa_id: string | null }[] };
+  const despesaIdsComCompra = new Set((comprasVinculadas ?? []).map((c) => c.despesa_id));
+
   const entradasMes = (entradas ?? []).filter((e) => e.data >= inicioMes).reduce((acc, r) => acc + r.valor, 0);
   const despesasMes = (despesas ?? []).filter((d) => d.data >= inicioMes).reduce((acc, r) => acc + r.valor, 0);
   const saldoMes = entradasMes - despesasMes;
@@ -39,6 +52,7 @@ export async function FinanceiroVoltlab() {
       <PageHeader
         title="Financeiro da VoltLab"
         description="Entradas e saídas da VoltLab — o dinheiro é o mesmo caixa da Locação, aqui é só a fatia da VoltLab."
+        actions={<DespesaDialog veiculos={[]} origem="voltlab" />}
       />
 
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -85,7 +99,10 @@ export async function FinanceiroVoltlab() {
                   {d.forma_pagamento ? ` · ${FORMA_LABEL[d.forma_pagamento] ?? d.forma_pagamento}` : ""}
                 </p>
               </div>
-              <p className="shrink-0 text-sm font-semibold text-destructive">-{formatCurrency(d.valor)}</p>
+              <div className="flex shrink-0 items-center gap-2">
+                <p className="text-sm font-semibold text-destructive">-{formatCurrency(d.valor)}</p>
+                <DespesaDeleteButton id={d.id} origem={d.origem} permitirVoltlab={!despesaIdsComCompra.has(d.id)} />
+              </div>
             </div>
           ))}
         </div>
