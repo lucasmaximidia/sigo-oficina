@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { AlertTriangle, FileText, History } from "lucide-react";
+import { AlertTriangle, History } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RegistrarPagamentoDialog } from "@/components/locacao/registrar-pagamento-dialog";
 import { RegistrarCaucaoDialog } from "@/components/locacao/registrar-caucao-dialog";
 import { EditarAluguelDialog } from "@/components/locacao/editar-aluguel-dialog";
 import { EnviarContratoOnlineButton } from "@/components/locacao/enviar-contrato-online-button";
 import { ExcluirAluguelDialog } from "@/components/locacao/excluir-aluguel-dialog";
+import { ContratoPdfButton } from "@/components/locacao/contrato-pdf-button";
 import { cn, formatCurrency, formatDate, formatDateTime, diasAPartirDe, hojeBR } from "@/lib/utils";
 import type { LocacaoAluguelPagamento, LocacaoCaucao } from "@/types";
 
@@ -183,11 +183,7 @@ export default async function LocacaoAlugueisPage({
 
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <p className="text-sm font-semibold text-foreground">{formatCurrency(a.valor)}</p>
-                <Button type="button" variant="outline" size="icon" asChild title="Ver contrato em PDF">
-                  <a href={`/api/locacao/${a.id}/contrato`} target="_blank" rel="noopener noreferrer">
-                    <FileText className="size-4" />
-                  </a>
-                </Button>
+                <ContratoPdfButton aluguelId={a.id} numero={a.numero} />
                 <EnviarContratoOnlineButton
                   aluguelId={a.id}
                   clienteNome={cliente?.nome ?? "Cliente"}
