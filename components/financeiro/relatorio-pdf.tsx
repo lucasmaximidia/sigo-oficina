@@ -182,7 +182,7 @@ export function RelatorioPdf({
         </View>
 
         {mostrarResumo && (
-          <View style={styles.resumoBloco}>
+          <View style={styles.resumoBloco} wrap={false}>
             <View style={styles.resumoCard}>
               <Text style={styles.resumoLabel}>Total Recebido (com descontos)</Text>
               <Text style={styles.resumoValor}>{formatCurrencyPdf(totalComDesconto)}</Text>
