@@ -181,7 +181,7 @@ export default async function LocacaoAlugueisPage({
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <p className="text-sm font-semibold text-foreground">{formatCurrency(a.valor)}</p>
                 <Button type="button" variant="outline" size="icon" asChild title="Ver contrato em PDF">
                   <a href={`/api/locacao/${a.id}/contrato`} target="_blank" rel="noopener noreferrer">
