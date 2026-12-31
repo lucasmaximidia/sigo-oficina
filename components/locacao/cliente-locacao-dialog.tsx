@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Textarea } from "@/components/ui/textarea";
 import { createCliente, updateCliente } from "@/lib/locacao-actions";
 import type { LocacaoCliente } from "@/types";
@@ -82,7 +83,7 @@ export function ClienteLocacaoDialog({ cliente }: { cliente?: LocacaoCliente }) 
               <Label htmlFor="telefone" className="mb-1.5 block">
                 Telefone
               </Label>
-              <Input id="telefone" name="telefone" defaultValue={cliente?.telefone ?? ""} />
+              <PhoneInput id="telefone" name="telefone" defaultValue={cliente?.telefone ?? ""} />
             </div>
           </div>
           <div>

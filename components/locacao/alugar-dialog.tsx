@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Switch } from "@/components/ui/switch";
 import { ClienteCombobox } from "@/components/clientes/cliente-combobox";
@@ -269,7 +270,7 @@ export function AlugarDialog({
                 <Input name="cliente_nome" placeholder="Nome completo" required />
                 <div className="grid grid-cols-2 gap-2">
                   <Input name="cliente_cpf" placeholder="CPF" />
-                  <Input name="cliente_telefone" placeholder="Telefone" />
+                  <PhoneInput name="cliente_telefone" placeholder="Telefone" />
                 </div>
               </div>
             ) : (
