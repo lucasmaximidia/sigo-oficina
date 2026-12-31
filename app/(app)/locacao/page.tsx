@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function LocacaoPage() {
   const supabase = await createClient();
 
-  const [{ data: veiculos }, { data: alugueisAbertos }, { data: clientes }, { data: icones }, saldoCaixa] =
+  const [{ data: veiculos }, { data: alugueisAbertos }, { data: clientes }, { data: icones }, saldoCaixa, { data: alugueisPendentes }] =
     await Promise.all([
       supabase.from("locacao_veiculos").select("*").order("created_at", { ascending: true }),
       supabase
@@ -23,6 +23,10 @@ export default async function LocacaoPage() {
       supabase.from("locacao_clientes").select("id, nome, telefone").order("nome", { ascending: true }),
       supabase.from("locacao_icones").select("*").order("created_at", { ascending: true }),
       getSaldoEmCaixa(supabase),
+      // "A receber" precisa somar TODO aluguel com saldo pendente, não só os
+      // ainda abertos — um aluguel já devolvido pode continuar devendo (ver
+      // alugueisAbertos acima, que é só pros cards por veículo).
+      supabase.from("locacao_alugueis").select("valor, valor_pago").neq("status_pagamento", "pago"),
     ]);
 
   // km_atual mora no próprio veículo (ver migration 0059) — mantido em dia
@@ -35,7 +39,7 @@ export default async function LocacaoPage() {
 
   const alugueisPorVeiculo: Record<string, AluguelAtivo> = {};
   const infoPorVeiculo: Record<string, InfoVeiculo> = {};
-  let aReceber = 0;
+  const aReceber = (alugueisPendentes ?? []).reduce((acc, a) => acc + (a.valor - a.valor_pago), 0);
   let emAtraso = 0;
   const agora = agoraMs();
 
@@ -57,7 +61,6 @@ export default async function LocacaoPage() {
     const pendente = a.status_pagamento !== "pago";
     infoPorVeiculo[a.veiculo_id] = { temAluguel: true, atrasado, pendente };
 
-    if (pendente) aReceber += a.valor - a.valor_pago;
     if (atrasado) emAtraso += 1;
   }
 
