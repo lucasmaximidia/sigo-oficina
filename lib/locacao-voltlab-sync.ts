@@ -50,6 +50,30 @@ export async function sincronizarVendaPdvNaLocacao(
   if (error) throw new Error(error.message);
 }
 
+// Frete pago numa OS da VoltLab vira uma "saída" no caixa da Locação, assim
+// como o pagamento de OS/PDV vira "entrada" acima — sem isso, o frete some
+// (fretes não é lido pela tela da Locação) e ainda contaminava o Financeiro
+// da Oficina, que lê a tabela fretes inteira sem filtrar por unidade. O FK
+// frete_id (ON DELETE CASCADE) garante que apagar o frete some com a saída
+// sincronizada também.
+export async function sincronizarFretePagoNaLocacao(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  params: { freteId: string; numeroOs: number; valor: number; dataPagamento: string }
+) {
+  const { error } = await supabase.from("locacao_despesas").upsert(
+    {
+      data: params.dataPagamento,
+      descricao: `Frete OS #${String(params.numeroOs).padStart(4, "0")} - VOLTLAB`,
+      categoria: "VOLTLAB",
+      valor: params.valor,
+      origem: "voltlab",
+      frete_id: params.freteId,
+    },
+    { onConflict: "frete_id" }
+  );
+  if (error) throw new Error(error.message);
+}
+
 // vendas_pdv usa soft-delete (deletado_em) em vez de apagar de verdade, por
 // isso a FK venda_id não tem on delete cascade — precisa desfazer a
 // sincronia na mão, simétrico à baixa/reposição de estoque que

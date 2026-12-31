@@ -184,11 +184,16 @@ export default async function FinanceiroPage({
   let despesasQuery = supabase.from("financeiro_despesas").select("*").is("deletado_em", null).order("data", { ascending: false });
   if (desdeStr) despesasQuery = despesasQuery.gte("data", desdeStr);
 
+  // !inner pra poder filtrar por ordens_servico.unidade: fretes é uma tabela
+  // sem unidade própria (só o os_id), e um frete de uma OS da VoltLab não
+  // pode entrar no caixa da Oficina (ver sincronizarFretePagoNaLocacao em
+  // marcarFretePago, que trata o lado da VoltLab separadamente).
   let fretesQuery = supabase
     .from("fretes")
     .select<string, FreteComRelacoes>(
-      "id, os_id, valor_custo, status, tipo, data_pagamento, created_at, ordens_servico(numero, valor_frete, data_pagamento, data_finalizacao, forma_pagamento), prestadores_frete(nome)"
+      "id, os_id, valor_custo, status, tipo, data_pagamento, created_at, ordens_servico!inner(numero, valor_frete, data_pagamento, data_finalizacao, forma_pagamento), prestadores_frete(nome)"
     )
+    .eq("ordens_servico.unidade", unidade)
     .order("created_at", { ascending: false });
   if (desdeStr) fretesQuery = fretesQuery.or(`status.eq.pendente,data_pagamento.gte.${desdeStr}`);
 
@@ -277,8 +282,9 @@ export default async function FinanceiroPage({
     supabase
       .from("fretes")
       .select<string, FreteStatsRow>(
-        "id, status, data_pagamento, valor_custo, ordens_servico(valor_frete, data_pagamento, data_finalizacao, forma_pagamento)"
-      ),
+        "id, status, data_pagamento, valor_custo, ordens_servico!inner(valor_frete, data_pagamento, data_finalizacao, forma_pagamento)"
+      )
+      .eq("ordens_servico.unidade", unidade),
     supabase.from("financeiro_contas").select("valor").is("deletado_em", null).eq("status", "pago"),
     supabase.from("financeiro_retiradas").select("valor").is("deletado_em", null),
     supabase.from("financeiro_ajustes_caixa").select("valor").is("deletado_em", null),
