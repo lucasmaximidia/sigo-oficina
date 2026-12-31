@@ -37,7 +37,7 @@ export type LocacaoVeiculoTipo = "scooter" | "bicicleta" | "quadriciclo";
 export type LocacaoVeiculoStatus = "disponivel" | "alugado" | "manutencao" | "inativo";
 export type LocacaoTipoContrato = "padrao" | "infantil";
 export type LocacaoFormaPagamento = "pix" | "cartao" | "dinheiro" | "transferencia";
-export type LocacaoCaucaoFormaPagamento = "pix" | "cartao";
+export type LocacaoCaucaoFormaPagamento = "pix" | "cartao" | "dinheiro";
 // "manual" = lançado direto na Locação; "voltlab" = gerado sozinho a partir
 // de um pagamento de OS/PDV ou compra de peça da VoltLab (mesmo caixa).
 export type LocacaoOrigem = "manual" | "voltlab";

@@ -23,7 +23,7 @@ import { CAUCAO_VALOR_PADRAO } from "@/lib/locacao-contrato-texto";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import type { LocacaoCaucao, LocacaoCaucaoFormaPagamento } from "@/types";
 
-const FORMA_LABEL: Record<LocacaoCaucaoFormaPagamento, string> = { pix: "PIX", cartao: "Cartão" };
+const FORMA_LABEL: Record<LocacaoCaucaoFormaPagamento, string> = { pix: "PIX", cartao: "Cartão", dinheiro: "Dinheiro" };
 
 export function RegistrarCaucaoDialog({
   aluguelId,
@@ -117,6 +117,7 @@ export function RegistrarCaucaoDialog({
                   <SelectContent className="locacao-theme">
                     <SelectItem value="pix">PIX</SelectItem>
                     <SelectItem value="cartao">Cartão de crédito</SelectItem>
+                    <SelectItem value="dinheiro">Dinheiro</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
