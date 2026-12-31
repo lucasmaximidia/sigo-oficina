@@ -1,8 +1,9 @@
-import { FileX, Download } from "lucide-react";
+import { FileX } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/utils";
 import { getContratoTexto } from "@/lib/locacao-contrato-texto";
 import { ContratoAceiteForm } from "@/components/locacao/contrato-aceite-form";
+import { ContratoPdfButton } from "@/components/locacao/contrato-pdf-button";
 import { identificarDispositivo } from "@/lib/user-agent";
 import type { LocacaoTipoContrato } from "@/types";
 
@@ -240,17 +241,14 @@ export default async function ContratoLocacaoPublicoPage({
                     : "Aguardando pagamento."}
               </div>
 
-              <a
-                href={`/api/locacao/${aluguelId}/contrato`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <ContratoPdfButton
+                aluguelId={aluguelId}
+                numero={contrato.numero}
+                size="default"
+                label="Baixar/compartilhar PDF do contrato"
+                className="w-full"
                 style={{
                   marginTop: 16,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 6,
-                  width: "100%",
                   background: "#ffffff",
                   color: "#1a7a3c",
                   border: "1px solid #bfe3cb",
@@ -258,11 +256,8 @@ export default async function ContratoLocacaoPublicoPage({
                   padding: "11px 0",
                   fontSize: 13,
                   fontWeight: 700,
-                  textDecoration: "none",
                 }}
-              >
-                <Download size={15} /> Baixar PDF do contrato
-              </a>
+              />
             </>
           )}
         </div>
