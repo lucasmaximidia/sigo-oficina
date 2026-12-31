@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   trAlt: { backgroundColor: cores.bgMuted },
   td: { padding: 5, fontSize: 7.5 },
   totalRow: { flexDirection: "row", borderTopWidth: 1.5, borderTopColor: cores.primary, backgroundColor: cores.bgMuted },
-  totalCell: { padding: 5, fontSize: 7.5, fontFamily: "Helvetica-Bold" },
+  totalCell: { paddingVertical: 5, paddingHorizontal: 3, fontSize: 6.5, fontFamily: "Helvetica-Bold" },
   resumoBloco: {
     marginTop: 16,
     flexDirection: "row",
@@ -64,6 +64,13 @@ const styles = StyleSheet.create({
 
 function formatCurrencyPdf(value: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+}
+
+// Sem o prefixo "R$" — só pra linha de TOTAL, onde a coluna já é claramente
+// monetária (cabeçalho diz) e o espaço é curto demais pro valor em negrito
+// (ver totalCell, com fonte menor que as células normais pelo mesmo motivo).
+function formatCurrencyCompactoPdf(value: number) {
+  return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 }
 
 export interface RelatorioLinha {
@@ -174,7 +181,7 @@ export function RelatorioPdf({
             <View style={styles.totalRow}>
               {colunas.map((coluna, i) => (
                 <Text key={coluna.key} style={[styles.totalCell, { flex: coluna.flex, textAlign: coluna.align ?? "left" }]}>
-                  {i === 0 ? "TOTAL" : coluna.key in totais ? formatCurrencyPdf(totais[coluna.key]) : ""}
+                  {i === 0 ? "TOTAL" : coluna.key in totais ? formatCurrencyCompactoPdf(totais[coluna.key]) : ""}
                 </Text>
               ))}
             </View>
