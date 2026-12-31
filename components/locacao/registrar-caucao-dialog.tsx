@@ -25,7 +25,16 @@ import type { LocacaoCaucao, LocacaoCaucaoFormaPagamento } from "@/types";
 
 const FORMA_LABEL: Record<LocacaoCaucaoFormaPagamento, string> = { pix: "PIX", cartao: "Cartão" };
 
-export function RegistrarCaucaoDialog({ aluguelId, caucao }: { aluguelId: string; caucao: LocacaoCaucao | null }) {
+export function RegistrarCaucaoDialog({
+  aluguelId,
+  caucao,
+  pendenteDevolucao = false,
+}: {
+  aluguelId: string;
+  caucao: LocacaoCaucao | null;
+  /** Aluguel já encerrado, mas a caução ainda não foi devolvida ao cliente. */
+  pendenteDevolucao?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [formaPagamento, setFormaPagamento] = useState<LocacaoCaucaoFormaPagamento>("pix");
   const [devolvendo, setDevolvendo] = useState(false);
@@ -80,12 +89,13 @@ export function RegistrarCaucaoDialog({ aluguelId, caucao }: { aluguelId: string
       <Button
         type="button"
         size="sm"
-        variant="outline"
+        variant={pendenteDevolucao ? "destructive" : "outline"}
         className="gap-1.5"
         onClick={() => setOpen(true)}
+        title={pendenteDevolucao ? "Contrato encerrado, caução ainda não devolvida" : undefined}
       >
         <ShieldCheck className="size-3.5" />
-        Caução
+        {pendenteDevolucao ? "Caução pendente" : "Caução"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="locacao-theme">
