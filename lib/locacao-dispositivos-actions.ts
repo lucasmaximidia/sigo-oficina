@@ -348,26 +348,41 @@ function diaDaSessao(s: Pick<SessaoParaFaturar, "finalizado_em" | "created_at">)
 
 // Núcleo do lançamento no caixa, compartilhado entre o "Lançar no caixa" (com
 // período livre, aba Faturamento) e a prestação de contas dia a dia (aba
-// Financeiro). Retorna null quando não há nada pendente no período.
+// Financeiro). Retorna null quando não há nada pendente no período (e também
+// nenhum valor ajustado manualmente).
+//
+// valorAjustado permite corrigir o valor na mão: o quantitativo calculado a
+// partir das sessões sincronizadas nem sempre bate com o dinheiro recebido
+// de verdade — um carrinho pode ficar dias sem wifi e não sincronizar sessão
+// nenhuma, então o valor calculado fica menor que o real. Quando informado,
+// esse valor substitui o calculado no lançamento (mas as sessões do período
+// ainda são marcadas como lançadas, senão ficariam pendentes pra sempre).
 async function lancarNoCaixaCore(
   supabase: Awaited<ReturnType<typeof createClient>>,
   periodoInicio: string,
   periodoFim: string,
   dispositivoId: string | null,
-  formaPagamento: LocacaoFormaPagamento
+  formaPagamento: LocacaoFormaPagamento,
+  valorAjustado?: number | null
 ) {
   const sessoes = await buscarSessoesSemLancamento(supabase, dispositivoId);
   const doPeriodo = sessoes.filter((s) => {
     const dia = diaDaSessao(s);
     return dia >= periodoInicio && dia <= periodoFim;
   });
-  if (doPeriodo.length === 0) return null;
+  const temAjuste = valorAjustado != null && valorAjustado > 0;
+  if (doPeriodo.length === 0 && !temAjuste) return null;
 
-  const valorTotal = doPeriodo.reduce((acc, s) => acc + s.valor, 0);
-  const descricao =
+  const valorCalculado = doPeriodo.reduce((acc, s) => acc + s.valor, 0);
+  const valorTotal = temAjuste ? valorAjustado! : valorCalculado;
+  const descricaoBase =
     periodoInicio === periodoFim
       ? `Carrinhos ${formatDate(periodoInicio)} – ${doPeriodo.length} aluguel(éis)`
       : `Carrinhos ${formatDate(periodoInicio)} a ${formatDate(periodoFim)} – ${doPeriodo.length} aluguel(éis)`;
+  const descricao =
+    temAjuste && Math.abs(valorAjustado! - valorCalculado) > 0.001
+      ? `${descricaoBase} (ajustado manualmente — sistema calculou R$ ${valorCalculado.toFixed(2).replace(".", ",")})`
+      : descricaoBase;
 
   const { data: entrada, error: errorEntrada } = await supabase
     .from("locacao_outras_entradas")
@@ -382,14 +397,16 @@ async function lancarNoCaixaCore(
     .single();
   if (errorEntrada) throw new Error(errorEntrada.message);
 
-  const { error: errorSessoes } = await supabase
-    .from("locacao_dispositivo_sessoes")
-    .update({ entrada_id: entrada.id })
-    .in(
-      "id",
-      doPeriodo.map((s) => s.id)
-    );
-  if (errorSessoes) throw new Error(errorSessoes.message);
+  if (doPeriodo.length > 0) {
+    const { error: errorSessoes } = await supabase
+      .from("locacao_dispositivo_sessoes")
+      .update({ entrada_id: entrada.id })
+      .in(
+        "id",
+        doPeriodo.map((s) => s.id)
+      );
+    if (errorSessoes) throw new Error(errorSessoes.message);
+  }
 
   return { valor: valorTotal, quantidade: doPeriodo.length };
 }
@@ -421,12 +438,23 @@ export async function registrarPrestacaoContasCarrinhos(formData: FormData) {
   const dia = str(formData, "dia");
   if (!dia) throw new Error("Informe o dia");
   const formaPagamento = (str(formData, "forma_pagamento") as LocacaoFormaPagamento | null) ?? "dinheiro";
-  const funcionario = str(formData, "funcionario_nome");
-  const diariaValor = Math.max(0, num(formData, "diaria_valor"));
+  const valorAjustado = numOuNull(formData, "valor_recebido");
 
-  const lancamento = await lancarNoCaixaCore(supabase, dia, dia, null, formaPagamento);
+  const lancamento = await lancarNoCaixaCore(supabase, dia, dia, null, formaPagamento, valorAjustado);
 
-  if (diariaValor > 0) {
+  // Uma ou mais diárias no mesmo dia (funcionários diferentes, ou mais de um
+  // valor pro mesmo) — os dois campos chegam como listas paralelas pelo
+  // mesmo índice.
+  const nomes = formData.getAll("funcionario_nome").map(String);
+  const valores = formData.getAll("diaria_valor").map((v) => {
+    const n = parseFloat(String(v).replace(",", "."));
+    return Number.isFinite(n) ? n : 0;
+  });
+  let totalDiarias = 0;
+  for (let i = 0; i < valores.length; i++) {
+    const valor = Math.max(0, valores[i]);
+    if (valor <= 0) continue;
+    const funcionario = nomes[i]?.trim();
     const descricao = funcionario
       ? `DIÁRIA CARRINHOS - ${funcionario.toUpperCase()} - ${formatDate(dia)}`
       : `DIÁRIA CARRINHOS - ${formatDate(dia)}`;
@@ -435,16 +463,17 @@ export async function registrarPrestacaoContasCarrinhos(formData: FormData) {
       descricao,
       categoria: "DIARIA CARRINHOS",
       forma_pagamento: formaPagamento,
-      valor: diariaValor,
+      valor,
     });
     if (error) throw new Error(error.message);
+    totalDiarias += valor;
   }
 
-  if (!lancamento && diariaValor === 0) throw new Error("Nada para registrar nesse dia");
+  if (!lancamento && totalDiarias === 0) throw new Error("Nada para registrar nesse dia");
 
   revalidarCarrinhos();
   revalidatePath("/locacao/financeiro");
-  return { valorRecebido: lancamento?.valor ?? 0, diariaValor };
+  return { valorRecebido: lancamento?.valor ?? 0, diariaValor: totalDiarias };
 }
 
 // Apaga só os aluguéis daquele dia específico que ainda não foram lançados
