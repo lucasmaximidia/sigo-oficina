@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -61,7 +62,7 @@ export function EmpresaForm({ config }: { config: ConfiguracaoUnidade }) {
               <Label htmlFor="telefone" className="mb-1.5 block">
                 Telefone de Contato
               </Label>
-              <Input id="telefone" name="telefone" defaultValue={config.telefone ?? ""} />
+              <PhoneInput id="telefone" name="telefone" defaultValue={config.telefone ?? ""} />
             </div>
           </div>
           <div>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { aceitarContratoPublica } from "@/lib/locacao-contrato-publica";
+import { formatPhoneBR } from "@/lib/utils";
 
 // Pede a localização ao navegador, mas nunca trava: se demorar mais que o
 // timeout, se o cliente negar a permissão ou se o dispositivo não suportar,
@@ -201,7 +202,7 @@ export function ContratoAceiteForm({
           inputMode="tel"
           placeholder="(27) 99999-0000"
           value={telefone}
-          onChange={(e) => setTelefone(e.target.value)}
+          onChange={(e) => setTelefone(formatPhoneBR(e.target.value))}
           style={{
             display: "block",
             width: "100%",
