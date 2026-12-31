@@ -78,6 +78,11 @@ export function AlugarDialog({
   // devolução ou o valor manualmente depois, pra casos fora do padrão.
   const [dataRetirada, setDataRetirada] = useState(agora());
   const [dias, setDias] = useState(1);
+  // Texto solto do campo "Dias de locação" — separado de `dias` pra deixar o
+  // input passar por um estado vazio enquanto o usuário apaga o valor antigo
+  // pra digitar um novo (senão o fallback pra 1 a cada tecla trava o campo
+  // sempre em "1", sem deixar apagar).
+  const [diasTexto, setDiasTexto] = useState("1");
   const [dataPrevista, setDataPrevista] = useState(() => somarDias(agora(), 1));
   const [valor, setValor] = useState(veiculo.valor_diaria ?? 0);
 
@@ -90,6 +95,19 @@ export function AlugarDialog({
     setDias(novosDias);
     setDataPrevista(somarDias(dataRetirada, novosDias));
     if (veiculo.valor_diaria) setValor(novosDias * veiculo.valor_diaria);
+  }
+
+  function handleDiasTextoChange(texto: string) {
+    setDiasTexto(texto);
+    const n = parseInt(texto, 10);
+    if (Number.isFinite(n) && n >= 1) atualizarDias(n);
+  }
+
+  function handleDiasBlur() {
+    const n = parseInt(diasTexto, 10);
+    const diasValido = Number.isFinite(n) && n >= 1 ? n : 1;
+    setDiasTexto(String(diasValido));
+    if (diasValido !== dias) atualizarDias(diasValido);
   }
   const [isPending, startTransition] = useTransition();
   const [criado, setCriado] = useState<{ aluguelId: string; clienteNome: string; clienteTelefone: string | null } | null>(
@@ -105,6 +123,7 @@ export function AlugarDialog({
       setCriado(null);
       setDataRetirada(agora());
       setDias(1);
+      setDiasTexto("1");
       setDataPrevista(somarDias(agora(), 1));
       setValor(veiculo.valor_diaria ?? 0);
     }
@@ -281,8 +300,9 @@ export function AlugarDialog({
                 type="number"
                 inputMode="numeric"
                 min={1}
-                value={dias}
-                onChange={(e) => atualizarDias(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                value={diasTexto}
+                onChange={(e) => handleDiasTextoChange(e.target.value)}
+                onBlur={handleDiasBlur}
               />
             </div>
           </div>
