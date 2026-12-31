@@ -12,6 +12,7 @@ import {
   sincronizarVendaPdvNaLocacao,
   removerSincroniaVendaPdv,
   restaurarSincroniaVendaPdv,
+  sincronizarFretePagoNaLocacao,
 } from "@/lib/locacao-voltlab-sync";
 import type {
   Database,
@@ -732,21 +733,39 @@ export async function addFrete(osId: string, formData: FormData) {
 
 export async function marcarFretePago(freteId: string, osId: string) {
   const supabase = await createClient();
-  const { error } = await supabase
+  const dataPagamento = hojeBR();
+  const { data: frete, error } = await supabase
     .from("fretes")
-    .update({ status: "pago" as FreteStatus, data_pagamento: hojeBR() })
-    .eq("id", freteId);
+    .update({ status: "pago" as FreteStatus, data_pagamento: dataPagamento })
+    .eq("id", freteId)
+    .select("valor_custo")
+    .single();
   if (error) throw new Error(error.message);
+
+  const { data: os } = await supabase.from("ordens_servico").select("numero, unidade").eq("id", osId).single();
+  if (os?.unidade === "voltlab") {
+    await sincronizarFretePagoNaLocacao(supabase, {
+      freteId,
+      numeroOs: os.numero,
+      valor: frete.valor_custo,
+      dataPagamento,
+    });
+  }
+
   revalidatePath(`/ordens-servico/${osId}`);
   revalidatePath("/financeiro");
+  revalidatePath("/locacao/financeiro");
 }
 
 export async function deleteFrete(freteId: string, osId: string) {
   const supabase = await createClient();
+  // Se o frete tiver sido pago numa OS da VoltLab, a saída sincronizada em
+  // locacao_despesas some junto (FK frete_id ON DELETE CASCADE).
   const { error } = await supabase.from("fretes").delete().eq("id", freteId);
   if (error) throw new Error(error.message);
   revalidatePath(`/ordens-servico/${osId}`);
   revalidatePath("/financeiro");
+  revalidatePath("/locacao/financeiro");
 }
 
 // ---------- Estoque ----------

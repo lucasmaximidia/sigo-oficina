@@ -2503,6 +2503,7 @@ export interface Database {
           km: number | null;
           observacoes: string | null;
           origem: LocacaoOrigem;
+          frete_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -2517,6 +2518,7 @@ export interface Database {
           km?: number | null;
           observacoes?: string | null;
           origem?: LocacaoOrigem;
+          frete_id?: string | null;
           created_at?: string;
         };
         Update: {
@@ -2531,6 +2533,7 @@ export interface Database {
           km?: number | null;
           observacoes?: string | null;
           origem?: LocacaoOrigem;
+          frete_id?: string | null;
           created_at?: string;
         };
         Relationships: [];
